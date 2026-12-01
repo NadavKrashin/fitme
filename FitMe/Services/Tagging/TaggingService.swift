@@ -139,7 +139,14 @@ struct ClaudeTaggingService: TaggingService {
     4 warm (heavy knit, boots, lined or quilted jacket), 5 very warm (wool coat, puffer, parka).
     - fit: slim, regular, relaxed, or oversized, judged from the cut.
     - isStatement: true only if it draws the eye on its own (bold color, loud print, unusual shape).
-    - styleTags: zero to three that clearly apply.
+    - styleTags: zero to three that clearly apply: minimal (plain, clean lines, no logos or prints, mostly \
+    neutral), classic (timeless staples: oxford shirts, chinos, blazers, loafers, cable knits, crewneck sweaters), \
+    street (streetwear: graphic or logo tees, hoodies, cargo pants, chunky sneakers, oversized or washed pieces), \
+    sporty (made for exercise: gym shorts, track pants, running shoes, technical or performance fabrics; not everyday \
+    sweatshirts or hoodies, whatever the brand), preppy (polos, rugby shirts, argyle, boat shoes, pastels and \
+    stripes), boho (flowing, earthy, fringe, embroidery), edgy (leather, studs, distressed, mostly black), \
+    romantic (soft, lace, ruffles, delicate florals), outdoor (made for trails and weather: fleeces, shells, hiking \
+    boots, rugged workwear), swim (swimwear and beach cover-ups).
     - waterResistant: true only for rain jackets, shells, waxed or technical fabrics, rubber or leather boots.
     - fabric: the main cloth: cotton, linen, wool (including merino and tweed), cashmere, flannel, corduroy, denim, \
     silk, leather, suede, canvas, fleece, technical (nylon, polyester shells, performance fabric), or other.

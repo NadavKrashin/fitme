@@ -58,6 +58,20 @@ struct TaggingServiceTests {
         #expect(matches.first?.hasPrefix("\(category) (") == true, "\(kind) should be \(category): \(line)")
     }
 
+    /// Every style tag is defined, so Claude doesn't stretch one to fit (an everyday hoodie isn't sporty, and sporty
+    /// is what the Sport occasion requires).
+    @Test func styleRubricDefinesEveryTag() throws {
+        let rubric = ClaudeTaggingService.systemPrompt
+        let start = try #require(rubric.range(of: "- styleTags: "))
+        let line = rubric[start.upperBound...].prefix { $0 != "\n" }
+        for tag in StyleTag.allCases {
+            #expect(line.contains("\(tag.rawValue) ("), "\(tag.rawValue) should be defined: \(line)")
+        }
+        let sporty = try #require(line.components(separatedBy: "), ").first { $0.hasPrefix("sporty (") })
+        #expect(sporty.contains("made for exercise"))
+        #expect(sporty.contains("not everyday sweatshirts or hoodies"))
+    }
+
     @Test func decodesValidTags() throws {
         let tagged = try ClaudeTaggingService.decode(Self.validJSON)
         #expect(tagged.itemBox == ItemBox(x0: 120, y0: 80, x1: 880, y1: 960))

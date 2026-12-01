@@ -5,6 +5,15 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-01: The tagging rubric defines every style tag
+
+- **Decision:** the `styleTags` line of the tagging prompt gives each tag a short definition with examples; sporty is
+  limited to clothes made for exercise, "not everyday sweatshirts or hoodies, whatever the brand"
+  (`styleRubricDefinesEveryTag`).
+- **Why:** with names only, Claude tagged an Abercrombie hoodie street + sporty and a Tracksmith crewneck classic +
+  sporty. Sporty is what the Sport occasion requires and mixes poorly with classic (0.6), so a loose sporty tag put
+  lounge sweats into gym outfits and penalized the crewneck next to oxfords and chinos.
+
 ### 2026-12-01: Repair Apple's subject mask on plain backgrounds; zips and hoodies are layers
 
 - **Decision:**

@@ -476,7 +476,9 @@ whether the Color chips fit next to large accessibility text sizes.
   (`categoryRubricPutsWhatGoesOverATopInLayers`). Existing items keep their category.
 - **No suggestions:** Nadav's closet (2 layers, 22 tops, 20 bottoms) has no shoes, and every outfit needs a pair.
   Today now says what's missing (`Rules.missingBasics`, `TodayModel.noSuggestionsMessage`).
-- **Not verified yet:** the repaired cutout on the phone (the Simulator has no subject-lift model, so app tests can't
+- **Style tags:** the rubric now defines each tag (sporty = made for exercise). Items already tagged keep their
+  tags; Nadav's hoodie and Tracksmith crewneck were tagged sporty and need fixing by hand.
+- **Not verified yet:** a Claude tagging run with the style definitions; the repaired cutout on the phone (the Simulator has no subject-lift model, so app tests can't
   cover the Vision path); cutouts on photos with strong shadows or patterned floors; how Trips behaves with no shoes
   in the closet; a Claude tagging run with the new category rubric.
 

@@ -5,6 +5,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Style tags are tagged more consistently: "sporty" now means clothes made for exercise, not everyday sweatshirts
+  and hoodies.
+
 - A photo that fails to tag for a reason other than Claude now shows an error code you can send us.
 
 - Cutouts of items on a plain background (shop photos, screenshots, a sheet) keep the whole item: no more sleeves
