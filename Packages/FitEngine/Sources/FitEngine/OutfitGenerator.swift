@@ -19,7 +19,19 @@ public struct OutfitGenerator: Sendable {
         mustInclude: Item? = nil
     ) -> [ScoredOutfit] {
         let candidates = build(from: closet, context: context, mustInclude: mustInclude, beam: beamWidth)
-        return Self.diversified(candidates, limit: limit)
+        let fallback = { warmestFallback(from: closet, context: context, mustInclude: mustInclude, beam: beamWidth) }
+        return Self.diversified(candidates.isEmpty ? fallback() : candidates, limit: limit)
+    }
+
+    /// When nothing in the pool is warm enough for the day, the warmest outfits that are right in every other way,
+    /// marked `isWarmEnough == false` so the app can say a coat is missing. Never used while choosing what to pack, or
+    /// a bag would stop growing before it has something warm.
+    func warmestFallback(from pool: [Item], context: OutfitContext, mustInclude: Item?, beam: Int?) -> [ScoredOutfit] {
+        let tooCold = build(from: pool, context: context, mustInclude: mustInclude, beam: beam, acceptingCold: true)
+        guard let warmest = tooCold.map({ Rules.upperWarmth(of: $0.outfit) }).max() else { return [] }
+        return tooCold
+            .filter { Rules.upperWarmth(of: $0.outfit) >= warmest - 1 }
+            .map { ScoredOutfit(outfit: $0.outfit, breakdown: $0.breakdown, isWarmEnough: false) }
     }
 
     /// Every valid outfit from a small pool (e.g. a packed capsule), best first. No beam pruning.
@@ -66,7 +78,14 @@ public struct OutfitGenerator: Sendable {
             .map(\.self)
     }
 
-    func build(from pool: [Item], context: OutfitContext, mustInclude: Item?, beam: Int?) -> [ScoredOutfit] {
+    /// `acceptingCold` keeps outfits whose only problem is being too cold for the day.
+    func build(
+        from pool: [Item],
+        context: OutfitContext,
+        mustInclude: Item?,
+        beam: Int?,
+        acceptingCold: Bool = false
+    ) -> [ScoredOutfit] {
         var eligible = pool.filter { Rules.isEligible($0, for: context) }
         if let must = mustInclude {
             guard Rules.isEligible(must, for: context) else { return [] }
@@ -104,7 +123,10 @@ public struct OutfitGenerator: Sendable {
 
         return finished
             .map(Outfit.init(items:))
-            .filter { Rules.isValid($0, context: context) }
+            .filter { outfit in
+                let violations = Rules.violations(of: outfit, context: context)
+                return acceptingCold ? violations == [.tooCold] : violations.isEmpty
+            }
             .map { ScoredOutfit(outfit: $0, breakdown: scorer.score($0, context: context)) }
             .sorted(by: Self.ranking(on: context.date))
     }

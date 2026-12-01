@@ -68,4 +68,11 @@ struct TripStorageCompatibilityTests {
         let planned = try JSONDecoder().decode(PlannedOutfit.self, from: Data(json.utf8))
         #expect(planned == PlannedOutfit(dayIndex: 2, occasion: .casual, itemIDs: ["t01", "b01"]))
     }
+
+    @Test func aTooColdOutfitKeepsItsFlag() throws {
+        var planned = PlannedOutfit(dayIndex: 0, occasion: .casual, itemIDs: ["t01", "b01"])
+        planned.isTooCold = true
+        let decoded = try JSONDecoder().decode(PlannedOutfit.self, from: JSONEncoder().encode(planned))
+        #expect(decoded.isTooCold)
+    }
 }

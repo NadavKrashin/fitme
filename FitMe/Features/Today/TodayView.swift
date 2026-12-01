@@ -111,6 +111,15 @@ private struct OutfitPlanner: View {
                 } else if model.suggestions.isEmpty {
                     emptyCard(TodayModel.noSuggestionsMessage(closet: closet))
                 } else {
+                    if let note = TodayModel.coldNote(
+                        for: model.suggestions,
+                        coolestC: model.context().dressingWeather.coolestC
+                    ) {
+                        Label(note, systemImage: "thermometer.snowflake")
+                            .font(.callout)
+                            .foregroundStyle(Theme.terracotta)
+                            .card()
+                    }
                     ForEach(model.suggestions) { suggestion in
                         card(for: suggestion, image: image, isSaved: savedIDs.contains(suggestion.id))
                             .transition(.asymmetric(

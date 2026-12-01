@@ -502,6 +502,13 @@ whether the Color chips fit next to large accessibility text sizes.
 - **Not verified yet:** suggestions on the phone with these rules; why the display said 100% (the base score was
   95; learned boosts push the shown match to the cap).
 
+## Layering by how it's worn, and a closet with no coat (2026-12-01)
+
+- See DECISIONS. Engine: `bulkyUnderLayer`, `warmestFallback`, `PackingResult.tooCold`
+  (`LayeringByHowItIsWornTests`). App: `PlannedOutfit.isTooCold`, the trip summary line, Today's cold note.
+- **Not verified yet:** the note and the new trip line on screen (tests only); Nadav's Milan trip after re-packing
+  (it keeps its old plan until re-packed, and his quarter-zips are still Tops until he changes them).
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

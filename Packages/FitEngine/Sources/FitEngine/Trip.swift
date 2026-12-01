@@ -66,6 +66,11 @@ public struct PackingResult: Sendable {
         assignments.filter { $0.outfit == nil }
     }
 
+    /// Slots dressed in the warmest the bag has, which still isn't warm enough: a coat is missing.
+    public var tooCold: [SlotAssignment] {
+        assignments.filter { $0.outfit?.isWarmEnough == false }
+    }
+
     public var summary: String {
         let covered = assignments.count - uncovered.count
         return "\(items.count) items → \(outfitCount) outfits → \(covered)/\(assignments.count) slots covered"

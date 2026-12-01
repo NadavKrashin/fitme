@@ -42,6 +42,8 @@ struct PlannedOutfit: Codable, Hashable, Sendable {
     var itemIDs: [String]
     /// True when the bag is too small to keep this outfit fresh: it repeats a top before the next wash.
     var repeatsAPiece = false
+    /// True when even the warmest outfit the closet has is too cold for the day: a coat is missing.
+    var isTooCold = false
     /// Set in trip mode when the user wears it.
     var wornOn: Date?
 
@@ -52,7 +54,7 @@ struct PlannedOutfit: Codable, Hashable, Sendable {
 
 extension PlannedOutfit {
     private enum CodingKeys: String, CodingKey {
-        case dayIndex, occasion, itemIDs, wornOn, repeatsAPiece
+        case dayIndex, occasion, itemIDs, wornOn, repeatsAPiece, isTooCold
     }
 
     /// Trips are stored as JSON, so fields added later decode with their defaults from older trips.
@@ -63,6 +65,7 @@ extension PlannedOutfit {
         itemIDs = try container.decode([String].self, forKey: .itemIDs)
         wornOn = try container.decodeIfPresent(Date.self, forKey: .wornOn)
         repeatsAPiece = try container.decodeIfPresent(Bool.self, forKey: .repeatsAPiece) ?? false
+        isTooCold = try container.decodeIfPresent(Bool.self, forKey: .isTooCold) ?? false
     }
 }
 

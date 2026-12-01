@@ -103,6 +103,13 @@ final class TodayModel {
         stylist = .idle
     }
 
+    /// Said above the suggestions when even the warmest the closet has is too cold for the day.
+    static func coldNote(for suggestions: [ScoredOutfit], coolestC: Double) -> String? {
+        guard let first = suggestions.first, !first.isWarmEnough else { return nil }
+        return "Nothing in your closet is warm enough for \(Int(coolestC.rounded()))°. A winter coat would cover it; "
+            + "these are the warmest you have."
+    }
+
     /// Why there are no suggestions: what the closet is missing, or else that nothing suits the occasion and weather.
     static func noSuggestionsMessage(closet: [Item]) -> String {
         let missing = Rules.missingBasics(in: closet).map { category in

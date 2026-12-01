@@ -61,10 +61,14 @@ public struct Outfit: Identifiable, Hashable, Sendable {
 public struct ScoredOutfit: Identifiable, Hashable, Sendable {
     public let outfit: Outfit
     public let breakdown: ScoreBreakdown
+    /// False for the warmest the closet can do on a day colder than anything in it (see
+    /// `OutfitGenerator.warmestFallback`): the outfit is right in every other way, but a coat is missing.
+    public let isWarmEnough: Bool
 
-    public init(outfit: Outfit, breakdown: ScoreBreakdown) {
+    public init(outfit: Outfit, breakdown: ScoreBreakdown, isWarmEnough: Bool = true) {
         self.outfit = outfit
         self.breakdown = breakdown
+        self.isWarmEnough = isWarmEnough
     }
 
     public var id: String {

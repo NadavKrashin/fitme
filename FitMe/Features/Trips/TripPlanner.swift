@@ -114,7 +114,8 @@ struct TripPlanner: Sendable {
             return worn ?? PlannedOutfit(
                 dayIndex: assignment.dayIndex,
                 occasion: assignment.occasion,
-                itemIDs: assignment.outfit?.outfit.items.map(\.id) ?? []
+                itemIDs: assignment.outfit?.outfit.items.map(\.id) ?? [],
+                isTooCold: assignment.outfit?.isWarmEnough == false
             )
         }
         updated = markingRepeats(in: updated, items: result.items)

@@ -5,6 +5,21 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-01: A thin top under a layer; the warmest fallback when the closet has no coat
+
+- **Decision:**
+  - `Violation.bulkyUnderLayer`: a top of warmth 3+ (sweatshirt, sweater) can't sit under a mid layer, unless the
+    layer is tailored (formality 4+, a blazer over a knit). So at most one bulky piece goes under the coat.
+  - When no outfit is warm enough, `OutfitGenerator.warmestFallback` gives the warmest outfits that break no other
+    rule (within one warmth point of the warmest), marked `ScoredOutfit.isWarmEnough == false`. Today shows them
+    with a "a winter coat would cover it" note; packing adds the warmest such outfit for days still undressed after
+    the bag is chosen and trimmed, and the trip says how many plans are colder than the closet.
+  - The fallback never runs while choosing the bag, or a cold day would look covered and the bag would stop growing
+    before it held anything warm.
+- **Why:** for Milan at -5° Nadav got a quarter-zip sweatshirt (still a Top from before zips became layers) under a
+  hoodie under a canvas work jacket. Warmth was a sum, with no idea of base, middle and outer; his closet has no
+  winter coat, so the only way to the target was piling up sweats.
+
 ### 2026-12-01: Every layer earns its place; editors compare every field
 
 - **Decision:**

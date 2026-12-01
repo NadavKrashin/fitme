@@ -16,6 +16,8 @@ public enum Violation: Equatable, Sendable {
     case unneededLayer
     /// A suit jacket with trousers that aren't its own.
     case splitSuit
+    /// A bulky top (sweatshirt, sweater) under a hoodie, fleece or jacket: the top under a layer is a thin one.
+    case bulkyUnderLayer
 }
 
 /// Hard constraints. Anything that passes here is ranked by `OutfitScorer`.
@@ -81,6 +83,9 @@ public enum Rules {
         }
         if count(.midLayer) == 1, count(.outerwear) == 1, !context.dressingWeather.allowsStackedLayers {
             result.append(.tooManyLayers)
+        }
+        if hasBulkyUnderLayer(outfit) {
+            result.append(.bulkyUnderLayer)
         }
         if !partial, count(.shoes) != 1 {
             result.append(.structure("needs one pair of shoes"))
@@ -169,6 +174,13 @@ public enum Rules {
             let isRainCover = weather.isRainy && layer.category == .outerwear && layer.waterResistant
             return !isRainCover && warmth - layer.warmth >= Weather.warmthTarget(at: weather.coolestC).lowerBound
         }
+    }
+
+    /// Layering as people wear it: a thin top (tee, shirt, long sleeve) under a hoodie, fleece or jacket, so only one
+    /// bulky piece sits under the coat. A knit under a tailored jacket is the exception.
+    static func hasBulkyUnderLayer(_ outfit: Outfit) -> Bool {
+        guard let top = outfit.top, let layer = outfit.midLayer else { return false }
+        return top.warmth >= 3 && layer.formality < 4
     }
 
     static func upperWarmth(of outfit: Outfit) -> Int {

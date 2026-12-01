@@ -173,6 +173,7 @@ private struct TripHeadline: View {
     var body: some View {
         let uncovered = details.outfits.count(where: { !$0.isCovered })
         let repeats = details.outfits.count(where: \.repeatsAPiece)
+        let tooCold = details.outfits.count(where: \.isTooCold)
         VStack(alignment: .leading, spacing: 10) {
             Text("\(details.dateRange) · \(details.dayCountText)")
                 .font(.subheadline)
@@ -192,6 +193,15 @@ private struct TripHeadline: View {
                     "\(uncovered) plan\(uncovered == 1 ? "" : "s") need\(uncovered == 1 ? "s" : "") something your "
                         + "closet doesn't have",
                     systemImage: "exclamationmark.triangle"
+                )
+                .font(.subheadline)
+                .foregroundStyle(Theme.terracotta)
+            }
+            if tooCold > 0 {
+                Label(
+                    "\(tooCold) plan\(tooCold == 1 ? " is" : "s are") colder than anything in your closet. A winter "
+                        + "coat would cover \(tooCold == 1 ? "it" : "them").",
+                    systemImage: "thermometer.snowflake"
                 )
                 .font(.subheadline)
                 .foregroundStyle(Theme.terracotta)

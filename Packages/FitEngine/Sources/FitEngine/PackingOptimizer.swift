@@ -38,7 +38,28 @@ public struct PackingOptimizer: Sendable {
         let wearable = base.requiringRainGear(from: capsule)
         capsule = grow(capsule, plan: wearable, candidates: candidates)
         capsule = pruned(capsule, plan: wearable)
+        capsule = withWarmestForTheCold(capsule, plan: wearable, candidates: candidates)
         return assemble(capsule: capsule, trip: trip, plan: wearable)
+    }
+
+    /// Days colder than anything in the closet: nothing above makes them a valid outfit, so pack the warmest outfit
+    /// that's right in every other way (it's marked as not warm enough when assigned).
+    private func withWarmestForTheCold(_ capsule: [Item], plan: TripPlan, candidates: [Item]) -> [Item] {
+        var packed = capsule
+        for group in plan.groups {
+            let dressed = generator.allOutfits(from: packed, context: group.context, minScore: options.scoreThreshold)
+                .contains { group.accepts($0.outfit) }
+            guard !dressed,
+                  let warmest = generator.warmestFallback(
+                      from: candidates,
+                      context: group.context,
+                      mustInclude: nil,
+                      beam: generator.beamWidth
+                  ).first(where: { group.accepts($0.outfit) })
+            else { continue }
+            packed += warmest.outfit.items.filter { !packed.contains($0) }
+        }
+        return packed
     }
 
     /// Greedy marginal gain from `capsule` until every slot is covered or nothing more helps.
@@ -233,8 +254,13 @@ public struct PackingOptimizer: Sendable {
 
     private func assemble(capsule: [Item], trip: [TripDay], plan: TripPlan) -> PackingResult {
         let outfitsByGroup = plan.groups.map { group in
-            generator.allOutfits(from: capsule, context: group.context, minScore: options.scoreThreshold)
+            let outfits = generator.allOutfits(from: capsule, context: group.context, minScore: options.scoreThreshold)
                 .filter { group.accepts($0.outfit) }
+            // Colder than anything packed: dress the day in the warmest that's otherwise right, and say so.
+            return outfits.isEmpty
+                ? generator.warmestFallback(from: capsule, context: group.context, mustInclude: nil, beam: nil)
+                .filter { group.accepts($0.outfit) }
+                : outfits
         }
         let baseCounts = outfitsByGroup.map { Set($0.map(\.outfit.baseKey)).count }
         var picks: [Int: (outfit: ScoredOutfit, overLimit: Bool)] = [:]

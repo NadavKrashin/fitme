@@ -33,6 +33,19 @@ struct TodayModelTests {
             == "Nothing in your closet suits this occasion and weather yet.")
     }
 
+    @Test func whenNothingIsWarmEnoughItSaysACoatIsMissing() {
+        let outfit = Outfit(items: Array(closet.prefix(1)))
+        let breakdown = OutfitScorer().score(outfit, context: makeTodayModel().context())
+        let tooCold = ScoredOutfit(outfit: outfit, breakdown: breakdown, isWarmEnough: false)
+        let warm = ScoredOutfit(outfit: outfit, breakdown: breakdown)
+
+        let note = "Nothing in your closet is warm enough for -5°. A winter coat would cover it; "
+            + "these are the warmest you have."
+        #expect(TodayModel.coldNote(for: [tooCold], coolestC: -4.6) == note)
+        #expect(TodayModel.coldNote(for: [warm], coolestC: -4.6) == nil)
+        #expect(TodayModel.coldNote(for: [], coolestC: -4.6) == nil)
+    }
+
     @Test func emptyClosetGivesNoSuggestions() async {
         let model = makeTodayModel()
         await model.refresh(closet: [], profile: StyleProfile())

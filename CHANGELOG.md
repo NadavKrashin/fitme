@@ -5,6 +5,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Layers the way people wear them: a thin top under a hoodie, fleece or jacket, never a sweatshirt under a hoodie.
+- When it's colder than anything in your closet, Today and your trips show the warmest outfit you have and say a
+  winter coat is missing, instead of piling up sweats.
+
 - Editing an item shows each change right away (style tags used to update only after leaving the screen).
 - No more jacket over a hoodie on a mild day: every layer has to be needed for warmth or rain.
 - Yellow and green together count as a clash, like red and green.
