@@ -480,6 +480,16 @@ whether the Color chips fit next to large accessibility text sizes.
   cover the Vision path); cutouts on photos with strong shadows or patterned floors; how Trips behaves with no shoes
   in the closet; a Claude tagging run with the new category rubric.
 
+## Two of four photos failed with a generic error (2026-12-01)
+
+- After the proxy fix, Nadav added 4 jackets on the old build: 2 failed at once with "Tagging failed". In that build
+  the generic message hides every error that isn't a Claude or proxy reply (App Attest, network, Keychain), so the
+  cause is unknown. Leading guess: App Attest on the device, since the failures were instant and two of the three
+  photos sent together failed. Apple's forums don't confirm that simultaneous assertions fail; known causes are stale
+  keys and local DeviceCheck failures.
+- **Changed:** failed rows now show the App Attest code, or the error's domain and code, and the full error is
+  logged (`Logger.capture`). Next step: read the code from the next failure on the new build, then fix the cause.
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

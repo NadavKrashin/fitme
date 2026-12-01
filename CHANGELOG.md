@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- A photo that fails to tag for a reason other than Claude now shows an error code you can send us.
+
 - Cutouts of items on a plain background (shop photos, screenshots, a sheet) keep the whole item: no more sleeves
   with bites taken out of them.
 - Quarter-zips, half-zips, hoodies and other zip-ups are now tagged as Layers, so they can go over a tee on a cool

@@ -279,15 +279,25 @@ final class CaptureModel {
     }
 
     nonisolated static let offlineMessage = "Couldn't reach Claude. Check your connection, then tap Retry."
-    nonisolated static let appAttestMessage = "Apple couldn't verify this iPhone just now. Try again in a minute."
 
-    private nonisolated static func message(for error: Error) -> String {
+    /// What the inbox row says. Failures outside Claude carry their code (and are logged), so a tester's screenshot
+    /// is enough to trace them.
+    nonisolated static func message(for error: Error) -> String {
+        if !(error is ClaudeError) {
+            Logger.capture.error("Tagging failed: \(String(describing: error), privacy: .public)")
+        }
         switch error {
-        case let error as ClaudeError: error.userMessage
-        case TaggingError.invalidTags: "Claude returned an unusable answer. Try again or tag it by hand."
-        case is URLError: offlineMessage
-        case is DCError: appAttestMessage
-        default: "Tagging failed. Try again or tag it by hand."
+        case let error as ClaudeError:
+            return error.userMessage
+        case TaggingError.invalidTags:
+            return "Claude returned an unusable answer. Try again or tag it by hand."
+        case is URLError:
+            return offlineMessage
+        case let error as DCError:
+            return "Apple couldn't verify this iPhone just now (code \(error.errorCode)). Try again in a minute."
+        default:
+            let error = error as NSError
+            return "Tagging failed (\(error.domain) \(error.code)). Try again or tag it by hand."
         }
     }
 
