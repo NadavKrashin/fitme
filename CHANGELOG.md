@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-01
+
 - Style tags are tagged more consistently: "sporty" now means clothes made for exercise, not everyday sweatshirts
   and hoodies.
 
