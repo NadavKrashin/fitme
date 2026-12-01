@@ -514,6 +514,14 @@ whether the Color chips fit next to large accessibility text sizes.
 - Tag `v0.9.1` was pushed, then three fixes landed before it was approved (edit redraw, 13° jacket, layering). Its
   production run was cancelled before approval; nothing reached testers. Its notes moved into 0.9.2's.
 
+## 0.9.2 released (2026-12-01)
+
+- Nadav approved; **Release build 69 (0.9.2)** uploaded to FitForMe at 22:13 UTC. It needs Beta App Review for
+  external testers (new version).
+- The matching FitMe β run first failed for lack of a hosted macOS runner (GitHub capacity); re-run with
+  `gh run rerun --failed`.
+- **Not verified yet:** 0.9.2 on a phone (bulk tagging, cutouts, edits, layering, coat note).
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and
