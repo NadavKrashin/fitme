@@ -68,8 +68,8 @@ struct ConsentGatedAccess: ClaudeAccess {
         return try await inner.headers(for: body)
     }
 
-    func forgetDevice() async -> Bool {
-        await inner.forgetDevice()
+    func forgetDevice(rejected: [String: String]) async -> Bool {
+        await inner.forgetDevice(rejected: rejected)
     }
 }
 

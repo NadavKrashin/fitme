@@ -13,8 +13,9 @@ protocol ClaudeAccess: Sendable {
     var endpoint: URL { get }
     /// Headers that authorize this exact request body: an API key, or an App Attest assertion over the body.
     func headers(for body: Data) async throws -> [String: String]
-    /// The proxy no longer knows this device. Returns whether trying again (after re-attesting) can help.
-    func forgetDevice() async -> Bool
+    /// The proxy refused the device that signed `rejected` (headers from `headers(for:)`). Returns whether trying
+    /// again, after attesting again if needed, can help.
+    func forgetDevice(rejected: [String: String]) async -> Bool
 }
 
 /// How this build reaches Claude, for Settings to explain.
@@ -54,7 +55,7 @@ struct OwnKeyAccess: ClaudeAccess {
         return ["x-api-key": key, "anthropic-version": Self.apiVersion, "anthropic-beta": Self.fallbackBeta]
     }
 
-    func forgetDevice() async -> Bool {
+    func forgetDevice(rejected _: [String: String]) async -> Bool {
         false
     }
 }
@@ -68,7 +69,7 @@ struct UnavailableAccess: ClaudeAccess {
         throw ClaudeError.unavailable
     }
 
-    func forgetDevice() async -> Bool {
+    func forgetDevice(rejected _: [String: String]) async -> Bool {
         false
     }
 }
@@ -83,6 +84,7 @@ actor ProxyAccess: ClaudeAccess {
     private let secrets: any SecretStore
     private let transport: any HTTPTransport
     private var registering: Task<String, Error>?
+    private static let keyIDHeader = "x-fitme-key-id"
 
     init(base: URL, attest: any AppAttesting, secrets: any SecretStore, transport: any HTTPTransport) {
         self.base = base
@@ -96,12 +98,15 @@ actor ProxyAccess: ClaudeAccess {
         guard attest.isSupported else { return try ["x-fitme-install-id": installID()] }
         let keyID = try await registeredKey()
         let assertion = try await attest.generateAssertion(keyID, clientDataHash: Self.hash(body))
-        return ["x-fitme-key-id": keyID, "x-fitme-assertion": assertion.base64EncodedString()]
+        return [Self.keyIDHeader: keyID, "x-fitme-assertion": assertion.base64EncodedString()]
     }
 
-    func forgetDevice() async -> Bool {
-        guard attest.isSupported else { return false }
-        try? secrets.delete(.appAttestKeyID)
+    func forgetDevice(rejected: [String: String]) async -> Bool {
+        guard attest.isSupported, let rejectedKey = rejected[Self.keyIDHeader] else { return false }
+        // Requests sent together are refused together: only the first forgets the key; the rest use its successor.
+        if (try? secrets.read(.appAttestKeyID)) == rejectedKey {
+            try? secrets.delete(.appAttestKeyID)
+        }
         return true
     }
 

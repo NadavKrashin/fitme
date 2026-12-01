@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-11-21._
+_Last updated: 2026-12-01._
 
 ## Current state
 
@@ -451,6 +451,20 @@ whether the Color chips fit next to large accessibility text sizes.
   iPhone: App Attest, the Staging Worker and the Anthropic call all work end to end.
 - **Beta App Review approved (2026-11-21)** for FitForMe 0.9.0 (build 54): external testers can be invited.
 - **Not verified yet:** tagging on the production app (FitForMe 0.9.0, build 54, against the Production Worker).
+
+## Bulk tagging fix (2026-12-01)
+
+- **Bug:** Nadav's first bulk import (41 photos) left a batch of Inbox rows with "Tagging failed" or "This copy of
+  FitMe couldn't be verified". Cause: three photos are tagged at once, so signed requests reached the proxy out of
+  order; the proxy refused any counter not above the last one, and the app then dropped its key and re-registered
+  repeatedly (see DECISIONS, 2026-12-01).
+- **Fixed:** the proxy accepts each counter once within a 64-wide window (409 `assertion_replayed` otherwise); the
+  app signs again on 409, forgets a key only if it's the rejected one, and names offline and App Attest failures.
+- **Verified:** proxy tests (34, including out-of-order and stale counters), lint, 116 engine tests and all app tests
+  pass. The Staging Worker is deployed with the fix (version da8b26f7).
+- **Not verified yet:** the Production Worker isn't redeployed yet (the deploy needs Nadav's go-ahead:
+  `cd server/claude-proxy && npm run deploy:production`); a bulk import on the phone after the fix. The app-side
+  changes reach phones with the next build; the proxy fix alone already helps builds 51 and 54.
 
 ## Next steps, in order
 

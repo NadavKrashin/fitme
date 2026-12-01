@@ -58,19 +58,18 @@ describe("attestation", () => {
 });
 
 describe("assertion", () => {
-  it("accepts a signed request and returns its counter; rejects replays, edits and other apps", async () => {
+  it("accepts a signed request and returns its counter; rejects edits and other apps", async () => {
     const device = await fakeDevice(apple, { appId, challenge });
     const { publicKey } = await check(device);
     const body = utf8('{"model":"claude-opus-5-5"}');
     const signed = Uint8Array.from(atob(await assertion(device, appId, 1, body)), (c) => c.charCodeAt(0));
 
-    await expect(verifyAssertion({ assertion: signed, clientData: body, publicKey, appId, lastCounter: 0 })).resolves.toBe(1);
-    await expect(verifyAssertion({ assertion: signed, clientData: body, publicKey, appId, lastCounter: 1 })).rejects.toThrow("replayed");
+    await expect(verifyAssertion({ assertion: signed, clientData: body, publicKey, appId })).resolves.toBe(1);
     await expect(
-      verifyAssertion({ assertion: signed, clientData: utf8('{"model":"other"}'), publicKey, appId, lastCounter: 0 }),
+      verifyAssertion({ assertion: signed, clientData: utf8('{"model":"other"}'), publicKey, appId }),
     ).rejects.toThrow("signature");
     await expect(
-      verifyAssertion({ assertion: signed, clientData: body, publicKey, appId: "X.other.app", lastCounter: 0 }),
+      verifyAssertion({ assertion: signed, clientData: body, publicKey, appId: "X.other.app" }),
     ).rejects.toThrow("another app");
   });
 

@@ -7,8 +7,10 @@ export type Allowance = Record<Feature, number>;
 
 export interface DeviceRecord {
   key?: AttestedKey;
-  /** The counter of the last accepted assertion. */
+  /** The highest counter accepted so far (0 after attestation). */
   counter: number;
+  /** Counters below `counter`, within the window, already accepted: each request is served once. */
+  recent?: number[];
   /** "2026-11": uses reset when the month changes (UTC). */
   month: string;
   used: Partial<Record<Feature, number>>;
@@ -16,6 +18,24 @@ export interface DeviceRecord {
 
 export function newDevice(now: Date): DeviceRecord {
   return { counter: 0, month: monthOf(now), used: {} };
+}
+
+/**
+ * How far behind the newest accepted counter a request may still arrive. The device numbers its signatures in
+ * order, but requests sent together (photos tagged a few at a time) reach the proxy in any order.
+ */
+export const COUNTER_WINDOW = 64;
+
+/** Accepts an assertion's counter once, returning the updated record, or null for a replay or a stale counter. */
+export function acceptCounter(record: DeviceRecord, counter: number): DeviceRecord | null {
+  const recent = record.recent ?? [];
+  if (counter > record.counter) {
+    const floor = counter - COUNTER_WINDOW;
+    return { ...record, counter, recent: [...recent, record.counter].filter((seen) => seen > floor && seen > 0) };
+  }
+  const stale = counter <= 0 || counter <= record.counter - COUNTER_WINDOW;
+  if (stale || counter === record.counter || recent.includes(counter)) return null;
+  return { ...record, recent: [...recent, counter] };
 }
 
 export function monthOf(date: Date): string {

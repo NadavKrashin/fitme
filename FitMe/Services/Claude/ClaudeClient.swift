@@ -112,22 +112,35 @@ struct ClaudeClient: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let data = try encoder.encode(body)
+        let headers = try await access.headers(for: data)
         do {
-            return try await post(data, feature: feature)
+            return try await post(data, headers: headers, feature: feature)
         } catch let error as ClaudeError {
-            // The proxy lost this device's key (or it was reset): attest again, once.
-            guard case .api(401, "attestation_failed"?, _) = error, await access.forgetDevice() else { throw error }
-            return try await post(data, feature: feature)
+            switch error {
+            case .api(409, "assertion_replayed"?, _):
+                // Signed before a request that reached the proxy first, and fell out of its window: sign again.
+                break
+            case .api(401, "attestation_failed"?, _) where await access.forgetDevice(rejected: headers):
+                // The proxy lost this device's key (or it was reset): attest again, once.
+                break
+            default:
+                throw error
+            }
+            return try await post(data, headers: access.headers(for: data), feature: feature)
         }
     }
 
-    private func post(_ body: Data, feature: ClaudeFeature) async throws -> MessagesResponse {
+    private func post(
+        _ body: Data,
+        headers: [String: String],
+        feature: ClaudeFeature
+    ) async throws -> MessagesResponse {
         var request = URLRequest(url: access.endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 120
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.setValue(feature.rawValue, forHTTPHeaderField: "x-fitme-feature")
-        for (name, value) in try await access.headers(for: body) {
+        for (name, value) in headers {
             request.setValue(value, forHTTPHeaderField: name)
         }
         request.httpBody = body

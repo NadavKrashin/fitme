@@ -93,11 +93,9 @@ export interface AssertionInput {
   clientData: Uint8Array;
   publicKey: string;
   appId: string;
-  /** The counter from the last accepted assertion (0 after attestation). */
-  lastCounter: number;
 }
 
-/** Checks a request's assertion and returns its counter, which the caller must store. */
+/** Checks a request's signature and returns its counter. Whether that counter is new is the ledger's call. */
 export async function verifyAssertion(input: AssertionInput): Promise<number> {
   const object = decode(input.assertion) as { signature?: Uint8Array; authenticatorData?: Uint8Array };
   if (!object.signature || !object.authenticatorData) throw new AttestError("not an App Attest assertion");
@@ -122,7 +120,6 @@ export async function verifyAssertion(input: AssertionInput): Promise<number> {
   if (!equal(data.rpIdHash, await sha256(new TextEncoder().encode(input.appId)))) {
     throw new AttestError("assertion is for another app");
   }
-  if (data.counter <= input.lastCounter) throw new AttestError("assertion replayed");
   return data.counter;
 }
 

@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-01: The proxy accepts App Attest counters out of order, within a window
+
+- **Decision:**
+  - A device's ledger keeps the highest assertion counter it accepted plus the counters it accepted in the 64 below
+    it (`COUNTER_WINDOW`, `acceptCounter` in `server/claude-proxy/src/ledger.ts`). A new counter is served once; a
+    repeat, or one 64 or more behind the newest, gets 409 `assertion_replayed`.
+  - The app signs such a request again once, and on 401 `attestation_failed` forgets its key only if it's the key
+    that was rejected, so requests refused together share one new registration.
+- **Why:** the first real bulk import (41 photos, three tagged at a time) failed on many photos. The device numbers
+  its signatures in order, but a bigger photo upload arrives after a smaller one; the proxy required strictly
+  increasing counters, refused the late one as a replay, and the app then threw its key away and re-registered,
+  over and over, which made other in-flight requests fail too. A window keeps replay protection (each counter once,
+  bodies signed) while tolerating the order the network delivers.
+
 ### 2026-11-15: Store screenshots from a UI test; packing plans with the rain gear it could pack
 
 - **Decision:**

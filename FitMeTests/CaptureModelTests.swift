@@ -1,3 +1,4 @@
+import DeviceCheck
 import FitEngine
 import Foundation
 import SwiftData
@@ -39,6 +40,19 @@ struct CaptureModelTests {
         #expect(draft.cutout != nil, "the cutout is kept so the item can be tagged by hand")
         #expect(draft.errorMessage == ClaudeError.missingAPIKey.userMessage)
         #expect(draft.proposedItem.category == ItemTags.blank.category)
+    }
+
+    @Test(arguments: [
+        (URLError(.notConnectedToInternet) as Error, CaptureModel.offlineMessage),
+        (URLError(.timedOut) as Error, CaptureModel.offlineMessage),
+        (DCError(.serverUnavailable) as Error, CaptureModel.appAttestMessage),
+    ])
+    func networkAndAppAttestFailuresSayWhatWentWrong(error: Error, message: String) async throws {
+        await model(tagger: FakeTagger(error: error)).importPhotos(loaders([Data([1])]))
+
+        let draft = try #require(try drafts().first)
+        #expect(draft.status == .failed)
+        #expect(draft.errorMessage == message)
     }
 
     @Test func unreadablePhotoFails() async throws {

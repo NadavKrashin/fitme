@@ -82,6 +82,10 @@ async function attestedDevice(fetch: (request: Request) => Promise<Response>) {
   return device;
 }
 
+async function errorType(response: Response): Promise<string> {
+  return ((await response.json()) as { error: { type: string } }).error.type;
+}
+
 describe("the proxy", () => {
   it("serves an attested device, counts its uses, and refuses replays", async () => {
     const proxy = server(config());
@@ -94,8 +98,36 @@ describe("the proxy", () => {
     expect(proxy.tokens()).toBe(100);
 
     const replay = await proxy.fetch(messages({ "x-fitme-key-id": device.keyId, "x-fitme-assertion": signed }));
-    expect(replay.status).toBe(401);
+    expect(replay.status).toBe(409);
+    expect(await errorType(replay)).toBe("assertion_replayed");
     expect(proxy.deps.callClaude).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts requests that arrive out of order, each once", async () => {
+    // The app tags a few photos at once: the device signs them in order, but a bigger photo can arrive later.
+    const proxy = server(config({ allowance: { tag: 10, stylist: 10, bag: 10 } }));
+    const device = await attestedDevice(proxy.fetch);
+    const bytes = new TextEncoder().encode(body);
+    const signed = await Promise.all([1, 2, 3].map((counter) => assertion(device, appId, counter, bytes)));
+    const send = (signature: string) =>
+      proxy.fetch(messages({ "x-fitme-key-id": device.keyId, "x-fitme-assertion": signature }));
+
+    expect((await send(signed[0])).status).toBe(200);
+    expect((await send(signed[2])).status).toBe(200);
+    expect((await send(signed[1])).status).toBe(200);
+    for (const replay of signed) expect((await send(replay)).status).toBe(409);
+    expect(proxy.deps.callClaude).toHaveBeenCalledTimes(3);
+  });
+
+  it("refuses a request signed long before the newest one it accepted", async () => {
+    const proxy = server(config({ allowance: { tag: 10, stylist: 10, bag: 10 } }));
+    const device = await attestedDevice(proxy.fetch);
+    const bytes = new TextEncoder().encode(body);
+    const send = async (counter: number) =>
+      proxy.fetch(messages({ "x-fitme-key-id": device.keyId, "x-fitme-assertion": await assertion(device, appId, counter, bytes) }));
+
+    expect((await send(100)).status).toBe(200);
+    expect((await send(2)).status).toBe(409);
   });
 
   it("won't register the same key twice", async () => {

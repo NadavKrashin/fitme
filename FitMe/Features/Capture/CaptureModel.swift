@@ -1,4 +1,5 @@
 import CryptoKit
+import DeviceCheck
 import FitEngine
 import Foundation
 import Observation
@@ -277,10 +278,15 @@ final class CaptureModel {
         save()
     }
 
+    nonisolated static let offlineMessage = "Couldn't reach Claude. Check your connection, then tap Retry."
+    nonisolated static let appAttestMessage = "Apple couldn't verify this iPhone just now. Try again in a minute."
+
     private nonisolated static func message(for error: Error) -> String {
         switch error {
         case let error as ClaudeError: error.userMessage
         case TaggingError.invalidTags: "Claude returned an unusable answer. Try again or tag it by hand."
+        case is URLError: offlineMessage
+        case is DCError: appAttestMessage
         default: "Tagging failed. Try again or tag it by hand."
         }
     }

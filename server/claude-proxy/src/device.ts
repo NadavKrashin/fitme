@@ -2,7 +2,7 @@
 // map. Every method runs as one step for its device (the Durable Object serializes them).
 import { AttestError, verifyAssertion, type AttestedKey } from "./attest";
 import type { DeviceLedger, DeviceVerdict } from "./handler";
-import { newDevice, returnUse, takeUse, type Allowance, type DeviceRecord } from "./ledger";
+import { acceptCounter, newDevice, returnUse, takeUse, type Allowance, type DeviceRecord } from "./ledger";
 import type { Feature } from "./validate";
 
 export interface RecordStore {
@@ -36,7 +36,6 @@ export class DeviceRules implements DeviceLedger {
           clientData,
           publicKey: record.key.publicKey,
           appId,
-          lastCounter: record.counter,
         });
         break;
       } catch (cause) {
@@ -44,7 +43,10 @@ export class DeviceRules implements DeviceLedger {
       }
     }
     if (counter === null) return denied(401, "attestation_failed", "The request's signature didn't check out.");
-    return this.take({ ...record, counter }, feature, this.allowance);
+    const accepted = acceptCounter(record, counter);
+    // Not the device's fault: sign the request again rather than attest again.
+    if (!accepted) return denied(409, "assertion_replayed", "This request was already used. Sign it again.");
+    return this.take(accepted, feature, this.allowance);
   }
 
   async authorizeUnattested(feature: Feature): Promise<DeviceVerdict> {

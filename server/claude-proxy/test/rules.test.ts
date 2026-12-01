@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkChallenge, makeChallenge } from "../src/challenge";
-import { addTokens, newDevice, returnUse, takeUse, underDailyCap } from "../src/ledger";
+import { acceptCounter, addTokens, COUNTER_WINDOW, newDevice, returnUse, takeUse, underDailyCap } from "../src/ledger";
 import { validateRequest } from "../src/validate";
 
 const models = ["claude-opus-5-5"];
@@ -81,5 +81,25 @@ describe("allowance", () => {
     expect(underDailyCap(today, 1000, november)).toBe(true);
     expect(underDailyCap(addTokens(today, 200, november), 1000, november)).toBe(false);
     expect(underDailyCap(addTokens(today, 200, november), 1000, new Date("2026-11-15T00:00:01Z"))).toBe(true);
+  });
+});
+
+describe("assertion counters", () => {
+  const fresh = newDevice(new Date("2026-11-14T10:00:00Z"));
+  const accept = (counters: number[]) =>
+    counters.reduce<typeof fresh | null>((record, counter) => (record ? acceptCounter(record, counter) : null), fresh);
+
+  it("accept each counter once, in any order within the window", () => {
+    expect(accept([1, 3, 2, 5, 4])?.counter).toBe(5);
+    expect(accept([1, 3, 2, 2])).toBeNull();
+    expect(accept([1, 3, 3])).toBeNull();
+    expect(accept([0])).toBeNull();
+  });
+
+  it("refuse counters that fell out of the window, and forget them", () => {
+    const newest = 10 + COUNTER_WINDOW;
+    expect(accept([newest, 10])).toBeNull();
+    expect(accept([newest, 11])?.counter).toBe(newest);
+    expect(accept([5, newest])?.recent).toEqual([]);
   });
 });

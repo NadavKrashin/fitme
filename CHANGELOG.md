@@ -5,6 +5,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Adding many photos at once no longer fails some of them with "This copy of FitMe couldn't be verified".
+- When tagging fails because you're offline or Apple can't verify the iPhone right away, the Inbox says so instead
+  of a generic "Tagging failed".
+
 ## [0.9.0] - 2026-11-20
 
 - First app build: Today (outfit suggestions by occasion and weather), Closet, and Settings (Claude API key).

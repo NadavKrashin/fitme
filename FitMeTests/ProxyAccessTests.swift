@@ -76,6 +76,43 @@ struct ProxyAccessTests {
         #expect(try secrets.read(.appAttestKeyID) == "key-1")
     }
 
+    @Test func signsAgainWhenTheProxySawTheRequestOutOfOrder() async throws {
+        let replayed = #"{"type":"error","error":{"type":"assertion_replayed","message":"Sign it again."}}"#
+        let transport = ScriptedTransport([
+            "/v1/messages": [(409, replayed), (200, messagesResponse(text: "{}"))],
+        ])
+        let attest = FakeAppAttest()
+        let secrets = InMemorySecretStore()
+        try secrets.write("key-0", for: .appAttestKeyID)
+
+        _ = try await call(proxy(transport, attest: attest, secrets: secrets))
+
+        #expect(await transport.paths == ["/v1/messages", "/v1/messages"])
+        #expect(await attest.assertedHashes.count == 2)
+        #expect(try secrets.read(.appAttestKeyID) == "key-0")
+    }
+
+    /// Photos are tagged a few at a time, so several requests can be refused with the same old key. The first
+    /// registers a new key; the others must use it, not throw it away and register yet another.
+    @Test func lateRejectionsOfAnOldKeyKeepTheNewOne() async throws {
+        let transport = ScriptedTransport([
+            "/v1/attest/challenge": [(200, #"{"challenge":"\#(challenge)"}"#)],
+            "/v1/attest": [(204, "")],
+        ])
+        let attest = FakeAppAttest()
+        let secrets = InMemorySecretStore()
+        try secrets.write("old-key", for: .appAttestKeyID)
+        let access = ProxyAccess(base: base, attest: attest, secrets: secrets, transport: transport)
+        let rejected = ["x-fitme-key-id": "old-key"]
+
+        #expect(await access.forgetDevice(rejected: rejected))
+        #expect(try await access.headers(for: Data())["x-fitme-key-id"] == "key-1")
+        #expect(await access.forgetDevice(rejected: rejected))
+
+        #expect(try await access.headers(for: Data())["x-fitme-key-id"] == "key-1")
+        #expect(await attest.attestedHashes.count == 1)
+    }
+
     @Test func withoutAppAttestAnInstallIDStandsIn() async throws {
         let transport = ScriptedTransport(["/v1/messages": [
             (200, messagesResponse(text: "{}")),
