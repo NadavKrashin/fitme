@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-01
+
 - Layers the way people wear them: a thin top under a hoodie, fleece or jacket, never a sweatshirt under a hoodie.
 - When it's colder than anything in your closet, Today and your trips show the warmest outfit you have and say a
   winter coat is missing, instead of piling up sweats.
