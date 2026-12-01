@@ -8,25 +8,18 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - Layers the way people wear them: a thin top under a hoodie, fleece or jacket, never a sweatshirt under a hoodie.
 - When it's colder than anything in your closet, Today and your trips show the warmest outfit you have and say a
   winter coat is missing, instead of piling up sweats.
-
 - Editing an item shows each change right away (style tags used to update only after leaving the screen).
 - No more jacket over a hoodie on a mild day: every layer has to be needed for warmth or rain.
 - Yellow and green together count as a clash, like red and green.
-
-## [0.9.1] - 2026-12-01
-
 - Style tags are tagged more consistently: "sporty" now means clothes made for exercise, not everyday sweatshirts
   and hoodies.
-
 - A photo that fails to tag for a reason other than Claude now shows an error code you can send us.
-
 - Cutouts of items on a plain background (shop photos, screenshots, a sheet) keep the whole item: no more sleeves
   with bites taken out of them.
 - Quarter-zips, half-zips, hoodies and other zip-ups are now tagged as Layers, so they can go over a tee on a cool
   morning. Items you already added keep their category; change it in the item if you like.
 - With no shoes (or no tops or bottoms) in your closet, Today says what to add instead of "Nothing suits this
   occasion".
-
 - Adding many photos at once no longer fails some of them with "This copy of FitMe couldn't be verified".
 - When tagging fails because you're offline or Apple can't verify the iPhone right away, the Inbox says so instead
   of a generic "Tagging failed".

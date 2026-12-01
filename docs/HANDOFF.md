@@ -509,6 +509,11 @@ whether the Color chips fit next to large accessibility text sizes.
 - **Not verified yet:** the note and the new trip line on screen (tests only); Nadav's Milan trip after re-packing
   (it keeps its old plan until re-packed, and his quarter-zips are still Tops until he changes them).
 
+## 0.9.1 skipped (2026-12-01)
+
+- Tag `v0.9.1` was pushed, then three fixes landed before it was approved (edit redraw, 13° jacket, layering). Its
+  production run was cancelled before approval; nothing reached testers. Its notes moved into 0.9.2's.
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and
