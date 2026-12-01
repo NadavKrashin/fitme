@@ -5,6 +5,19 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-01: Every layer earns its place; editors compare every field
+
+- **Decision:**
+  - `Rules.hasUnneededLayer` applies at any temperature, not only on days too mild to stack: a layer is allowed
+    when the outfit would be too cool without it at the coolest part of the day, or it's rain cover.
+  - Yellow with green (0.5) and mustard with green (0.6) are named clashes in `StyleColor`.
+  - `Item ==` stays identity; `Item.hasSameDetails(as:)` compares every field, and the item editors keep an
+    `EditableItem` that uses it.
+- **Why:** at 13° Nadav got a grey tee, a sage hoodie and a yellow work jacket at "100%": stacking was allowed
+  below 14°, and the tee and hoodie alone already met the warmth target, so nothing questioned the jacket; yellow
+  and green had no named pairing, so hue distance called them neighbors. In the editors, SwiftUI saw an edited
+  item as equal to the old one (same id) and skipped redrawing, so style chips changed only after leaving.
+
 ### 2026-12-01: The tagging rubric defines every style tag
 
 - **Decision:** the `styleTags` line of the tagging prompt gives each tag a short definition with examples; sporty is

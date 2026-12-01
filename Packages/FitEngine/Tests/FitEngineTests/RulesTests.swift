@@ -2,6 +2,23 @@ import Testing
 @testable import FitEngine
 
 struct RulesTests {
+    /// Nadav's 13° suggestion: grey tee, sage hoodie and a yellow work jacket. The tee and hoodie are warm enough on
+    /// their own, so the jacket is one layer too many; on a properly cold day it earns its place.
+    @Test func everyLayerHasToEarnItsPlaceEvenOnACoolDay() {
+        let tee = makeItem("tee", .top, ["#7E7C78"], warmth: 1)
+        let hoodie = makeItem("hoodie", .midLayer, ["#B9D49C"], warmth: 3, fit: .relaxed)
+        let jacket = makeItem("jacket", .outerwear, ["#EDCF73"], warmth: 2)
+        let jeans = makeItem("jeans", .bottom, ["#6E8DB5"], warmth: 3)
+        let sneakers = makeItem("sneakers", .shoes, ["#F2F0EA"], warmth: 2)
+        let cool = Fixtures.context(.casual, Weather(feelsLikeC: 13))
+        let cold = Fixtures.context(.casual, Weather(feelsLikeC: 5))
+
+        let stacked = Outfit(items: [tee, hoodie, jacket, jeans, sneakers])
+        #expect(Rules.violations(of: stacked, context: cool).contains(.unneededLayer))
+        #expect(Rules.isValid(Outfit(items: [tee, hoodie, jeans, sneakers]), context: cool))
+        #expect(Rules.isValid(stacked, context: cold))
+    }
+
     @Test func aClosetWithoutShoesSaysSoInsteadOfSuggestingNothing() {
         let tops = Fixtures.closet.filter { $0.category == .top }
         let bottoms = Fixtures.closet.filter { $0.category == .bottom }

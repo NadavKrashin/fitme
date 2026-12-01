@@ -189,6 +189,16 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
         lhs.id == rhs.id
     }
 
+    /// Whether every field matches. `==` is identity (the same piece of clothing however it's tagged), so an editor
+    /// compares with this to notice that a tag changed.
+    public func hasSameDetails(as other: Item) -> Bool {
+        id == other.id && name == other.name && category == other.category && subcategory == other.subcategory
+            && colors == other.colors && pattern == other.pattern && formality == other.formality
+            && warmth == other.warmth && fit == other.fit && isStatement == other.isStatement
+            && styleTags == other.styleTags && waterResistant == other.waterResistant && fabric == other.fabric
+            && isAvailable == other.isAvailable && wearCount == other.wearCount && lastWorn == other.lastWorn
+    }
+
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
     }

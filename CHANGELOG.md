@@ -5,6 +5,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Editing an item shows each change right away (style tags used to update only after leaving the screen).
+- No more jacket over a hoodie on a mild day: every layer has to be needed for warmth or rain.
+- Yellow and green together count as a clash, like red and green.
+
 ## [0.9.1] - 2026-12-01
 
 - Style tags are tagged more consistently: "sporty" now means clothes made for exercise, not everyday sweatshirts

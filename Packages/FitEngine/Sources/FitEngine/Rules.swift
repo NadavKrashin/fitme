@@ -160,11 +160,10 @@ public enum Rules {
         violations(of: outfit, context: context).isEmpty
     }
 
-    /// On a day too mild to stack layers, a layer has to earn its place: the outfit would be too cool without it at the
-    /// coolest part of the day, or it's the rain cover on a wet day. A rain shell over a hoodie on a dry 21° day does
-    /// neither.
+    /// Every layer has to earn its place: the outfit would be too cool without it at the coolest part of the day, or
+    /// it's the rain cover on a wet day. A rain shell over a hoodie on a dry 21° day does neither, and nor does a
+    /// jacket over a hoodie at 13° when the hoodie is warm enough on its own.
     static func hasUnneededLayer(_ outfit: Outfit, weather: Weather) -> Bool {
-        guard !weather.allowsStackedLayers else { return false }
         let warmth = upperWarmth(of: outfit)
         return [outfit.midLayer, outfit.outerwear].compactMap(\.self).contains { layer in
             let isRainCover = weather.isRainy && layer.category == .outerwear && layer.waterResistant

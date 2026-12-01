@@ -8,7 +8,12 @@ struct ItemDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(CaptureModel.self) private var capture
     let record: ItemRecord
-    @State private var item: Item
+    /// The item as edited so far. `item` reads it; `$editable.item` edits it.
+    @State private var editable: EditableItem
+    private var item: Item {
+        editable.item
+    }
+
     @State private var isConfirmingDelete = false
     @State private var isDeleted = false
     @State private var isFindingOnline = false
@@ -16,7 +21,7 @@ struct ItemDetailView: View {
 
     init(record: ItemRecord) {
         self.record = record
-        _item = State(initialValue: record.item)
+        _editable = State(initialValue: EditableItem(record.item))
     }
 
     var body: some View {
@@ -31,10 +36,10 @@ struct ItemDetailView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
 
-            ItemEditorSections(item: $item)
+            ItemEditorSections(item: $editable.item)
 
             Section {
-                Toggle("Available (not in the laundry)", isOn: $item.isAvailable)
+                Toggle("Available (not in the laundry)", isOn: $editable.item.isAvailable)
                     .tint(Theme.terracotta)
                 Button("Delete item", role: .destructive) { isConfirmingDelete = true }
             }
@@ -88,10 +93,10 @@ struct ItemDetailView: View {
 
     private func useProductPhoto(_ photo: URL, from page: ProductPage) async throws {
         let change = try await capture.useProductPhoto(at: photo, from: page, for: record)
-        item = record.item
+        editable.item = record.item
         toast = .productPhoto(from: page, isRetagged: change.taggingMessage == nil) {
             capture.restore(record, to: change.previous)
-            item = record.item
+            editable.item = record.item
         }
     }
 }

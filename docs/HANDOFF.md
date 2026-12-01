@@ -492,6 +492,16 @@ whether the Color chips fit next to large accessibility text sizes.
 - **Changed:** failed rows now show the App Attest code, or the error's domain and code, and the full error is
   logged (`Logger.capture`). Next step: read the code from the next failure on the new build, then fix the cause.
 
+## Edits that didn't show, and a jacket over a hoodie at 13° (2026-12-01)
+
+- **Edits:** style chips (and anything drawn from the item's value) didn't redraw on the item and review screens
+  until leaving; saving worked. Fixed with `EditableItem`; checked in the Simulator (Minimal lights up at once).
+- **Layers and colors:** see DECISIONS. The suggestion now fails `unneededLayer` at 13° and passes at 5°
+  (`everyLayerHasToEarnItsPlaceEvenOnACoolDay`); yellow + green is a named clash.
+- **0.9.1** (tag pushed before these fixes) has both problems; Nadav decides whether to approve it or cut 0.9.2.
+- **Not verified yet:** suggestions on the phone with these rules; why the display said 100% (the base score was
+  95; learned boosts push the shown match to the cap).
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

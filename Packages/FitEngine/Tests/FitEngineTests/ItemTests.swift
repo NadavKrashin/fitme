@@ -1,0 +1,40 @@
+import Foundation
+import Testing
+@testable import FitEngine
+
+struct ItemTests {
+    private static let edits: [(String, @Sendable (inout Item) -> Void)] = [
+        ("name", { $0.name += " (edited)" }),
+        ("category", { $0.category = $0.category == .top ? .midLayer : .top }),
+        ("subcategory", { $0.subcategory = "edited" }),
+        ("colors", { $0.colors = [ItemColor(hex: "#123456")] }),
+        ("pattern", { $0.pattern = $0.pattern == .solid ? .stripe : .solid }),
+        ("formality", { $0.formality = $0.formality == 1 ? 2 : 1 }),
+        ("warmth", { $0.warmth = $0.warmth == 1 ? 2 : 1 }),
+        ("fit", { $0.fit = $0.fit == .slim ? .relaxed : .slim }),
+        ("isStatement", { $0.isStatement.toggle() }),
+        ("styleTags", { $0.styleTags.formSymmetricDifference([.minimal]) }),
+        ("waterResistant", { $0.waterResistant.toggle() }),
+        ("fabric", { $0.fabric = $0.fabric == .wool ? .linen : .wool }),
+        ("isAvailable", { $0.isAvailable.toggle() }),
+        ("wearCount", { $0.wearCount += 1 }),
+        ("lastWorn", { $0.lastWorn = Date(timeIntervalSince1970: 0) }),
+    ]
+
+    /// `==` is identity (the same piece of clothing, however it's tagged); editors need to see that a tag changed.
+    @Test(arguments: edits.map(\.0))
+    func anEditIsADifferentDetailButTheSameItem(field: String) throws {
+        let original = Fixtures.item("t01")
+        var edited = original
+        try #require(Self.edits.first { $0.0 == field }).1(&edited)
+
+        #expect(edited == original)
+        #expect(!edited.hasSameDetails(as: original))
+        #expect(original.hasSameDetails(as: original))
+    }
+
+    @Test func everyFieldIsCompared() {
+        // A new stored property needs a line in `hasSameDetails` and in `edits` above.
+        #expect(Mirror(reflecting: Fixtures.item("t01")).children.count == Self.edits.count + 1)
+    }
+}

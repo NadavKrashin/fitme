@@ -7,6 +7,14 @@ import Testing
 /// pink, olive with burgundy), two colors need a known pairing or related hues, and about three colors read as
 /// deliberate. Neither neutral nor colorful wins by itself; how much color to wear is a matter of mood.
 struct ColorTests {
+    /// Yellow beside green reads as a costume (a team kit), like red beside green; with a neutral either one is fine.
+    @Test func yellowAndGreenTogetherClash() throws {
+        let clash = try #require(StyleColor.pairing(.yellow, .green))
+        #expect(clash <= 0.5)
+        #expect(try #require(StyleColor.pairing(.mustard, .green)) <= 0.6)
+        #expect(StyleColor.pairing(.yellow, .grey) ?? 0 >= 0.9)
+    }
+
     /// White oxford, navy chinos, brown loafers.
     private let neutral = Fixtures.outfit("t07", "b05", "s03")
     /// Rust polo, navy chinos, brown loafers: rust with navy is a classic.

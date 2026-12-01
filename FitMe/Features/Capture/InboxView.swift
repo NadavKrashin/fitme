@@ -134,14 +134,19 @@ struct DraftReviewView: View {
     @Environment(CaptureModel.self) private var capture
     let draft: CaptureDraft
     let onFinished: () -> Void
-    @State private var item: Item
+    /// The item as edited so far. `item` reads it; `$editable.item` edits it.
+    @State private var editable: EditableItem
+    private var item: Item {
+        editable.item
+    }
+
     @State private var isFindingOnline = false
     @State private var toast: Toast?
 
     init(draft: CaptureDraft, onFinished: @escaping () -> Void) {
         self.draft = draft
         self.onFinished = onFinished
-        _item = State(initialValue: draft.proposedItem)
+        _editable = State(initialValue: EditableItem(draft.proposedItem))
     }
 
     var body: some View {
@@ -162,7 +167,7 @@ struct DraftReviewView: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
 
-            ItemEditorSections(item: $item)
+            ItemEditorSections(item: $editable.item)
         }
         .editorialCanvas()
         .navigationTitle("Review")
@@ -196,10 +201,10 @@ struct DraftReviewView: View {
         let edited = item
         let change = try await capture.useProductPhoto(at: photo, from: page, for: draft)
         let isRetagged = change.taggingMessage == nil
-        item = isRetagged ? draft.proposedItem : edited.keepingEdits(over: draft.proposedItem)
+        editable.item = isRetagged ? draft.proposedItem : edited.keepingEdits(over: draft.proposedItem)
         toast = .productPhoto(from: page, isRetagged: isRetagged) {
             capture.restore(draft, to: change.previous)
-            item = edited
+            editable.item = edited
         }
     }
 }

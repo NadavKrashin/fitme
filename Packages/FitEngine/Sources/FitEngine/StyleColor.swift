@@ -81,6 +81,8 @@ enum StyleColor: Hashable, Sendable {
             // Two colors that clash or read as a costume.
             [.red, .forest]: 0.4,
             [.red, .green]: 0.35,
+            [.yellow, .green]: 0.5,
+            [.mustard, .green]: 0.6,
             [.orange, .purple]: 0.4,
             [.burgundy, .forest]: 0.85,
             [.rust, .forest]: 0.85,

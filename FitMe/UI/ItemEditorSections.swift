@@ -1,6 +1,20 @@
 import FitEngine
 import SwiftUI
 
+/// An item being edited. `Item ==` is identity (same id), so SwiftUI would see an edited item as unchanged and skip
+/// redrawing; this is equal only when every field matches.
+struct EditableItem: Equatable {
+    var item: Item
+
+    init(_ item: Item) {
+        self.item = item
+    }
+
+    static func == (lhs: EditableItem, rhs: EditableItem) -> Bool {
+        lhs.item.hasSameDetails(as: rhs.item)
+    }
+}
+
 /// Form sections for editing an item's tags. Used when reviewing a new item and when editing an existing one.
 struct ItemEditorSections: View {
     @Binding var item: Item
