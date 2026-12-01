@@ -148,6 +148,14 @@ public enum Rules {
         upperWarmth(of: outfit) - (dressCodeJacket(in: outfit, occasion: context.occasion)?.warmth ?? 0)
     }
 
+    /// What the closet lacks before it can make any outfit at all: shoes, and a top and a bottom unless there's a
+    /// one-piece. Empty when every outfit slot can be filled, whatever the weather or occasion.
+    public static func missingBasics(in closet: [Item]) -> [ItemCategory] {
+        let categories = Set(closet.map(\.category))
+        let needed: [ItemCategory] = categories.contains(.onePiece) ? [.shoes] : [.top, .bottom, .shoes]
+        return needed.filter { !categories.contains($0) }
+    }
+
     public static func isValid(_ outfit: Outfit, context: OutfitContext) -> Bool {
         violations(of: outfit, context: context).isEmpty
     }

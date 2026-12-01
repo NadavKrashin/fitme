@@ -22,6 +22,17 @@ struct TodayModelTests {
         }
     }
 
+    @Test func withoutSuggestionsItSaysWhatTheClosetIsMissing() {
+        let noShoes = closet.filter { $0.category != .shoes }
+        #expect(TodayModel.noSuggestionsMessage(closet: noShoes)
+            == "Your closet has no shoes yet, and every outfit needs them. Add some to see suggestions.")
+        let onlyShoes = closet.filter { $0.category == .shoes }
+        #expect(TodayModel.noSuggestionsMessage(closet: onlyShoes)
+            == "Your closet has no tops or bottoms yet, and every outfit needs them. Add some to see suggestions.")
+        #expect(TodayModel.noSuggestionsMessage(closet: closet)
+            == "Nothing in your closet suits this occasion and weather yet.")
+    }
+
     @Test func emptyClosetGivesNoSuggestions() async {
         let model = makeTodayModel()
         await model.refresh(closet: [], profile: StyleProfile())

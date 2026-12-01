@@ -109,7 +109,7 @@ private struct OutfitPlanner: View {
                 if closet.isEmpty {
                     EmptyView()
                 } else if model.suggestions.isEmpty {
-                    emptyCard("Nothing in your closet suits this occasion and weather yet.")
+                    emptyCard(TodayModel.noSuggestionsMessage(closet: closet))
                 } else {
                     ForEach(model.suggestions) { suggestion in
                         card(for: suggestion, image: image, isSaved: savedIDs.contains(suggestion.id))

@@ -125,9 +125,10 @@ struct ClaudeTaggingService: TaggingService {
     the person.
 
     - name: short and specific, as the owner would say it ("Navy crewneck sweater", "Black chelsea boots").
-    - category: top (tees, shirts, blouses, sweaters worn as the main top), midLayer (cardigans, blazers, \
-    overshirts, fleeces worn over a top), outerwear (jackets and coats), bottom, onePiece (dresses, jumpsuits), \
-    shoes, bag, accessory.
+    - category: top (t-shirts, shirts, blouses, polos, tanks, crewneck sweaters and crewneck sweatshirts pulled on \
+    as the main top), midLayer (anything usually worn over a top and taken off when it warms up: quarter-zips, \
+    half-zips, hoodies, zip-ups, cardigans, blazers, overshirts, fleeces), outerwear (jackets and coats), bottom, \
+    onePiece (dresses, jumpsuits), shoes, bag, accessory.
     - subcategory: one or two lowercase words ("t-shirt", "chinos", "loafers").
     - pattern: solid, textured (visible knit or weave, single color), stripe, check, floral, graphic (print, \
     logo, artwork), print (other repeating print), or other.

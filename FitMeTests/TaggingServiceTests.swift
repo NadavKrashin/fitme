@@ -41,6 +41,23 @@ struct TaggingServiceTests {
         #expect(entry.contains(kind), "\(kind) should be warmth \(level): \(entry)")
     }
 
+    /// Pieces usually worn over a tee are layers, so the engine can suggest them for a cool morning and drop them
+    /// when it warms up; sweaters and sweatshirts pulled on alone stay tops.
+    @Test(arguments: [
+        ("t-shirt", "top"), ("crewneck sweater", "top"), ("crewneck sweatshirt", "top"),
+        ("quarter-zip", "midLayer"), ("half-zip", "midLayer"), ("hoodie", "midLayer"), ("zip-up", "midLayer"),
+        ("fleece", "midLayer"), ("cardigan", "midLayer"), ("blazer", "midLayer"),
+    ])
+    func categoryRubricPutsWhatGoesOverATopInLayers(kind: String, category: String) throws {
+        let rubric = ClaudeTaggingService.systemPrompt
+        let start = try #require(rubric.range(of: "- category: "))
+        let line = rubric[start.upperBound...].prefix { $0 != "\n" }
+        let entries = line.components(separatedBy: "), ")
+        let matches = entries.filter { $0.contains(kind) }
+        #expect(matches.count == 1, "\(kind) should appear in exactly one category: \(line)")
+        #expect(matches.first?.hasPrefix("\(category) (") == true, "\(kind) should be \(category): \(line)")
+    }
+
     @Test func decodesValidTags() throws {
         let tagged = try ClaudeTaggingService.decode(Self.validJSON)
         #expect(tagged.itemBox == ItemBox(x0: 120, y0: 80, x1: 880, y1: 960))

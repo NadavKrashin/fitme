@@ -2,6 +2,20 @@ import Testing
 @testable import FitEngine
 
 struct RulesTests {
+    @Test func aClosetWithoutShoesSaysSoInsteadOfSuggestingNothing() {
+        let tops = Fixtures.closet.filter { $0.category == .top }
+        let bottoms = Fixtures.closet.filter { $0.category == .bottom }
+        let shoes = Fixtures.closet.filter { $0.category == .shoes }
+        let dress = makeItem("d1", .onePiece, ["#1F2A44"])
+
+        #expect(Rules.missingBasics(in: tops + bottoms) == [.shoes])
+        #expect(Rules.missingBasics(in: tops + bottoms + shoes).isEmpty)
+        #expect(Rules.missingBasics(in: [dress] + shoes).isEmpty)
+        #expect(Rules.missingBasics(in: tops + shoes) == [.bottom])
+        #expect(Rules.missingBasics(in: shoes) == [.top, .bottom])
+        #expect(OutfitGenerator().suggest(from: tops + bottoms, context: Fixtures.context(.casual)).isEmpty)
+    }
+
     @Test func blazerWithGymShortsIsRejected() {
         let outfit = Fixtures.outfit("t07", "m05", "b11", "s01")
         #expect(Rules.violations(of: outfit, context: Fixtures.context(.smartCasual)).contains(.formalityClash))

@@ -5,6 +5,13 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Cutouts of items on a plain background (shop photos, screenshots, a sheet) keep the whole item: no more sleeves
+  with bites taken out of them.
+- Quarter-zips, half-zips, hoodies and other zip-ups are now tagged as Layers, so they can go over a tee on a cool
+  morning. Items you already added keep their category; change it in the item if you like.
+- With no shoes (or no tops or bottoms) in your closet, Today says what to add instead of "Nothing suits this
+  occasion".
+
 - Adding many photos at once no longer fails some of them with "This copy of FitMe couldn't be verified".
 - When tagging fails because you're offline or Apple can't verify the iPhone right away, the Inbox says so instead
   of a generic "Tagging failed".

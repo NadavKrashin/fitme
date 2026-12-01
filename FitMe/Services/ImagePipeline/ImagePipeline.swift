@@ -1,4 +1,4 @@
-import CoreImage
+import CoreGraphics
 import FitEngine
 import Foundation
 import ImageIO
@@ -107,20 +107,20 @@ struct ImagePipeline: PhotoProcessing {
     }
 
     /// The foreground subject, cropped to its bounds with a transparent background, or nil if Vision can't find
-    /// one (e.g. no subject, or the simulator, which lacks the model).
+    /// one (e.g. no subject, or the simulator, which lacks the model). On a plain background, parts of the item
+    /// Vision missed are filled back in (`SubjectMask`).
     static func liftSubject(from image: CGImage) -> CGImage? {
         let request = VNGenerateForegroundInstanceMaskRequest()
         let handler = VNImageRequestHandler(cgImage: image)
         do {
             try handler.perform([request])
             guard let observation = request.results?.first else { return nil }
-            let buffer = try observation.generateMaskedImage(
-                ofInstances: observation.allInstances,
-                from: handler,
-                croppedToInstancesExtent: true
+            let buffer = try observation.generateScaledMaskForImage(
+                forInstances: observation.allInstances,
+                from: handler
             )
-            let ciImage = CIImage(cvPixelBuffer: buffer)
-            return CIContext().createCGImage(ciImage, from: ciImage.extent)
+            guard let photo = SubjectMask.Bitmap(image), let mask = SubjectMask.values(of: buffer) else { return nil }
+            return SubjectMask.cutout(photo, alpha: SubjectMask.repaired(mask, photo: photo))
         } catch {
             Logger.imagePipeline.notice("Subject lift unavailable, using the full photo: \(String(describing: error))")
             return nil

@@ -5,6 +5,23 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-01: Repair Apple's subject mask on plain backgrounds; zips and hoodies are layers
+
+- **Decision:**
+  - `SubjectMask` (in `Services/ImagePipeline`) checks whether the photo's border is one plain color (90% of border
+    pixels within 40 of the median). If so, it floods the background in from the border (shadows: light, neutral
+    grays count as background), and adds to Apple's mask every non-background region that touches Apple's subject.
+    A busy background, or no subject from Vision, leaves Apple's result as it was.
+  - The tagging rubric puts quarter-zips, half-zips, hoodies and zip-ups with layers (`midLayer`); tees, shirts,
+    polos, crewneck sweaters and crewneck sweatshirts stay tops.
+  - `Rules.missingBasics(in:)` names what a closet lacks before any outfit is possible (shoes; a top and a bottom
+    unless there's a one-piece); Today says so instead of "nothing suits".
+- **Why:** Nadav's Columbia fleece, shot by the shop on pure white, came out with chunks missing from both sleeves:
+  Vision's mask itself had the holes (reproduced on the Mac). Keying out a plain background finds those sleeves, and
+  taking the union with Vision's mask keeps a white tee on a white background that keying alone would erase. Layers:
+  Nadav wears those pieces over a tee, and as tops the engine dropped them on any warm afternoon. Missing shoes: 44
+  items and no suggestions, with a message blaming the weather.
+
 ### 2026-12-01: The proxy accepts App Attest counters out of order, within a window
 
 - **Decision:**

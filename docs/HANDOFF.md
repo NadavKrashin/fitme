@@ -466,6 +466,19 @@ whether the Color chips fit next to large accessibility text sizes.
   `cd server/claude-proxy && npm run deploy:production`); a bulk import on the phone after the fix. The app-side
   changes reach phones with the next build; the proxy fix alone already helps builds 51 and 54.
 
+## Cutouts, layers and the no-shoes message (2026-12-01)
+
+- **Cutouts:** Apple's subject mask can bite into sleeves even on a clean white shop photo (the olive Columbia fleece).
+  `SubjectMask` now repairs it on plain backgrounds; checked on that photo on the Mac (full sleeves, 40 ms) and by
+  `SubjectMaskTests` (bite, white on white, busy background, stray logo, shadow).
+- **Layers:** the tagging rubric now files quarter-zips, half-zips, hoodies and zip-ups as layers
+  (`categoryRubricPutsWhatGoesOverATopInLayers`). Existing items keep their category.
+- **No suggestions:** Nadav's closet (2 layers, 22 tops, 20 bottoms) has no shoes, and every outfit needs a pair.
+  Today now says what's missing (`Rules.missingBasics`, `TodayModel.noSuggestionsMessage`).
+- **Not verified yet:** the repaired cutout on the phone (the Simulator has no subject-lift model, so app tests can't
+  cover the Vision path); cutouts on photos with strong shadows or patterned floors; how Trips behaves with no shoes
+  in the closet; a Claude tagging run with the new category rubric.
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

@@ -103,6 +103,20 @@ final class TodayModel {
         stylist = .idle
     }
 
+    /// Why there are no suggestions: what the closet is missing, or else that nothing suits the occasion and weather.
+    static func noSuggestionsMessage(closet: [Item]) -> String {
+        let missing = Rules.missingBasics(in: closet).map { category in
+            switch category {
+            case .top: "tops"
+            case .bottom: "bottoms"
+            default: "shoes"
+            }
+        }
+        guard !missing.isEmpty else { return "Nothing in your closet suits this occasion and weather yet." }
+        let list = missing.formatted(.list(type: .or))
+        return "Your closet has no \(list) yet, and every outfit needs them. Add some to see suggestions."
+    }
+
     // MARK: Reactions
 
     /// ♥ saves the outfit and teaches the engine you like these pairings; tapping again takes both back.
