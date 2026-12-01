@@ -462,8 +462,9 @@ whether the Color chips fit next to large accessibility text sizes.
   app signs again on 409, forgets a key only if it's the rejected one, and names offline and App Attest failures.
 - **Verified:** proxy tests (34, including out-of-order and stale counters), lint, 116 engine tests and all app tests
   pass. The Staging Worker is deployed with the fix (version da8b26f7).
-- **Not verified yet:** the Production Worker isn't redeployed yet (the deploy needs Nadav's go-ahead:
-  `cd server/claude-proxy && npm run deploy:production`); a bulk import on the phone after the fix. The app-side
+- **Production Worker deployed** with the fix (version 92be8020, on Nadav's go-ahead); it serves challenges and
+  refuses an unattested message (401 `attestation_required`).
+- **Not verified yet:** a bulk import on the phone after the fix. The app-side
   changes reach phones with the next build; the proxy fix alone already helps builds 51 and 54.
 
 ## Cutouts, layers and the no-shoes message (2026-12-01)
