@@ -44,22 +44,26 @@ public struct PackingOptimizer: Sendable {
         return assemble(capsule: capsule, trip: trip, plan: wearable)
     }
 
-    /// Days colder than anything in the closet: nothing above makes them a valid outfit, so pack the warmest outfit
-    /// that's right in every other way (it's marked as not warm enough when assigned).
+    /// Days colder than anything in the closet: nothing in it makes them a valid outfit, so pack the warmest outfit
+    /// that's right in every other way and fits the bag (it's marked as not warm enough when assigned). Days the
+    /// closet could dress but the bag doesn't are left uncovered, not filled with a cold outfit.
     private func withWarmestForTheCold(_ capsule: [Item], plan: TripPlan, candidates: [Item]) -> [Item] {
         var packed = capsule
         for group in plan.groups {
-            let dressed = generator.allOutfits(from: packed, context: group.context, minScore: options.scoreThreshold)
-                .contains { group.accepts($0.outfit) }
-            guard !dressed,
-                  let warmest = generator.warmestFallback(
-                      from: candidates,
-                      context: group.context,
-                      mustInclude: nil,
-                      beam: generator.beamWidth
-                  ).first(where: { group.accepts($0.outfit) })
-            else { continue }
-            packed += warmest.outfit.items.filter { !packed.contains($0) }
+            let dressable = { (pool: [Item]) in
+                generator.build(from: pool, context: group.context, mustInclude: nil, beam: generator.beamWidth)
+                    .contains { group.accepts($0.outfit) }
+            }
+            guard !dressable(packed), !dressable(candidates) else { continue }
+            let warmest = generator.warmestFallback(
+                from: candidates,
+                context: group.context,
+                mustInclude: nil,
+                beam: generator.beamWidth
+            ).first { group.accepts($0.outfit) && fits($0.outfit.items.filter { !packed.contains($0) }, into: packed) }
+            if let warmest {
+                packed += warmest.outfit.items.filter { !packed.contains($0) }
+            }
         }
         return packed
     }
@@ -122,7 +126,7 @@ public struct PackingOptimizer: Sendable {
         var best: (item: Item, states: GroupStates)?
         var bestRatio = 0.0
 
-        for item in candidates where !capsule.contains(item) && fitsLimits(capsule + [item]) {
+        for item in candidates where !capsule.contains(item) && fits([item], into: capsule) {
             var newStates = states
             for g in plan.groups.indices where Rules.isEligible(item, for: plan.groups[g].context) {
                 let unlocked = generator.allOutfits(
@@ -159,7 +163,7 @@ public struct PackingOptimizer: Sendable {
         return wide.build(from: closet, context: group.context, mustInclude: nil, beam: wide.beamWidth)
             .filter { $0.score >= options.scoreThreshold && !usedBases.contains($0.outfit.baseKey) }
             .filter { group.accepts($0.outfit) }
-            .filter { fitsLimits(capsule + $0.outfit.items.filter { !capsule.contains($0) }) }
+            .filter { fits($0.outfit.items.filter { !capsule.contains($0) }, into: capsule) }
             .max { (reuseRank($0), $1.id) < (reuseRank($1), $0.id) }
     }
 
@@ -229,12 +233,17 @@ public struct PackingOptimizer: Sendable {
         }
     }
 
-    private func fitsLimits(_ items: [Item]) -> Bool {
-        if let maxItems = options.maxItems, items.count > maxItems {
+    /// Whether `added` can go in the bag. Each limit is checked only for the categories being added, so pieces the
+    /// user brings over a limit (four pairs of shoes) use up that category without blocking a top or trousers.
+    private func fits(_ added: [Item], into capsule: [Item]) -> Bool {
+        let bag = capsule + added
+        if let maxItems = options.maxItems, bag.count > maxItems {
             return false
         }
-        return items.count(where: { $0.category == .shoes }) <= options.maxShoes
-            && items.count(where: { $0.category == .outerwear }) <= options.maxOuterwear
+        let limits: [ItemCategory: Int] = [.shoes: options.maxShoes, .outerwear: options.maxOuterwear]
+        return limits.allSatisfy { category, limit in
+            !added.contains { $0.category == category } || bag.count(where: { $0.category == category }) <= limit
+        }
     }
 
     /// Drops items whose removal doesn't lower the objective, most expensive first. Pieces the user will bring stay.

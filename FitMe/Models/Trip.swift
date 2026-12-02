@@ -76,6 +76,18 @@ struct TripDebrief: Codable, Hashable, Sendable {
 }
 
 /// Everything about a trip: the plan the user made, and the bag FitMe packed for it.
+extension TripDetails {
+    /// "1 outfit", "14 outfits".
+    static func counted(_ count: Int, _ singular: String) -> String {
+        "\(count) \(singular)\(count == 1 ? "" : "s")"
+    }
+
+    /// "12 pieces → 32 outfits", with `separator` between.
+    func bagSummary(separator: String) -> String {
+        Self.counted(packedItemIDs.count, "piece") + separator + Self.counted(outfitCount, "outfit")
+    }
+}
+
 struct TripDetails: Codable, Hashable, Sendable {
     var startDate: Date
     var stops: [TripStop]

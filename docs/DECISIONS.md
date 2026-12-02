@@ -5,6 +5,22 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: Bag limits apply per category; the cold fallback only for a closet with nothing warm enough
+
+- **Decision:**
+  - `PackingOptimizer.fits(_:into:)` checks the shoe and jacket limits only for the categories being added. Pieces
+    the user brings over a limit use up that category; they never block a top or trousers. `maxItems` stays a cap on
+    the whole bag (the app doesn't set it).
+  - `withWarmestForTheCold` runs for a day group only when neither the bag nor the whole closet can dress it, and
+    only adds an outfit that fits the limits.
+  - `OutfitGenerator.swaps` skips outfits the profile rejects, like the feed and trip planning already did.
+- **Why:** testing Nadav's must-pack change in the Simulator: three jackets in a carry-on (or a rain shell added
+  to a checked bag that already had two) made every further piece fail the whole-bag limit check, so the bag
+  stopped at "8 pieces → 1 outfit" with the same top every day. The cold fallback then read those undressed days as
+  "too cold" and added a fourth jacket over the limit. Separately, Swap could rebuild an outfit rejected with ✕.
+
+---
+
 ### 2026-12-02: Outfits are rated in words, not a percentage
 
 - **Decision:** `ScoredOutfit.rating` (`MatchRating`: great from 90, good from 82, fair below) replaces

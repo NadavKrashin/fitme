@@ -78,7 +78,9 @@ struct ItemPickerSheet: View {
                 .buttonStyle(.pill(.accent))
                 .disabled(selection == initial)
                 .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, 8)
+                .padding(.vertical, 12)
+                // Opaque, so the last row's names never show through the button while it's disabled.
+                .background(Theme.canvas)
             }
         }
     }

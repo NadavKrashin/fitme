@@ -178,7 +178,7 @@ private struct TripHeadline: View {
             Text("\(details.dateRange) · \(details.dayCountText)")
                 .font(.subheadline)
                 .foregroundStyle(Theme.inkMuted)
-            Text("\(details.packedItemIDs.count) pieces → \(details.outfitCount) outfits")
+            Text(details.bagSummary(separator: " → "))
                 .font(Theme.display(30))
                 .foregroundStyle(Theme.ink)
             if uncovered == 0 {

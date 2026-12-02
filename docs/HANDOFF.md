@@ -574,6 +574,16 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   reactions; Nadav's existing profile (old dislikes keep their -0.4 pair values, and outfits disliked before today
   aren't in the rejected list).
 
+## Tested Nadav's engine and trip changes (2026-12-02)
+
+- Lint and every suite pass (147 engine, 34 proxy, 202 app). In the Simulator: rating words, ✕ that sticks across
+  relaunch, denim rules, Bringing for sure, multi-add, swipe to leave at home, press-and-hold preview all work.
+- Fixed from that run (see DECISIONS, 2026-12-02): must-pack over a bag limit wrecked the bag (now per-category
+  limits; Rome trip went from 9 pieces → 2 outfits to 12 → 29); the cold fallback over-packed; Swap could rebuild a
+  rejected outfit; "1 outfits"; picker button showing names through it; lowercase color in previews.
+- **Not fixed, noticed:** the demo "Green fleece" is described as "Dark grey" (very dark, muted green named grey);
+  a piece left at home can come back on a full repack (nothing remembers "not this one").
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

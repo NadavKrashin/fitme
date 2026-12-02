@@ -107,7 +107,7 @@ private struct TripRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkMuted)
                 HStack(spacing: 6) {
-                    Badge(text: "\(details.packedItemIDs.count) pieces · \(details.outfitCount) outfits")
+                    Badge(text: details.bagSummary(separator: " · "))
                     if details.phase() == .finished, details.debrief == nil {
                         Badge(text: "How did it go?", tint: (Theme.butter, Theme.butterInk))
                     }

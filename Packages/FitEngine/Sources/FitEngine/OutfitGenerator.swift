@@ -71,7 +71,7 @@ public struct OutfitGenerator: Sendable {
             .map { Outfit(items: rest + [$0]) }
         let withoutLayer = [ItemCategory.midLayer, .outerwear].contains(piece.category) ? [Outfit(items: rest)] : []
         return (replacements + withoutLayer)
-            .filter { Rules.isValid($0, context: context) }
+            .filter { context.profile?.rejects($0) != true && Rules.isValid($0, context: context) }
             .map { ScoredOutfit(outfit: $0, breakdown: scorer.score($0, context: context)) }
             .sorted(by: Self.ranking(on: context.date))
             .prefix(limit)

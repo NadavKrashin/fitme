@@ -179,11 +179,11 @@ struct OutfitDetailView: View {
         }
     }
 
-    /// "beige and white · Casual · Light · Relaxed fit"
+    /// "Beige and white · Casual · Light · Relaxed fit"
     static func details(of item: Item) -> String {
         let colors = item.significantColors.map(\.name).joined(separator: " and ")
         return [
-            colors,
+            colors.prefix(1).uppercased() + colors.dropFirst(),
             ScaleLabels.formality(item.formality),
             ScaleLabels.warmth(item.warmth),
             "\(item.fit.title) fit",

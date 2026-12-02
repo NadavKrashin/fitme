@@ -103,3 +103,18 @@ struct TripStorageCompatibilityTests {
         #expect(decoded.isTooCold)
     }
 }
+
+@MainActor
+struct TripCountWordingTests {
+    @Test func countsReadInTheSingularToo() {
+        #expect(TripDetails.counted(1, "outfit") == "1 outfit")
+        #expect(TripDetails.counted(14, "outfit") == "14 outfits")
+        #expect(TripDetails.counted(0, "piece") == "0 pieces")
+    }
+
+    @Test func aPiecesTagsStartWithACapital() throws {
+        let item = try #require(try DemoCloset.items().first)
+        let details = OutfitDetailView.details(of: item)
+        #expect(details.first?.isUppercase == true, "\(details)")
+    }
+}
