@@ -103,6 +103,24 @@ struct TripWizardModelTests {
         #expect(trips.first?.details.days.count == 7)
     }
 
+    /// Pieces chosen as "bringing for sure" are packed even when the packer wouldn't pick them.
+    @Test func piecesBroughtForSureArePacked() async throws {
+        let plain = wizard()
+        plain.addStop(TripFixtures.lisbon)
+        await plain.layOutDays()
+        let packed = await plain.pack(closet: closet, context: container.mainContext).details.packedItemIDs
+        let favourite = try #require(closet.first { $0.category == .top && !packed.contains($0.id) })
+
+        let model = wizard()
+        model.addStop(TripFixtures.lisbon)
+        await model.layOutDays()
+        model.details.mustPackItemIDs = [favourite.id]
+        let trip = await model.pack(closet: closet, context: container.mainContext)
+
+        #expect(trip.details.packedItemIDs.contains(favourite.id))
+        #expect(trip.details.mustPackItemIDs == [favourite.id])
+    }
+
     // MARK: Calendar
 
     /// A wedding on the third day makes that day formal, on top of what the day already had.

@@ -5,6 +5,13 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Planning a trip, pick the pieces you'll bring for sure ("Bringing for sure", on the days step). FitMe packs them,
+  plans days around them, and fills the bag with the rest.
+- Pieces you add to the bag by hand stay in it when you edit the trip and repack.
+- "Add from closet" on the packing list takes several pieces at once.
+- In the packing list, press and hold a piece to see it up close, with the days it's planned for; swipe a piece left
+  to leave it at home.
+
 ## [0.9.2] - 2026-12-01
 
 - Layers the way people wear them: a thin top under a hoodie, fleece or jacket, never a sweatshirt under a hoodie.

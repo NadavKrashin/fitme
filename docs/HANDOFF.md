@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-12-01._
+_Last updated: 2026-12-02._
 
 ## Current state
 
@@ -521,6 +521,26 @@ whether the Color chips fit next to large accessibility text sizes.
 - The matching FitMe β run first failed for lack of a hosted macOS runner (GitHub capacity); re-run with
   `gh run rerun --failed`.
 - **Not verified yet:** 0.9.2 on a phone (bulk tagging, cutouts, edits, layering, coat note).
+
+## Packing-trip feedback (2026-12-02)
+
+Nadav, packing for a trip on the beta, asked for three things. All built:
+- **Bringing for sure:** the wizard's days step has a card to pick pieces you'll bring whatever the plan says
+  (`TripDetails.mustPackItemIDs`, engine `PackingOptions.mustPack`: starts the bag, never pruned). Pieces added to
+  the bag by hand join the list, and leaving one out drops it, so "Edit trip" → repack keeps them (it used to
+  forget them).
+- **Packing-list rows:** press and hold → a preview (big cutout, details, "Planned for days 1, 3 and 5") with "Leave
+  at home"; swipe left → a "Leave at home" button (`SwipeActionRow`, a snapping horizontal scroll view).
+- **Add from closet** takes several pieces at once (`ItemPickerSheet`, grouped by category; `TripModel.bring` takes
+  an array, one replan, one Undo).
+- **Verified (Linux cloud session, no Xcode):** the engine builds and all 129 engine tests pass with Swift 6.4.2 on
+  Linux, including 3 new `MustPackTests` (two of them failed with the optimizer change reverted). `Trip.swift` and
+  `TripPlanner.swift` typecheck against the engine, and a scratch test decoded a trip saved without
+  `mustPackItemIDs`. SwiftFormat lint and SwiftLint (Linux builds) are clean.
+- **Not verified yet:** none of the SwiftUI or SwiftData code was compiled here (no Xcode); the new app tests
+  (`TripModelTests`, `TripWizardModelTests`, `TripDetailsTests`) run only in CI. Nothing seen on screen: the swipe
+  feel inside the vertical scroll (snap points, whether a diagonal swipe scrolls the page), the long-press preview,
+  the picker on a 50-piece closet, Dynamic Type on the swipe button.
 
 ## Next steps, in order
 

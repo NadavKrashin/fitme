@@ -8,7 +8,8 @@ struct TripPlanner: Sendable {
     /// How many alternatives a swap offers.
     static let swapLimit = 6
 
-    /// Packs the fewest pieces that dress every day, and plans each day's outfits.
+    /// Packs the fewest pieces that dress every day around the ones the user will bring, and plans each day's
+    /// outfits.
     @concurrent
     func pack(
         _ details: TripDetails,
@@ -18,6 +19,7 @@ struct TripPlanner: Sendable {
     ) async -> TripDetails {
         var options = options(for: details)
         options.packedUnworn = packedUnworn
+        options.mustPack = details.mustPackItemIDs
         let result = PackingOptimizer(generator: generator, options: options)
             .pack(closet: Self.packable(closet), trip: Self.engineDays(details), profile: profile)
         return Self.applying(result, to: details)

@@ -51,9 +51,22 @@ struct TripDetailsTests {
         #expect(TripFixtures.trip(stops: three).name == "Lisbon, Porto +1")
     }
 
+    @Test func plannedDayNumbersCountFromOne() {
+        var details = TripFixtures.trip()
+        details.outfits = [
+            PlannedOutfit(dayIndex: 2, occasion: .casual, itemIDs: ["t01", "b01"]),
+            PlannedOutfit(dayIndex: 0, occasion: .travel, itemIDs: ["t02", "b01"]),
+            PlannedOutfit(dayIndex: 2, occasion: .date, itemIDs: ["t03", "b01"]),
+        ]
+        #expect(details.plannedDayNumbers(wearing: "b01") == [1, 3])
+        #expect(details.plannedDayNumbers(wearing: "t02") == [1])
+        #expect(details.plannedDayNumbers(wearing: "s01").isEmpty)
+    }
+
     @Test func survivesAStoreRoundTrip() {
         var details = TripFixtures.trip()
         details.packedItemIDs = ["t01"]
+        details.mustPackItemIDs = ["t01"]
         details.checkedOff = ["t01", "Socks"]
         let record = TripRecord(details: details)
         #expect(record.details == details)
@@ -67,6 +80,20 @@ struct TripStorageCompatibilityTests {
         let json = #"{"dayIndex":2,"occasion":"casual","itemIDs":["t01","b01"]}"#
         let planned = try JSONDecoder().decode(PlannedOutfit.self, from: Data(json.utf8))
         #expect(planned == PlannedOutfit(dayIndex: 2, occasion: .casual, itemIDs: ["t01", "b01"]))
+    }
+
+    /// Trips saved before "bringing for sure" existed must still load, with nothing marked.
+    @Test func tripsFromBeforeMustPackDecode() throws {
+        var details = TripFixtures.trip()
+        details.packedItemIDs = ["t01"]
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(details)) as? [String: Any])
+        json["mustPackItemIDs"] = nil
+        let old = try JSONSerialization.data(withJSONObject: json)
+
+        let decoded = try JSONDecoder().decode(TripDetails.self, from: old)
+
+        #expect(decoded == details)
+        #expect(decoded.mustPackItemIDs.isEmpty)
     }
 
     @Test func aTooColdOutfitKeepsItsFlag() throws {

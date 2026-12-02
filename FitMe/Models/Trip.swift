@@ -84,6 +84,9 @@ struct TripDetails: Codable, Hashable, Sendable {
     var days: [TripDayPlan] = []
 
     var packedItemIDs: [String] = []
+    /// Pieces the user will bring whatever the plan says: picked while planning, or added to the bag by hand. A
+    /// repack keeps them.
+    var mustPackItemIDs: Set<String> = []
     var outfits: [PlannedOutfit] = []
     /// Distinct good outfits the packed items make.
     var outfitCount = 0
@@ -163,6 +166,11 @@ struct TripDetails: Codable, Hashable, Sendable {
         days.indices.filter { days[$0].stopID == stop.id }
     }
 
+    /// The day numbers (from 1) whose planned outfits wear `itemID`, in order.
+    func plannedDayNumbers(wearing itemID: String) -> [Int] {
+        Set(outfits.filter { $0.itemIDs.contains(itemID) }.map { $0.dayIndex + 1 }).sorted()
+    }
+
     /// Items worn per the plan so far (the starting point of the debrief).
     var plannedWornItemIDs: Set<String> {
         Set(outfits.filter { $0.wornOn != nil }.flatMap(\.itemIDs))
@@ -172,5 +180,28 @@ struct TripDetails: Codable, Hashable, Sendable {
     var packedUnwornItemIDs: Set<String> {
         guard let debrief else { return [] }
         return Set(packedItemIDs).subtracting(debrief.wornItemIDs)
+    }
+}
+
+extension TripDetails {
+    private enum CodingKeys: String, CodingKey {
+        case startDate, stops, laundry, luggage, days, packedItemIDs, mustPackItemIDs, outfits, outfitCount,
+             checkedOff, debrief
+    }
+
+    /// Trips are stored as JSON, so fields added later decode with their defaults from older trips.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        startDate = try container.decode(Date.self, forKey: .startDate)
+        stops = try container.decode([TripStop].self, forKey: .stops)
+        laundry = try container.decode(Laundry.self, forKey: .laundry)
+        luggage = try container.decode(Luggage.self, forKey: .luggage)
+        days = try container.decode([TripDayPlan].self, forKey: .days)
+        packedItemIDs = try container.decode([String].self, forKey: .packedItemIDs)
+        mustPackItemIDs = try container.decodeIfPresent(Set<String>.self, forKey: .mustPackItemIDs) ?? []
+        outfits = try container.decode([PlannedOutfit].self, forKey: .outfits)
+        outfitCount = try container.decode(Int.self, forKey: .outfitCount)
+        checkedOff = try container.decode(Set<String>.self, forKey: .checkedOff)
+        debrief = try container.decodeIfPresent(TripDebrief.self, forKey: .debrief)
     }
 }

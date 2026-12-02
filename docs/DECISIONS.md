@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: Pieces the user brings for sure; hand-added pieces survive a repack
+
+- **Decision:**
+  - `PackingOptions.mustPack`: the optimizer starts the bag with these items and never prunes them, then grows the
+    rest of the bag around them. They're planned into days like any other piece; one no day can use still comes.
+  - `TripDetails.mustPackItemIDs` stores them per trip (decoded with a default, so older trips load). The wizard's
+    "Bringing for sure" card sets them; adding a piece to the bag by hand (or applying the stylist's "bring")
+    adds it, and leaving a piece out removes it. So "Edit trip" → repack no longer drops what the user added.
+  - Packing-list rows swipe left to "Leave at home" through `SwipeActionRow`, a horizontal scroll view that snaps
+    open or shut. The list lives in cards inside one scroll view, so `List.swipeActions` isn't available, and a drag
+    gesture fights the vertical scroll.
+- **Why:** Nadav, packing for a real trip on the beta: he wanted to name favourites up front, preview a piece with a
+  long press, swipe to remove, and add several pieces at once. A repack used to forget anything he'd added.
+
 ### 2026-12-01: A thin top under a layer; the warmest fallback when the closet has no coat
 
 - **Decision:**

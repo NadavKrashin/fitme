@@ -66,23 +66,75 @@ struct TripPackingList: View {
             .card()
         }
         .sheet(isPresented: $isAdding) {
-            AddToBagSheet(model: model, recordsByID: recordsByID)
+            let packedIDs = Set(model.details.packedItemIDs)
+            ItemPickerSheet(
+                title: "Add to the bag",
+                note: "Tap everything you want to bring. FitMe replans the days with it, and keeps it if you repack.",
+                items: closet.filter { $0.category.isCore && !packedIDs.contains($0.id) },
+                recordsByID: recordsByID,
+                confirmTitle: { $0 == 0 ? "Add to the bag" : "Add \($0) to the bag" },
+                onConfirm: { ids in
+                    Task { await model.bring(closet.filter { ids.contains($0.id) }, closet: closet) }
+                }
+            )
         }
     }
 
+    /// Tap to tick off, swipe left to leave at home, press and hold to see the piece.
     private func itemRow(_ item: Item, closet: [Item]) -> some View {
-        CheckRow(isChecked: model.isChecked(item.id)) {
-            model.toggleChecked(item.id)
-        } label: {
-            HStack(spacing: 12) {
-                ItemThumbnail(item: item, image: recordsByID[item.id]?.cutout, size: 48)
-                Text(item.name).foregroundStyle(Theme.ink)
+        let leaveOut: () -> Void = { Task { await model.leaveOut(item, closet: closet) } }
+        return SwipeActionRow(title: "Leave at home", systemImage: "minus.circle", action: leaveOut) {
+            CheckRow(isChecked: model.isChecked(item.id)) {
+                model.toggleChecked(item.id)
+            } label: {
+                HStack(spacing: 12) {
+                    ItemThumbnail(item: item, image: recordsByID[item.id]?.cutout, size: 48)
+                    Text(item.name).foregroundStyle(Theme.ink)
+                }
+            }
+            .contextMenu {
+                Button("Leave at home", systemImage: "minus.circle", action: leaveOut)
+            } preview: {
+                PackedItemPreview(
+                    item: item,
+                    image: recordsByID[item.id]?.cutout,
+                    dayNumbers: model.details.plannedDayNumbers(wearing: item.id)
+                )
             }
         }
-        .contextMenu {
-            Button("Leave at home", systemImage: "minus.circle") {
-                Task { await model.leaveOut(item, closet: closet) }
-            }
+    }
+}
+
+/// A packed piece up close, shown while pressing and holding its row.
+private struct PackedItemPreview: View {
+    let item: Item
+    let image: Data?
+    /// The days whose planned outfits wear it.
+    let dayNumbers: [Int]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ItemThumbnail(item: item, image: image, size: 280)
+            Text(item.name)
+                .font(Theme.title(20))
+                .foregroundStyle(Theme.ink)
+            Text(OutfitDetailView.details(of: item))
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
+            Label(plannedText, systemImage: "calendar")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink)
+        }
+        .padding(16)
+        .frame(width: 312, alignment: .leading)
+        .background(Theme.card)
+    }
+
+    private var plannedText: String {
+        switch dayNumbers.count {
+        case 0: "Not planned for any day yet"
+        case 1: "Planned for day \(dayNumbers[0])"
+        default: "Planned for days " + dayNumbers.map(String.init).formatted(.list(type: .and))
         }
     }
 }
@@ -179,54 +231,6 @@ private struct CapsuleReviewCard: View {
     }
 }
 
-// MARK: Add to bag
-
-private struct AddToBagSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let model: TripModel
-    let recordsByID: [String: ItemRecord]
-
-    var body: some View {
-        let packed = Set(model.details.packedItemIDs)
-        let closet = recordsByID.values.map(\.item)
-        let others = closet
-            .filter { $0.category.isCore && !packed.contains($0.id) }
-            .sorted { ($0.category.layerOrder, $0.name) < ($1.category.layerOrder, $1.name) }
-
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12, alignment: .top)], spacing: 16) {
-                    ForEach(others) { item in
-                        Button {
-                            dismiss()
-                            Task { await model.bring(item, closet: closet) }
-                        } label: {
-                            VStack(spacing: 6) {
-                                ItemThumbnail(item: item, image: recordsByID[item.id]?.cutout, size: 96)
-                                Text(item.name)
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.ink)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.center)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(Theme.gutter)
-            }
-            .editorialCanvas()
-            .navigationTitle("Add to the bag")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
 // MARK: Debrief
 
 /// After the trip: how much of the bag got worn, or a prompt to say.
@@ -284,38 +288,7 @@ struct DebriefView: View {
                     Text("Tap everything you wore at least once.")
                         .font(.callout)
                         .foregroundStyle(Theme.inkMuted)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12, alignment: .top)], spacing: 16) {
-                        ForEach(packed) { item in
-                            let isWorn = worn.contains(item.id)
-                            Button {
-                                if isWorn {
-                                    worn.remove(item.id)
-                                } else {
-                                    worn.insert(item.id)
-                                }
-                            } label: {
-                                VStack(spacing: 6) {
-                                    ItemThumbnail(item: item, image: recordsByID[item.id]?.cutout, size: 96)
-                                        .opacity(isWorn ? 1 : 0.45)
-                                        .overlay(alignment: .topTrailing) {
-                                            Image(systemName: isWorn ? "checkmark.circle.fill" : "circle")
-                                                .font(.title3)
-                                                .foregroundStyle(isWorn ? Theme.sageInk : Theme.inkMuted)
-                                                .background(Theme.card, in: .circle)
-                                                .padding(4)
-                                                .accessibilityHidden(true)
-                                        }
-                                    Text(item.name)
-                                        .font(.caption)
-                                        .foregroundStyle(Theme.ink)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.center)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(isWorn ? .isSelected : [])
-                        }
-                    }
+                    ItemSelectionGrid(items: packed, recordsByID: recordsByID, selection: $worn, dimsUnselected: true)
                 }
                 .padding(Theme.gutter)
             }

@@ -47,10 +47,39 @@ struct TripModelTests {
         let model = await model()
         let extra = try #require(closet.first { $0.category == .top && !model.details.packedItemIDs.contains($0.id) })
 
-        await model.bring(extra, closet: closet)
+        await model.bring([extra], closet: closet)
 
         #expect(model.details.packedItemIDs.contains(extra.id))
         #expect(model.toast?.message.contains(extra.name.lowercased()) == true)
+    }
+
+    @Test func bringingSeveralPacksThemAllInOneStep() async throws {
+        let model = await model()
+        let before = model.details
+        let extras = Array(closet.filter { $0.category.isCore && !before.packedItemIDs.contains($0.id) }.prefix(3))
+        try #require(extras.count == 3)
+
+        await model.bring(extras, closet: closet)
+
+        #expect(Set(extras.map(\.id)).isSubset(of: model.details.packedItemIDs))
+        #expect(model.toast?.message == "Packed 3 pieces")
+        let undo = try #require(model.toast?.undo)
+        undo()
+        #expect(model.details == before)
+    }
+
+    /// What the user adds by hand comes back after "Edit trip" repacks the bag; what they leave out doesn't.
+    @Test func handPickedPiecesSurviveARepack() async throws {
+        let model = await model()
+        let extra = try #require(closet.first { $0.category == .top && !model.details.packedItemIDs.contains($0.id) })
+        await model.bring([extra], closet: closet)
+        #expect(model.details.mustPackItemIDs == [extra.id])
+
+        let repacked = await TripPlanner().pack(model.details, closet: closet, profile: StyleProfile())
+        #expect(repacked.packedItemIDs.contains(extra.id))
+
+        await model.leaveOut(extra, closet: closet)
+        #expect(model.details.mustPackItemIDs.isEmpty)
     }
 
     @Test func swappingReplacesOnePlannedOutfit() async throws {

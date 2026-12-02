@@ -168,14 +168,23 @@ private struct DaysStep: View {
     @Bindable var model: TripWizardModel
     let onPacked: (TripRecord) -> Void
     @Query private var records: [ItemRecord]
+    @State private var isPickingMustPack = false
 
     var body: some View {
+        let recordsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.itemID, $0) })
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 Text("Tap what each day holds. FitMe plans an outfit for each, and packs for all of them.")
                     .font(.callout)
                     .foregroundStyle(Theme.inkMuted)
                 weatherStatus
+                if !records.isEmpty {
+                    MustPackCard(
+                        items: model.details.mustPackItemIDs.compactMap { recordsByID[$0]?.item }
+                            .sorted { ($0.category.layerOrder, $0.name) < ($1.category.layerOrder, $1.name) },
+                        recordsByID: recordsByID
+                    ) { isPickingMustPack = true }
+                }
                 ForEach(model.details.days.indices, id: \.self) { index in
                     DayPlanCard(
                         day: model.details.days[index],
@@ -198,6 +207,18 @@ private struct DaysStep: View {
             }
         }
         .task { await model.layOutDays() }
+        .sheet(isPresented: $isPickingMustPack) {
+            ItemPickerSheet(
+                title: "Bringing for sure",
+                note: "Pick the pieces you'll bring whatever the plan says. FitMe packs them, plans days around "
+                    + "them, and fills the bag with the rest.",
+                items: records.map(\.item).filter(\.category.isCore),
+                recordsByID: recordsByID,
+                selection: model.details.mustPackItemIDs,
+                confirmTitle: { _ in "Done" },
+                onConfirm: { model.details.mustPackItemIDs = $0 }
+            )
+        }
     }
 
     @ViewBuilder
@@ -287,6 +308,42 @@ private struct DayPlanCard: View {
                 }
             }
         }
+        .card()
+    }
+}
+
+/// Pieces the user will bring whatever the plan says.
+private struct MustPackCard: View {
+    let items: [Item]
+    let recordsByID: [String: ItemRecord]
+    let onChoose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Bringing for sure")
+                .font(Theme.title(18))
+                .foregroundStyle(Theme.ink)
+            if items.isEmpty {
+                Text("Pieces you'll pack whatever the plan says. FitMe packs the rest of the bag around them.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkMuted)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(items) { item in
+                            ItemThumbnail(item: item, image: recordsByID[item.id]?.cutout, size: 56)
+                        }
+                    }
+                }
+            }
+            Button(
+                items.isEmpty ? "Choose pieces" : "Change",
+                systemImage: items.isEmpty ? "plus" : "pencil",
+                action: onChoose
+            )
+            .buttonStyle(.pill(.quiet))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 }

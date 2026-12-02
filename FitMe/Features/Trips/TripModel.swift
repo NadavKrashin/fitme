@@ -63,13 +63,15 @@ final class TripModel {
         )
     }
 
-    /// Adds a closet item to the bag and replans the days with it.
-    func bring(_ item: Item, closet: [Item]) async {
-        guard !details.packedItemIDs.contains(item.id) else { return }
+    /// Adds closet items to the bag and replans the days with them.
+    func bring(_ items: [Item], closet: [Item]) async {
+        let new = items.filter { !details.packedItemIDs.contains($0.id) }
+        guard !new.isEmpty else { return }
+        let message = new.count == 1 ? "Packed \(new[0].name.lowercased())" : "Packed \(new.count) pieces"
         await changeBag(
-            packedIDs: details.packedItemIDs + [item.id],
+            packedIDs: details.packedItemIDs + new.map(\.id),
             closet: closet,
-            toast: Toast(symbol: "plus.circle", message: "Packed \(item.name.lowercased())")
+            toast: Toast(symbol: "plus.circle", message: message)
         )
     }
 
@@ -93,11 +95,16 @@ final class TripModel {
         }
     }
 
+    /// Replans the days around `packedIDs`. What the user adds by hand stays through a repack; what they leave out
+    /// no longer has to come.
     private func changeBag(packedIDs: [String], closet: [Item], toast: Toast) async {
         let before = details
+        var edited = details
+        let added = Set(packedIDs).subtracting(details.packedItemIDs)
+        edited.mustPackItemIDs = details.mustPackItemIDs.union(added).intersection(packedIDs)
         isReplanning = true
         let replanned = await planner.replan(
-            details,
+            edited,
             packedIDs: packedIDs,
             closet: closet,
             profile: FeedbackRecorder(context: context).profile()

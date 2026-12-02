@@ -26,6 +26,9 @@ public struct PackingOptions: Hashable, Sendable {
     /// How many past trips each item was packed for and never worn (item id → count). Each such trip makes the
     /// item costlier to pack, so habitual "just in case" pieces stay home unless they're really needed.
     public var packedUnworn: [String: Int] = [:]
+    /// Item ids the user will bring whatever the plan says. They start the bag, are planned into days like any other
+    /// piece, and are never pruned; the rest of the bag is packed around them.
+    public var mustPack: Set<String> = []
 
     public init() {}
 

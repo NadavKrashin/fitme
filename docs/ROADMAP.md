@@ -122,6 +122,8 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
 - [x] Claude capsule review ("Check my bag"): verdict plus up to 4 label-constrained changes, applied with one tap.
 - [x] Trip mode: "Today in…" with wear and swap; a Today card links to the trip in progress.
 - [x] Post-trip debrief: what you actually wore. Unworn pieces cost more to pack next time.
+- [x] Beta feedback while packing (2026-12-02): "Bringing for sure" pieces in the wizard, multi-select "Add from
+  closet", long-press preview and swipe to leave at home on the packing list; hand-added pieces survive a repack.
 - [ ] A real stylist check with Nadav's API key (only fakes so far).
 - [ ] Nadav packs a real trip with FitMe and does the debrief (the goal).
 

@@ -32,9 +32,11 @@ public struct PackingOptimizer: Sendable {
             .filter { item in base.groups.contains { Rules.isEligible(item, for: $0.context) } }
             .sorted { $0.id < $1.id }
 
+        let mustPack = closet.filter { options.mustPack.contains($0.id) }.sorted { $0.id < $1.id }
+
         // First aim for the rain gear the closet has; then plan with what made it into the bag (the limits may
         // keep some out) and keep packing for those days, so every slot still gets its own top.
-        var capsule = grow([], plan: base.requiringRainGear(from: closet), candidates: candidates)
+        var capsule = grow(mustPack, plan: base.requiringRainGear(from: closet), candidates: candidates)
         let wearable = base.requiringRainGear(from: capsule)
         capsule = grow(capsule, plan: wearable, candidates: candidates)
         capsule = pruned(capsule, plan: wearable)
@@ -235,11 +237,12 @@ public struct PackingOptimizer: Sendable {
             && items.count(where: { $0.category == .outerwear }) <= options.maxOuterwear
     }
 
-    /// Drops items whose removal doesn't lower the objective, most expensive first.
+    /// Drops items whose removal doesn't lower the objective, most expensive first. Pieces the user will bring stay.
     private func pruned(_ capsule: [Item], plan: TripPlan) -> [Item] {
         var current = capsule
         var currentValue = match(recompute(capsule: current, groups: plan.groups), plan: plan).value
-        for item in capsule.sorted(by: { (options.cost(of: $0), $1.id) > (options.cost(of: $1), $0.id) }) {
+        let optional = capsule.filter { !options.mustPack.contains($0.id) }
+        for item in optional.sorted(by: { (options.cost(of: $0), $1.id) > (options.cost(of: $1), $0.id) }) {
             let without = current.filter { $0 != item }
             let value = match(recompute(capsule: without, groups: plan.groups), plan: plan).value
             if value >= currentValue - Self.gainEpsilon {

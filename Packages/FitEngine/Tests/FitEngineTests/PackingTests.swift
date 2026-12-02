@@ -175,3 +175,57 @@ struct RainGearLimitTests {
         #expect(result.items.count(where: { $0.category == .top }) == 3, "\(result.summary)")
     }
 }
+
+/// Pieces the user said they'll bring, whatever the plan: the bag is packed around them.
+struct MustPackTests {
+    private let weather = Weather(feelsLikeC: 21)
+    private var trip: [TripDay] {
+        var trip = Fixtures.days(5, weather: weather, occasions: [.casual])
+        trip[3].occasions.append(.date)
+        return trip
+    }
+
+    @Test func aFavouriteTopIsPackedAndWorn() throws {
+        let before = PackingOptimizer().pack(closet: Fixtures.closet, trip: trip)
+        let favourite = try #require(
+            Fixtures.closet
+                .filter {
+                    $0.category == .top && !before.items.contains($0)
+                        && Rules.isEligible($0, for: Fixtures.context(.casual, weather))
+                }
+                .min { $0.id < $1.id }
+        )
+        var options = PackingOptions()
+        options.mustPack = [favourite.id]
+
+        let after = PackingOptimizer(options: options).pack(closet: Fixtures.closet, trip: trip)
+
+        #expect(after.items.contains(favourite))
+        #expect(after.assignments.contains { $0.outfit?.outfit.items.contains(favourite) == true }, "\(after.summary)")
+        #expect(after.uncovered.isEmpty, "\(after.summary)")
+    }
+
+    /// Pruning drops pieces no day needs, but not one the user chose.
+    @Test func aPieceNoDayNeedsStillComes() throws {
+        let contexts = [Fixtures.context(.casual, weather), Fixtures.context(.date, weather)]
+        let unneeded = try #require(
+            Fixtures.closet
+                .filter { item in item.category.isCore && !contexts.contains { Rules.isEligible(item, for: $0) } }
+                .min { $0.id < $1.id }
+        )
+        var options = PackingOptions()
+        options.mustPack = [unneeded.id]
+
+        let result = PackingOptimizer(options: options).pack(closet: Fixtures.closet, trip: trip)
+
+        #expect(result.items.contains(unneeded))
+        #expect(result.uncovered.isEmpty, "\(result.summary)")
+    }
+
+    @Test func idsNotInTheClosetAreIgnored() {
+        var options = PackingOptions()
+        options.mustPack = ["gone"]
+        let result = PackingOptimizer(options: options).pack(closet: Fixtures.closet, trip: trip)
+        #expect(result.items == PackingOptimizer().pack(closet: Fixtures.closet, trip: trip).items)
+    }
+}

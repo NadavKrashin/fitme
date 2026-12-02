@@ -134,6 +134,8 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
     per day with occasions and `DailyWeather`).
   - It also holds what FitMe made from it: packed item ids, one `PlannedOutfit` per occasion per day, the
     packing-list ticks, and the `TripDebrief`.
+  - `mustPackItemIDs`: pieces the user brings for sure, chosen in the wizard or added to the bag by hand (leaving a
+    piece out drops it). Every pack and repack starts from them.
   - `laidOut()` turns stops and nights into days (one per night plus the day home). Days point at their stop by id,
     and keep their occasions and weather when an edit doesn't change them.
 - **Weather:** `OpenMeteoTripWeather` searches cities (Open-Meteo geocoding) and returns per-day weather.
@@ -143,16 +145,21 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
   - The engine dresses each day for the middle of its feels-like range (`DailyWeather.dressFor`).
 - **Packing:** `TripPlanner` wraps the engine off the main actor.
   - `pack` runs `PackingOptimizer.pack` with the luggage limits (carry-on: 2 shoes, 1 coat), laundry, the style
-    profile, and `packedUnworn` from finished trips.
-  - `replan` runs `PackingOptimizer.plan(packed:)` after the user leaves an item out, brings one, or applies a
+    profile, `packedUnworn` from finished trips, and `mustPack` (never pruned).
+  - `replan` runs `PackingOptimizer.plan(packed:)` after the user leaves an item out, brings some, or applies a
     stylist change. Worn outfits are kept.
   - `alternatives` powers Swap via `OutfitGenerator.alternatives(to:)`, which leads with a different top.
   - `markingRepeats` flags outfits that repeat a top or statement piece within a laundry cycle.
 - **Screens:**
   - `TripsView`: the list.
-  - `TripWizardView` with `TripWizardModel`: stops, dates, laundry and luggage, then each day's occasions, then pack.
+  - `TripWizardView` with `TripWizardModel`: stops, dates, laundry and luggage, then "Bringing for sure" and each
+    day's occasions, then pack.
   - `TripDetailView` with `TripModel`: headline, trip mode ("Today in…", wear, swap), days, packing list,
     stylist check, debrief.
+  - Packing-list rows: tap to tick, press and hold for a preview (the piece, its details, the days it's planned
+    for), swipe left to leave at home (`SwipeActionRow` in `UI/`).
+  - `ItemPickerSheet` (multi-select by category, on `ItemSelectionGrid`) serves "Add from closet" and "Bringing for
+    sure"; the debrief uses the same grid.
   - Today shows a card linking to a trip in progress.
 - **Stylist check:** `ClaudeCapsuleReviewer` sends the day plan, the packed pieces (`P1…`) and the rest of the
   closet (`C1…`) as text. The schema only allows those labels (or `none`), so every suggested change maps to a real
