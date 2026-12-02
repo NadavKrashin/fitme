@@ -537,8 +537,11 @@ Nadav, packing for a trip on the beta, asked for three things. All built:
   Linux, including 3 new `MustPackTests` (two of them failed with the optimizer change reverted). `Trip.swift` and
   `TripPlanner.swift` typecheck against the engine, and a scratch test decoded a trip saved without
   `mustPackItemIDs`. SwiftFormat lint and SwiftLint (Linux builds) are clean.
-- **Not verified yet:** none of the SwiftUI or SwiftData code was compiled here (no Xcode); the new app tests
-  (`TripModelTests`, `TripWizardModelTests`, `TripDetailsTests`) run only in CI. Nothing seen on screen: the swipe
+- **Verified in CI:** run 46960795769 (dispatched on the session branch) is green: lint, 129 engine tests, every app
+  suite on the simulator including the 5 new app tests (`bringingSeveralPacksThemAllInOneStep`,
+  `handPickedPiecesSurviveARepack`, `piecesBroughtForSureArePacked`, `tripsFromBeforeMustPackDecode`,
+  `plannedDayNumbersCountFromOne`), and the Release guard.
+- **Not verified yet:** nothing seen on screen (no UI tests cover these, and this session had no Mac): the swipe
   feel inside the vertical scroll (snap points, whether a diagonal swipe scrolls the page), the long-press preview,
   the picker on a 50-piece closet, Dynamic Type on the swipe button.
 
