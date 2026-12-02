@@ -563,13 +563,21 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
 - **Shoe variety (fixed):** yesterday's shoes rest a day, and a screen shows one pair at most 3 times when other shoes
   suit the day as well. Wearing the top pick 10 days running (casual 20°): white sneakers 10 → 6 days, never more
   than 2 in a row. Everyday screens with one pair on 4+ of 5: 69 → 44 of 144. Packing bags unchanged.
-- **Still open:**
-  - **Reactions don't fade with time.**
+- **Reactions fade (fixed):** 90-day half-life from one stored date (`learnedAsOf`); undo takes back what's left of
+  a reaction; ✕ stays permanent. Old profiles start fading from `StyleProfileRecord.updatedAt`.
 - **Verified (Linux):** 138 engine tests pass, including `LearningReachTests` (3 failed before the change) and
   `DenimTests` (2 failed with the rules off). One packing test changed subject: its "plain shirt with stand-ins" was the
   chambray, which the bag no longer pairs with the light jeans, so it's now the olive henley. Lint is clean.
 - **Verified for the ratings (Linux):** 144 engine tests pass, including `MatchRatingTests`; its calibration test
   fails if the cut-offs move to 85/75 or 95/88 (checked).
+- **Verified for shoes and fading (Linux):** 157 engine tests pass, including `ShoeVarietyTests` (all 3 original
+  tests failed before; `activitiesKeepTheirShoes` fails if the cap only compares scores) and `ReactionFadingTests`
+  (no decay, full-strength undo, full-strength backdating and undated reads each fail at least one). One test was
+  replaced on purpose: `yesterdaysShoesBarelyMatter` pinned the old "shoes repeat freely" decision; it's now
+  `yesterdaysShoesStepBackLessThanYesterdaysTop`.
+- **Not verified yet (shoes and fading):** the app side of fading (`FeedbackRecorder.like/unlike`, the
+  `StyleProfileRecord` migration, and their tests) compiles and runs only in CI; how shoe rotation feels day to day on
+  Nadav's closet.
 - **Not verified yet:** whether the cut-offs suit Nadav's own closet (calibrated on the demo and fixture closets
   only); the badge text in the app (SwiftUI, CI only). Also the app test `aDismissedOutfitStaysHiddenAfterARestart`
   and the new ✕ toast ("FitMe won't suggest it again") run only in CI; how the feed feels after a week of

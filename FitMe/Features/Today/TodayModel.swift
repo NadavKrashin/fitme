@@ -138,27 +138,25 @@ final class TodayModel {
     /// ♥ saves the outfit and teaches the engine you like these pairings; tapping again takes both back.
     func toggleSaved(_ outfit: ScoredOutfit, isSaved: Bool, recorder: FeedbackRecorder) {
         if isSaved {
-            recorder.removeSavedOutfit(id: outfit.id)
-            recorder.revert(.liked, for: outfit.outfit)
+            recorder.unlike(outfit.outfit)
             toast = Toast(symbol: "heart.slash", message: "Removed from saved")
         } else {
-            recorder.saveOutfit(outfit.outfit, occasion: occasion)
-            recorder.record(.liked, for: outfit.outfit)
+            recorder.like(outfit.outfit, occasion: occasion)
             toast = Toast(symbol: "heart.fill", message: "Saved. You'll see more like this.")
         }
     }
 
     /// ✕ hides the outfit for good and nudges the engine away from its pairings, with an undo.
-    func dismiss(_ outfit: ScoredOutfit, recorder: FeedbackRecorder) {
+    func dismiss(_ outfit: ScoredOutfit, recorder: FeedbackRecorder, now: Date = .now) {
         guard let index = suggestions.firstIndex(of: outfit) else { return }
         suggestions.remove(at: index)
         dismissed.insert(outfit.id)
-        recorder.record(.disliked, for: outfit.outfit)
+        recorder.record(.disliked, for: outfit.outfit, on: now)
         toast = Toast(symbol: "eye.slash", message: "Hidden. FitMe won't suggest it again.") { [weak self] in
             guard let self else { return }
             dismissed.remove(outfit.id)
             suggestions.insert(outfit, at: min(index, suggestions.count))
-            recorder.revert(.disliked, for: outfit.outfit)
+            recorder.revert(.disliked, for: outfit.outfit, recordedOn: now)
         }
     }
 

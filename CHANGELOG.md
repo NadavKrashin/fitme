@@ -27,6 +27,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - Shoes take turns: the pair you wore yesterday steps back for a day, and one screen of suggestions no longer shows
   the same pair on four or five outfits when other shoes suit the day as well. Runs keep their running shoes, and
   rain and freezing days keep the shoes made for them.
+- What FitMe learned from your ♥, ✕ and "Wear this" fades over time: a reaction counts half after three months and
+  very little after a year, so your suggestions follow your taste as it changes. Outfits you hid with ✕ stay hidden.
 - Outfits say "Great match", "Good match" or "Fair match" instead of a percentage, which read as 90% or more for
   almost everything. "Good" or "Fair" on your best suggestion means the closet is thin for that day.
 

@@ -53,14 +53,14 @@ struct ScorerTests {
         var context = Fixtures.context(.casual)
         let before = scorer.score(outfit, context: context).total
 
-        profile.record(.liked, for: outfit)
-        profile.record(.wore, for: outfit)
+        profile.record(.liked, for: outfit, on: Fixtures.startDate)
+        profile.record(.wore, for: outfit, on: Fixtures.startDate)
         context.profile = profile
         #expect(scorer.score(outfit, context: context).total > before)
 
-        profile.record(.disliked, for: outfit)
-        profile.record(.disliked, for: outfit)
-        #expect(profile.affinityScore(outfit.coreItems) < 0.5)
+        profile.record(.disliked, for: outfit, on: Fixtures.startDate)
+        profile.record(.disliked, for: outfit, on: Fixtures.startDate)
+        #expect(profile.affinityScore(outfit.coreItems, on: Fixtures.startDate) < 0.5)
     }
 }
 
@@ -77,14 +77,14 @@ struct ProfileRevertTests {
     @Test func revertUndoesAReaction() {
         var profile = StyleProfile()
         let outfit = Fixtures.outfit("t05", "b04", "s01")
-        profile.record(.liked, for: outfit)
-        profile.record(.disliked, for: outfit)
+        profile.record(.liked, for: outfit, on: Fixtures.startDate)
+        profile.record(.disliked, for: outfit, on: Fixtures.startDate)
 
-        profile.revert(.disliked, for: outfit)
+        profile.revert(.disliked, for: outfit, recordedOn: Fixtures.startDate)
 
         let likedOnly = { () -> StyleProfile in
             var p = StyleProfile()
-            p.record(.liked, for: outfit)
+            p.record(.liked, for: outfit, on: Fixtures.startDate)
             return p
         }()
         #expect(profile == likedOnly)

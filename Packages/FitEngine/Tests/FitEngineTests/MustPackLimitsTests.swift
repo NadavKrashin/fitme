@@ -42,7 +42,7 @@ struct RejectedSwapTests {
         let plain = OutfitContext(occasion: .casual, weather: .mild, date: Fixtures.startDate)
         let rejected = try #require(generator.suggest(from: Fixtures.closet, context: plain, limit: 1).first)
         var profile = StyleProfile()
-        profile.record(.disliked, for: rejected.outfit)
+        profile.record(.disliked, for: rejected.outfit, on: Fixtures.startDate)
         let context = OutfitContext(occasion: .casual, weather: .mild, date: Fixtures.startDate, profile: profile)
 
         let neighbour = try #require(generator.suggest(from: Fixtures.closet, context: context, limit: 20).first {

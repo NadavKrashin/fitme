@@ -36,6 +36,27 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: Reactions fade
+
+- **Decision:**
+  - Every learned reaction (♥, ✕, wore it) loses half its weight every 90 days (`StyleProfile.halfLife`): 79% after
+    a month, 50% after a season, 6% after a year. Rejected outfits (✕) don't fade.
+  - The fade is the same exponential for every reaction, so the profile stores one date, `learnedAsOf`: the
+    affinities are what was learned as of that date. Recording a reaction first scales everything to its date;
+    reading on a later date scales by the time since. A reaction dated earlier (a backdated wear) is added already
+    faded. Entries below 0.001 are dropped.
+  - Undoing takes back what's left of the reaction (`revert(_:for:recordedOn:)`): un-saving uses the saved outfit's
+    `savedAt`, removing a wear its `wornOn`, and ✕'s undo the moment of the ✕. ♥ goes through
+    `FeedbackRecorder.like`/`unlike`, so the save and the like share a date.
+  - Profiles saved before this have no date. The engine counts them in full; `StyleProfileRecord` gives them its
+    `updatedAt` (the last reaction), so they start fading from then.
+- **Why:** reactions counted in full forever, so a summer of likes still steered winter suggestions, and taste that
+  changed never caught up. A season is about how long a look stays current in a closet.
+- **Rejected:** a date per pair (more storage, same result for an exponential fade), and a linear fade to zero
+  (an old favourite would vanish on a set day).
+
+---
+
 ### 2026-12-02: Shoes take turns
 
 - **Decision:** supersedes "Shoes and layers don't count" (2026-11-14, Rotation by piece).
