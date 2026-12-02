@@ -7,13 +7,11 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 - Settings → Temperature: tell FitMe how you feel the cold, from "Always cold" to "Always warm". Today, trips and swaps
   dress you for the day as you feel it, and Today shows what it dressed for ("Dressed for 14° · you feel the cold").
-
 - Bringing more shoes or jackets than the bag allows no longer leaves the rest of the bag empty: the trip is still
   packed and dressed around them.
 - Swapping a piece never brings back an outfit you rejected with ✕.
 - Trip counts read "1 outfit" and "1 piece"; piece previews start with a capital; the pickers' button no longer
   shows names through it.
-
 - Planning a trip, pick the pieces you'll bring for sure ("Bringing for sure", on the days step). FitMe packs them,
   plans days around them, and fills the bag with the rest.
 - Pieces you add to the bag by hand stay in it when you edit the trip and repack.
