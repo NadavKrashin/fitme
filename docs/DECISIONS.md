@@ -5,6 +5,29 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: Shoes take turns
+
+- **Decision:** supersedes "Shoes and layers don't count" (2026-11-14, Rotation by piece).
+  - **Across days:** shoes worn in the last 2 days multiply novelty by 0.7, on top of the clothes' own novelty
+    (the stalest of top and trousers), so yesterday's shoes cost about 2.7 points whatever else was worn this week.
+    Yesterday's top still costs more (5+).
+  - **One screen:** `diversified` lets a pair of shoes appear at most 3 times. The cap only swaps in an outfit with
+    other shoes that's within 4 points (after the variety penalties) and as right for the day: kit at least as good,
+    weather within 0.05, shoe pairing within 0.1. Otherwise the cap does nothing.
+  - **Beam:** each prune keeps the best 3 partial outfits for every pair of shoes besides the best 60, so one pair
+    that suits everything can't fill the beam.
+- **Why:** on the demo closet, wearing the top pick every day put white sneakers on 10 days out of 10 (casual 20°);
+  the 2026-11-14 entry let shoes repeat freely, and shoe-care advice is to rest leather shoes a day between wears.
+  On the test closet, every outfit left in the beam at casual 20° had the white sneakers. Now: 6 of 10 days, never
+  more than 2 running.
+- **Rejected:** a points penalty for repeated shoes on one screen. Even 2 points swapped a rain shell for a denim jacket
+  in the rain, and a cap without the "as right for the day" check put hiking boots on a run and brown suede loafers
+  at a formal event.
+- **Measured** (demo and test closets, every occasion, -5° to 35°, dry and wet): 61 of 324 screens change, the top
+  pick in 1 (a better outfit the wider beam found); a changed screen's average score drops 0.5 points. Everyday
+  screens with one pair on 4+ of 5 outfits: 69 → 44 of 144. Activity and formal screens and all 10 packing test bags
+  are unchanged. About 10% slower in total (3.2 s → 3.7 s for 324 screens, release build on Linux).
+
 ### 2026-12-02: Outfits are rated in words, not a percentage
 
 - **Decision:** `ScoredOutfit.rating` (`MatchRating`: great from 90, good from 82, fair below) replaces

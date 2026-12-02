@@ -148,9 +148,20 @@ public struct OutfitGenerator: Sendable {
             .filter { Rules.violations(of: $0, context: context, partial: true).isEmpty }
             .map { ScoredOutfit(outfit: $0, breakdown: scorer.score($0, context: context, partial: true)) }
             .sorted(by: Self.ranking(on: context.date))
-        let kept = beam.map { Array(scored.prefix($0)) } ?? scored
+        guard let beam else { return scored.map(\.outfit.items) }
+        // The best few for every pair of shoes survive too: otherwise one pair that suits everything (white sneakers)
+        // fills the whole beam, and nothing later can offer other shoes.
+        var kept = Array(scored.prefix(beam))
+        var perShoes = Dictionary(grouping: kept.compactMap(\.outfit.shoes), by: \.self).mapValues(\.count)
+        for candidate in scored.dropFirst(beam) {
+            guard let shoes = candidate.outfit.shoes, perShoes[shoes, default: 0] < Self.keptPerShoes else { continue }
+            kept.append(candidate)
+            perShoes[shoes, default: 0] += 1
+        }
         return kept.map(\.outfit.items)
     }
+
+    static let keptPerShoes = 3
 
     /// Best score first, ties by ID. Stable, for packing, where the same inputs must give the same bag.
     static func ranking(_ a: ScoredOutfit, _ b: ScoredOutfit) -> Bool {
@@ -178,30 +189,44 @@ public struct OutfitGenerator: Sendable {
     }
 
     /// Greedy max-marginal-relevance: trade a little score for outfits that don't repeat the same pieces,
-    /// and especially not the same top. Outfits in `avoiding` count as already chosen but aren't returned.
+    /// and especially not the same top. No pair of shoes appears more than `maxPerShoes` times while other shoes do
+    /// nearly as well (within `shoeCapMargin` points) and are as right for the day (kit, weather, and how well the
+    /// shoes suit the outfit), so a screen shows the shoes that work rather than one pair five times. A cap rather than
+    /// a penalty: it changes nothing until one pair would take most of the screen, and it never trades running shoes on
+    /// a run, boots on a freezing day, waterproof shoes in rain or black oxfords at a formal event for variety.
+    /// Outfits in `avoiding` count as already chosen but aren't returned.
     static func diversified(
         _ ranked: [ScoredOutfit],
         limit: Int,
         avoiding: [Outfit] = [],
         overlapPenalty: Double = 12,
-        sameBasePenalty: Double = 15
+        sameBasePenalty: Double = 15,
+        maxPerShoes: Int = 3,
+        shoeCapMargin: Double = 4
     ) -> [ScoredOutfit] {
         var chosen: [ScoredOutfit] = []
         var taken = avoiding
         var remaining = ranked
         while chosen.count < limit, !remaining.isEmpty {
-            var bestIndex = 0
-            var bestValue = -Double.infinity
-            for (i, candidate) in remaining.enumerated() {
+            let shown = Dictionary(grouping: taken.compactMap(\.shoes), by: \.self).mapValues(\.count)
+            let values = remaining.map { candidate in
                 let overlap = taken.map { jaccard(candidate.outfit, $0) }.max() ?? 0
                 let repeatsBase = taken.contains { $0.baseKey == candidate.outfit.baseKey }
-                let value = candidate.score - overlapPenalty * overlap - (repeatsBase ? sameBasePenalty : 0)
-                if value > bestValue {
-                    bestValue = value
-                    bestIndex = i
-                }
+                return candidate.score - overlapPenalty * overlap - (repeatsBase ? sameBasePenalty : 0)
             }
-            let pick = remaining.remove(at: bestIndex)
+            guard let best = values.indices.max(by: { values[$0] < values[$1] }) else { break }
+            let top = remaining[best].breakdown
+            let isCapped = remaining[best].outfit.shoes.map { shown[$0, default: 0] >= maxPerShoes } ?? false
+            let otherShoes = values.indices.filter { i in
+                let other = remaining[i]
+                return other.outfit.shoes != remaining[best].outfit.shoes
+                    && other.outfit.shoes.map { shown[$0, default: 0] < maxPerShoes } ?? true
+                    && values[i] >= values[best] - shoeCapMargin
+                    && other.breakdown.kit >= top.kit && other.breakdown.weather >= top.weather - 0.05
+                    && other.breakdown.shoes >= top.shoes - 0.1
+            }
+            let index = isCapped ? otherShoes.max { values[$0] < values[$1] } ?? best : best
+            let pick = remaining.remove(at: index)
             chosen.append(pick)
             taken.append(pick.outfit)
         }

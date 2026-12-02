@@ -327,12 +327,14 @@ public struct OutfitScorer: Sendable {
         }
     }
 
-    /// Rotation, after closet-rotation advice: the same top two days running reads as wearing the same outfit, trousers
-    /// can come back after a day, and shoes and layers repeat freely. The stalest of the top and trousers decides.
+    /// Rotation, after closet-rotation advice: the same top two days running reads as wearing the same outfit, and
+    /// trousers can come back after a day; the stalest of the two decides. Layers repeat freely. Shoes rest a day
+    /// between wears (shoe-care advice: leather needs a day to dry out), counted on top of the clothes, so yesterday's
+    /// shoes cost the same whatever else was worn this week.
     public static func novelty(_ core: [Item], on date: Date) -> Double {
-        core.compactMap { item -> Double? in
-            guard let worn = item.lastWorn else { return 1 }
-            let days = date.timeIntervalSince(worn) / 86400
+        let daysSince = { (item: Item) in item.lastWorn.map { date.timeIntervalSince($0) / 86400 } }
+        let clothes = core.compactMap { item -> Double? in
+            guard let days = daysSince(item) else { return 1 }
             switch item.category {
             case .top, .onePiece:
                 return days < 2 ? 0.2 : (days < 4 ? 0.6 : (days < 7 ? 0.85 : 1))
@@ -342,7 +344,11 @@ public struct OutfitScorer: Sendable {
                 return nil
             }
         }.min() ?? 1
+        let shoesNeedRest = core.contains { $0.category == .shoes && (daysSince($0) ?? .infinity) < 2 }
+        return clothes * (shoesNeedRest ? restingShoes : 1)
     }
+
+    static let restingShoes = 0.7
 }
 
 /// Shoe colors as shoe guides group them.

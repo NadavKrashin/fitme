@@ -149,13 +149,16 @@ struct RotationTests {
         #expect(before.score - rescored.total >= 5)
     }
 
-    @Test func yesterdaysShoesBarelyMatter() throws {
+    /// Shoes rest a day between wears, but repeating them is a smaller thing than repeating the top (which costs 5+).
+    /// Until 2026-12-02 yesterday's shoes cost nothing, and the same sneakers were the top pick ten days running.
+    @Test func yesterdaysShoesStepBackLessThanYesterdaysTop() throws {
         let before = try #require(OutfitGenerator().suggest(from: Fixtures.closet, context: context).first)
         let shoes = try #require(before.outfit.shoes)
         let rescored = OutfitScorer().score(Outfit(items: before.outfit.items.map { item in
             wornYesterday([shoes.id]).first { $0.id == item.id } ?? item
         }), context: context)
-        #expect(before.score - rescored.total < 1)
+        let cost = before.score - rescored.total
+        #expect(cost > 1 && cost < 5, "\(cost)")
     }
 }
 
