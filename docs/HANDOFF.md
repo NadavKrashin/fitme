@@ -603,6 +603,17 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
 - **Not verified yet:** a trip repacked with a non-average setting on screen (covered by `TemperatureFeelTests`);
   the Claude bag check ignores the setting (it gets no profile).
 
+## Shoe rotation and fading reactions merged to main (2026-12-03)
+
+- The two commits from `claude/sleepy-keller-t985wi` (shoes take turns; reactions fade with a 90-day half-life) were
+  replayed onto main after the temperature-feel and bag-limit work. Conflicts resolved: `StyleProfile` keeps both
+  `learnedAsOf` and `temperatureFeel` (`forgetLearned()` clears the first, keeps the second); `FeedbackRecorder` has
+  both `like`/`unlike` and `setTemperatureFeel`; both decision entries kept.
+- **Verified:** lint; 167 engine, 34 proxy, 209 app tests. In the Simulator, installed over existing data (old
+  profile decoded, settings kept): shoes differ across the feed, wearing an outfit rests its sneakers on the next
+  recompute; ♥ saves and un-♥ removes; "Forget what FitMe learned" clears 8 learned pairings and keeps "A bit cold".
+- **Not verified yet:** fading over real time (covered by `ReactionFadingTests`); the remote branch is left in place.
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and
