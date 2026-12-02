@@ -13,6 +13,17 @@ struct FeedbackRecorderTests {
         return Outfit(items: ids.compactMap { id in items.first { $0.id == id } })
     }
 
+    @Test func theTemperatureSettingIsKeptAndSurvivesForgetting() throws {
+        let recorder = FeedbackRecorder(context: container.mainContext)
+        recorder.setTemperatureFeel(.runsCold)
+        try recorder.record(.liked, for: outfit(["t07", "b04", "s03"]))
+
+        recorder.resetLearning()
+
+        #expect(recorder.profile().temperatureFeel == .runsCold)
+        #expect(recorder.profile().isEmpty)
+    }
+
     @Test func woreItUpdatesWearHistory() throws {
         let worn = try outfit(["t07", "b04", "s03"])
         for item in worn.items {

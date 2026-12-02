@@ -73,6 +73,9 @@ struct ClaudeStylist: OutfitStylist {
             let low = Int(swing.lowerBound.rounded()), high = Int(swing.upperBound.rounded())
             lines.append("Feels \(low)–\(high)°C over the rest of the day: a layer may come off later.")
         }
+        if let note = context.profile?.temperatureFeel.stylistNote {
+            lines.append(note)
+        }
         switch context.palette {
         case .neutral: lines.append("Color: keep it neutral.")
         case .colorful: lines.append("Color: in the mood for color.")

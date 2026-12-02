@@ -399,7 +399,7 @@ struct TripPlan {
     func requiringRainGear(from items: [Item]) -> TripPlan {
         var copy = self
         copy.groups = groups.map { group in
-            let weather = group.context.weather
+            let weather = group.context.dressingWeather
             let has = { (category: ItemCategory) in
                 items
                     .contains {

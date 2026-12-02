@@ -70,6 +70,15 @@ struct StylistTests {
         #expect(brief.contains("Feels 12–27°C over the rest of the day"), "\(brief)")
     }
 
+    @Test func briefPassesOnHowTheUserFeelsTheCold() throws {
+        let options = try candidates(2)
+        let cold = OutfitContext(occasion: .casual, profile: StyleProfile(temperatureFeel: .runsCold))
+        let brief = ClaudeStylist.brief(candidates: options, context: cold)
+        #expect(brief.contains("The user feels the cold: dress them as for about 3°C colder."), "\(brief)")
+        #expect(!ClaudeStylist.brief(candidates: options, context: OutfitContext(occasion: .casual))
+            .contains("feels the"))
+    }
+
     @Test func briefPassesOnTheColorMood() throws {
         let options = try candidates(2)
         let neutral = OutfitContext(occasion: .casual, palette: .neutral)

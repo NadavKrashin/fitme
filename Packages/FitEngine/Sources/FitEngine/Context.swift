@@ -151,14 +151,16 @@ public struct OutfitContext: Sendable {
         self.palette = palette
     }
 
-    /// The weather as the body feels it: a run or a workout warms you up, and running guides dress for about 6°
+    /// The weather as this person's body feels it, which every temperature rule and score dresses for. Their own
+    /// setting shifts it (`TemperatureFeel`), and a run or a workout warms you up: running guides dress for about 6°
     /// warmer than it is.
     public var dressingWeather: Weather {
-        guard occasion == .sport else { return weather }
-        var warmer = weather
-        warmer.feelsLikeC += Self.exertionC
-        warmer.dayRange = weather.dayRange.map { ($0.lowerBound + Self.exertionC) ... ($0.upperBound + Self.exertionC) }
-        return warmer
+        let shift = (occasion == .sport ? Self.exertionC : 0) + (profile?.temperatureFeel.offsetC ?? 0)
+        guard shift != 0 else { return weather }
+        var felt = weather
+        felt.feelsLikeC += shift
+        felt.dayRange = weather.dayRange.map { ($0.lowerBound + shift) ... ($0.upperBound + shift) }
+        return felt
     }
 
     private static let exertionC = 6.0

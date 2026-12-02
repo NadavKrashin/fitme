@@ -17,6 +17,52 @@ extension Occasion {
     }
 }
 
+extension TemperatureFeel {
+    var title: String {
+        switch self {
+        case .runsVeryCold: "Always cold"
+        case .runsCold: "A bit cold"
+        case .average: "Average"
+        case .runsWarm: "A bit warm"
+        case .runsVeryWarm: "Always warm"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .runsVeryCold: "snowflake"
+        case .runsCold: "thermometer.snowflake"
+        case .average: "thermometer.medium"
+        case .runsWarm: "thermometer.sun"
+        case .runsVeryWarm: "sun.max"
+        }
+    }
+
+    /// Settings' example at a familiar temperature: what the choice changes, in plain words.
+    var example: String {
+        let at = 15
+        let dressedFor = at + Int(offsetC)
+        let effect = switch self {
+        case .runsVeryCold: ": a coat sooner, and an extra layer."
+        case .runsCold: ": a layer more than most people."
+        case .average: ", just as the forecast says."
+        case .runsWarm: ": a layer less than most people."
+        case .runsVeryWarm: ": tees and shorts sooner."
+        }
+        return "At \(at)°, FitMe dresses you for \(dressedFor)°" + effect
+    }
+
+    /// For Claude, which picks among outfits already dressed for this.
+    var stylistNote: String? {
+        let degrees = Int(abs(offsetC))
+        return switch self {
+        case .average: nil
+        case .runsVeryCold, .runsCold: "The user feels the cold: dress them as for about \(degrees)°C colder."
+        case .runsWarm, .runsVeryWarm: "The user runs warm: dress them as for about \(degrees)°C warmer."
+        }
+    }
+}
+
 extension MatchRating {
     var title: String {
         switch self {

@@ -584,6 +584,15 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
 - **Not fixed, noticed:** the demo "Green fleece" is described as "Dark grey" (very dark, muted green named grey);
   a piece left at home can come back on a full repack (nothing remembers "not this one").
 
+## Personal temperature feel (2026-12-02)
+
+- Settings → Temperature (five choices with an example), saved in `StyleProfile.temperatureFeel`; Today shows
+  "Dressed for N° · you feel the cold / run warm". See DECISIONS, 2026-12-02.
+- **Verified in the Simulator:** at 20°, "Always cold" suggests a long-sleeve tee with a denim jacket ("Dressed for
+  14°"); "Always warm" a polo, jeans and sneakers ("Dressed for 26°").
+- **Not verified yet:** a trip repacked with a non-average setting on screen (covered by `TemperatureFeelTests`);
+  the Claude bag check ignores the setting (it gets no profile).
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

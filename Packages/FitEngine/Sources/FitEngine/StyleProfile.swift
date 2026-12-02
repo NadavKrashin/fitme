@@ -4,8 +4,22 @@ public enum OutfitFeedback: String, Codable, Sendable {
     case liked, disliked, wore
 }
 
-/// What the engine has learned from your reactions: outfits you rejected, which item pairings you like, and, more
-/// loosely, which color pairings, so a liked navy-and-white outfit also lifts other navy-and-white outfits.
+/// How someone feels the temperature, set by them in Settings. FitMe dresses for the day as they feel it: someone
+/// who runs cold is dressed as if it were a few degrees colder (another layer, a coat sooner), someone who runs warm
+/// as if it were warmer (shorts and tees sooner).
+public enum TemperatureFeel: Int, Codable, CaseIterable, Sendable {
+    case runsVeryCold = -2, runsCold = -1, average = 0, runsWarm = 1, runsVeryWarm = 2
+
+    /// Degrees added to the feels-like before dressing. A step is about half a warmth band (`Weather.warmthTarget`):
+    /// one step changes outfits at the edges of a band, two steps a whole layer.
+    public var offsetC: Double {
+        Double(rawValue) * 3
+    }
+}
+
+/// What the engine knows about you: how you feel the temperature (your setting), and what it has learned from your
+/// reactions: outfits you rejected, which item pairings you like, and, more loosely, which color pairings, so a liked
+/// navy-and-white outfit also lifts other navy-and-white outfits.
 public struct StyleProfile: Codable, Equatable, Sendable {
     /// Item pair key → affinity in -1...1.
     public var pairAffinity: [String: Double]
@@ -13,29 +27,40 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     public var colorAffinity: [String: Double]
     /// Outfits rejected with ✕ (`Outfit.id`). They're never suggested or planned again.
     public var rejectedOutfitIDs: Set<String>
+    /// Set by the user, not learned: it survives `forgetLearned()` and doesn't count toward `isEmpty`.
+    public var temperatureFeel: TemperatureFeel
 
     public init(
         pairAffinity: [String: Double] = [:],
         colorAffinity: [String: Double] = [:],
-        rejectedOutfitIDs: Set<String> = []
+        rejectedOutfitIDs: Set<String> = [],
+        temperatureFeel: TemperatureFeel = .average
     ) {
         self.pairAffinity = pairAffinity
         self.colorAffinity = colorAffinity
         self.rejectedOutfitIDs = rejectedOutfitIDs
+        self.temperatureFeel = temperatureFeel
     }
 
-    /// Profiles saved before color learning or rejected outfits existed lack those fields.
+    /// Profiles saved before color learning, rejected outfits or the temperature setting existed lack those fields.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(
             pairAffinity: c.decode([String: Double].self, forKey: .pairAffinity),
             colorAffinity: c.decodeIfPresent([String: Double].self, forKey: .colorAffinity) ?? [:],
-            rejectedOutfitIDs: c.decodeIfPresent(Set<String>.self, forKey: .rejectedOutfitIDs) ?? []
+            rejectedOutfitIDs: c.decodeIfPresent(Set<String>.self, forKey: .rejectedOutfitIDs) ?? [],
+            temperatureFeel: c.decodeIfPresent(TemperatureFeel.self, forKey: .temperatureFeel) ?? .average
         )
     }
 
+    /// Whether FitMe has learned anything yet. The temperature setting isn't learned, so it doesn't count.
     public var isEmpty: Bool {
         pairAffinity.isEmpty && colorAffinity.isEmpty && rejectedOutfitIDs.isEmpty
+    }
+
+    /// Drops everything learned from reactions; keeps the user's own settings.
+    public mutating func forgetLearned() {
+        self = StyleProfile(temperatureFeel: temperatureFeel)
     }
 
     public func rejects(_ outfit: Outfit) -> Bool {

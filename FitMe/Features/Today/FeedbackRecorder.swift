@@ -70,11 +70,15 @@ struct FeedbackRecorder {
         save()
     }
 
-    /// Forgets every learned pairing. Saved outfits and wear history stay.
+    /// Forgets every learned pairing. Saved outfits, wear history and the temperature setting stay.
     func resetLearning() {
-        for record in (try? context.fetch(FetchDescriptor<StyleProfileRecord>())) ?? [] {
-            context.delete(record)
-        }
+        updateProfile { $0.forgetLearned() }
+        save()
+    }
+
+    /// How the user feels the temperature (Settings).
+    func setTemperatureFeel(_ feel: TemperatureFeel) {
+        updateProfile { $0.temperatureFeel = feel }
         save()
     }
 

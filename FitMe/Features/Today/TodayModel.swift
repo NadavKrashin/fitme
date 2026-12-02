@@ -110,6 +110,15 @@ final class TodayModel {
             + "these are the warmest you have."
     }
 
+    /// Under the temperature, when the user's setting changes what they're dressed for: "Dressed for 12° · you feel the
+    /// cold".
+    static func feelNote(feelsLikeC: Double, feel: TemperatureFeel) -> String? {
+        guard feel != .average else { return nil }
+        let dressedFor = Int((feelsLikeC + feel.offsetC).rounded())
+        let why = feel.offsetC < 0 ? "you feel the cold" : "you run warm"
+        return "Dressed for \(dressedFor)° · \(why)"
+    }
+
     /// Why there are no suggestions: what the closet is missing, or else that nothing suits the occasion and weather.
     static func noSuggestionsMessage(closet: [Item]) -> String {
         let missing = Rules.missingBasics(in: closet).map { category in

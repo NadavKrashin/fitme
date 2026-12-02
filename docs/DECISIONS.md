@@ -5,6 +5,21 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: A personal temperature feel shifts the weather FitMe dresses for
+
+- **Decision:** `TemperatureFeel` (always cold … always warm, five steps of 3°) lives in `StyleProfile`, set in
+  Settings and not learned: it survives "Forget what FitMe learned" (`forgetLearned()`) and doesn't count toward
+  `isEmpty`. `OutfitContext.dressingWeather` adds its offset (on top of the workout warm-up), so every rule and score
+  (eligibility, warmth targets, layers that must earn their place, stacking, fabric, rain shoes) moves together. The
+  stylist brief tells Claude too; the bag check doesn't get the profile yet.
+- **Why:** Nadav asked for per-person temperature rules that are easy to understand. One question ("How do you
+  usually feel the cold?") with a plain example ("At 15°, FitMe dresses you for 12°") is easier than editing a
+  warmth table, and a single offset keeps the rules consistent with each other. 3° a step is about half a warmth band:
+  one step changes outfits at a band's edges, two steps a whole layer. Stored in the profile because every context
+  (Today, packing groups, swaps, insights) already carries it.
+
+---
+
 ### 2026-12-02: Bag limits apply per category; the cold fallback only for a closet with nothing warm enough
 
 - **Decision:**

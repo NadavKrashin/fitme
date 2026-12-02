@@ -103,7 +103,7 @@ private struct OutfitPlanner: View {
                         CalendarHintsCard(model: model)
                     }
                     occasionChips
-                    conditionsCard
+                    TodayConditionsCard(model: model, feel: profile.temperatureFeel)
                     SectionTitle(text: "Suggestions")
                 }
                 if closet.isEmpty {
@@ -152,7 +152,7 @@ private struct OutfitPlanner: View {
                 await model.loadCalendarHints()
             }
         }
-        .task(id: RefreshKey(model: model, closet: closet)) {
+        .task(id: RefreshKey(model: model, closet: closet, feel: profile.temperatureFeel)) {
             await model.refresh(closet: closet, profile: profile)
         }
     }
@@ -175,45 +175,6 @@ private struct OutfitPlanner: View {
             .padding(.horizontal, Theme.gutter)
         }
         .padding(.horizontal, -Theme.gutter)
-    }
-
-    private var conditionsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Feels like")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.inkMuted)
-                Text("\(Int(model.feelsLikeC))°")
-                    .font(Theme.title(28))
-                    .foregroundStyle(Theme.ink)
-                    .contentTransition(.numericText())
-                Spacer()
-                Toggle(isOn: $model.isRainy) {
-                    Label("Rain", systemImage: "cloud.rain")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.inkMuted)
-                }
-                .fixedSize()
-                .tint(Theme.terracotta)
-            }
-            Slider(value: $model.feelsLikeC, in: TodayModel.temperatureRange, step: 1)
-                .tint(Theme.terracotta)
-                .accessibilityLabel("Feels-like temperature")
-            HStack(spacing: 8) {
-                Text("Color")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.inkMuted)
-                Spacer()
-                ForEach(Palette.allCases, id: \.self) { palette in
-                    ChipButton(title: palette.title, isOn: model.palette == palette) {
-                        model.palette = palette
-                    }
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Color mood")
-        }
-        .card()
     }
 
     // MARK: Suggestions
@@ -328,14 +289,16 @@ private struct OutfitPlanner: View {
         let feelsLikeC: Double
         let isRainy: Bool
         let palette: Palette
+        let feel: TemperatureFeel
         let itemIDs: [String]
 
         @MainActor
-        init(model: TodayModel, closet: [Item]) {
+        init(model: TodayModel, closet: [Item], feel: TemperatureFeel) {
             occasion = model.occasion
             feelsLikeC = model.feelsLikeC
             isRainy = model.isRainy
             palette = model.palette
+            self.feel = feel
             itemIDs = closet.map(\.id)
         }
     }

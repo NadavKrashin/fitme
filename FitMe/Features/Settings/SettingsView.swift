@@ -9,6 +9,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Group {
+                    TemperatureFeelSection()
                     AIConsentSection(consent: consent)
                     switch dependencies.claudeAccess {
                     case .ownKey:
