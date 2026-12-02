@@ -17,6 +17,16 @@ extension Occasion {
     }
 }
 
+extension MatchRating {
+    var title: String {
+        switch self {
+        case .great: "Great match"
+        case .good: "Good match"
+        case .fair: "Fair match"
+        }
+    }
+}
+
 extension Palette {
     var title: String {
         switch self {

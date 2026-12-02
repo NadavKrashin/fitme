@@ -15,6 +15,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
   buries every outfit that shares its jeans and shoes.
 - One ♥ brings that look into your suggestions without filling them with near-copies of it.
 - No more denim head to toe: never three denim pieces (chambray counts), and two only in clearly different washes.
+- Outfits say "Great match", "Good match" or "Fair match" instead of a percentage, which read as 90% or more for
+  almost everything. "Good" or "Fair" on your best suggestion means the closet is thin for that day.
 
 ## [0.9.2] - 2026-12-01
 

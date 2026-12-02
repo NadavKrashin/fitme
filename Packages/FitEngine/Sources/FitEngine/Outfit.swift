@@ -79,9 +79,9 @@ public struct ScoredOutfit: Identifiable, Hashable, Sendable {
         breakdown.total
     }
 
-    /// The score as people read it: a whole percentage, 0...100.
-    public var matchPercent: Int {
-        Int(min(max(score, 0), 100).rounded())
+    /// The score as people read it.
+    public var rating: MatchRating {
+        MatchRating(score: score)
     }
 
     public static func == (lhs: ScoredOutfit, rhs: ScoredOutfit) -> Bool {
@@ -90,5 +90,26 @@ public struct ScoredOutfit: Identifiable, Hashable, Sendable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
+    }
+}
+
+/// How good an outfit looks, in words: what the app shows instead of a percentage. Every outfit that passes `Rules`
+/// scores between about 66 and 100, so a percentage read as high for everything.
+///
+/// Cut-offs from probing two closets (the demo closet and the test fixtures) on every occasion, from -5° to 35° in
+/// 5° steps, dry and wet (2026-12-02). The best suggestion rated great in 68–78% of those days, and fair in at most 2%:
+/// a run in freezing rain with only a field jacket. Swap options, which people compare, split about 45/40/15.
+public enum MatchRating: Int, Comparable, CaseIterable, Sendable {
+    case fair, good, great
+
+    static let greatFrom = 90.0
+    static let goodFrom = 82.0
+
+    public init(score: Double) {
+        self = score >= Self.greatFrom ? .great : score >= Self.goodFrom ? .good : .fair
+    }
+
+    public static func < (lhs: MatchRating, rhs: MatchRating) -> Bool {
+        lhs.rawValue < rhs.rawValue
     }
 }

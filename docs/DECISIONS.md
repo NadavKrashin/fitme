@@ -5,6 +5,22 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: Outfits are rated in words, not a percentage
+
+- **Decision:** `ScoredOutfit.rating` (`MatchRating`: great from 90, good from 82, fair below) replaces
+  `matchPercent`. The app shows "Great match", "Good match" or "Fair match" on suggestion cards and swap options. The
+  score itself, and everything that ranks or packs with it, is unchanged.
+- **Why:** every outfit that passes the rules scores about 66–100, and three quarters of them 84 or more, so the
+  percentage read as high for everything. On two closets (demo and test fixtures), every occasion, -5° to 35°, dry
+  and wet, these cut-offs rate the best suggestion great on 68–78% of days and fair on at most 2% (a run in freezing
+  rain with only a field jacket); swap options split roughly 45/40/15.
+- **Rejected:**
+  - Stretching the score (100 - 2.5 × the distance from 100) so a fine outfit reads about 70. A linear stretch can't
+    change any ranking, only what's displayed; it would have meant rescaling every point constant (learned points,
+    variety penalties, the packing bonus and threshold), and the packing value isn't linear in the score.
+  - Turning pattern and statement into rules: neither scored below 1 in any of 15,931 valid demo outfits, so there was
+    nothing to turn into a rule.
+
 ### 2026-12-02: Reactions tilt the suggestions; denim only in contrasting washes
 
 - **Decision:**

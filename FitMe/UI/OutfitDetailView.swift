@@ -146,7 +146,7 @@ struct OutfitDetailView: View {
                                     .foregroundStyle(Theme.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
-                                Text("\(option.matchPercent)% match")
+                                Text(option.rating.title)
                                     .font(.caption2)
                                     .foregroundStyle(Theme.inkMuted)
                             }

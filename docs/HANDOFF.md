@@ -547,25 +547,32 @@ Nadav, packing for a trip on the beta, asked for three things. All built:
 
 ## Style engine review (2026-12-02)
 
-A probe of the demo closet on Linux (engine only) found three problems. Two are fixed; see DECISIONS.
+A probe of the demo closet on Linux (engine only) found three problems, all addressed; see DECISIONS.
 - **Learning reach (fixed):** affinity is now the average over an outfit's pairs, and ✕ stores the outfit as
   rejected for good. Demo closet, casual 20°: one ♥ on #22 used to put it first and fill the top 3 with its
   near-copies; now it moves to #4 and the top 3 stay. One ✕ on #1 used to clear every light-jeans-and-white-sneakers
   outfit from the top 10 (5 → 0); now 5 → 3, with the rejected one gone for good.
 - **Denim (fixed):** never three pieces that read as denim (chambray counts); two only in clearly different washes.
   Triple denim used to score 100; chambray with light jeans is gone from the demo suggestions.
+- **Score compression (addressed in the display):** valid outfits score about 66–100, so "% match" read high for
+  everything. The app now shows "Great / Good / Fair match" (`MatchRating`, cut-offs 90 and 82), calibrated on the
+  demo and fixture closets over every occasion, -5° to 35° in 5° steps, dry and wet (324 contexts). Rankings are
+  untouched: the top-5 suggestions for all 324 contexts are identical before and after. A linear stretch of the score
+  was rejected (it can't change a ranking), and pattern and statement never scored below 1 on the demo closet, so
+  there was nothing to turn into rules.
 - **Still open:**
-  - **Score compression:** at casual 20°, 89 of 102 valid outfits scored 90+, and #1 to #30 spanned 3.1 points.
-    Pattern, statement and weather were 1.0 for the whole top 30. It needs a recalibration and a full
-    occasion × temperature pass.
   - **Shoe variety:** white leather sneakers were in 4–5 of 5 casual suggestions.
   - **Reactions don't fade with time.**
 - **Verified (Linux):** 138 engine tests pass, including `LearningReachTests` (3 failed before the change) and
   `DenimTests` (2 failed with the rules off). One packing test changed subject: its "plain shirt with stand-ins" was the
   chambray, which the bag no longer pairs with the light jeans, so it's now the olive henley. Lint is clean.
-- **Not verified yet:** the app test `aDismissedOutfitStaysHiddenAfterARestart` and the new ✕ toast ("FitMe won't
-  suggest it again") run only in CI; how the feed feels after a week of reactions; Nadav's existing profile (old
-  dislikes keep their -0.4 pair values, and outfits disliked before today aren't in the rejected list).
+- **Verified for the ratings (Linux):** 144 engine tests pass, including `MatchRatingTests`; its calibration test
+  fails if the cut-offs move to 85/75 or 95/88 (checked).
+- **Not verified yet:** whether the cut-offs suit Nadav's own closet (calibrated on the demo and fixture closets
+  only); the badge text in the app (SwiftUI, CI only). Also the app test `aDismissedOutfitStaysHiddenAfterARestart`
+  and the new ✕ toast ("FitMe won't suggest it again") run only in CI; how the feed feels after a week of
+  reactions; Nadav's existing profile (old dislikes keep their -0.4 pair values, and outfits disliked before today
+  aren't in the rejected list).
 
 ## Next steps, in order
 

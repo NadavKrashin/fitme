@@ -13,8 +13,8 @@ public struct ScoreWeights: Equatable, Sendable {
     public var novelty = 0.12
     /// Most points your reactions can add to or take from the total. Added on top of the 0...100 blend, so an outfit
     /// scores the same with no profile as with a profile that has no opinion about it. Not capped at 100: good
-    /// outfits all score in the high 90s, and a cap would leave a like almost no room to count. Displays clamp it
-    /// (`matchPercent`).
+    /// outfits all score in the high 90s, and a cap would leave a like almost no room to count. The app shows a word,
+    /// not the number (`MatchRating`).
     public var learnedPoints = 8.0
 
     public init() {}

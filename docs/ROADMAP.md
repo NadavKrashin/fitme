@@ -137,6 +137,9 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.
 - [x] Calendar hints in the trip wizard (2026-11-14): new days get the occasions their events call for, once Today
   was given calendar access.
+- [x] Style engine review (2026-12-02): reactions tilt the feed instead of taking it over, ✕ hides an outfit for
+  good, no denim head to toe, and outfits rated in words ("Great match") instead of a compressed percentage.
+- [ ] Shoe variety across days, and reactions that fade with time.
 - [ ] Nadav checks insights and learning on his own closet.
 
 ## Phase 5: Virtual try-on (optional)

@@ -87,13 +87,12 @@ struct OutfitCard: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text("\(outfit.matchPercent)% match")
+                Text(outfit.rating.title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.butterInk)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Theme.butter, in: .capsule)
-                    .accessibilityLabel("Match \(outfit.matchPercent) out of 100")
             }
 
             if let reason {
