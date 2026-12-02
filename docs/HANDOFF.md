@@ -560,8 +560,10 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   untouched: the top-5 suggestions for all 324 contexts are identical before and after. A linear stretch of the score
   was rejected (it can't change a ranking), and pattern and statement never scored below 1 on the demo closet, so
   there was nothing to turn into rules.
+- **Shoe variety (fixed):** yesterday's shoes rest a day, and a screen shows one pair at most 3 times when other shoes
+  suit the day as well. Wearing the top pick 10 days running (casual 20°): white sneakers 10 → 6 days, never more
+  than 2 in a row. Everyday screens with one pair on 4+ of 5: 69 → 44 of 144. Packing bags unchanged.
 - **Still open:**
-  - **Shoe variety:** white leather sneakers were in 4–5 of 5 casual suggestions.
   - **Reactions don't fade with time.**
 - **Verified (Linux):** 138 engine tests pass, including `LearningReachTests` (3 failed before the change) and
   `DenimTests` (2 failed with the rules off). One packing test changed subject: its "plain shirt with stand-ins" was the

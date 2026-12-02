@@ -24,6 +24,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
   buries every outfit that shares its jeans and shoes.
 - One ♥ brings that look into your suggestions without filling them with near-copies of it.
 - No more denim head to toe: never three denim pieces (chambray counts), and two only in clearly different washes.
+- Shoes take turns: the pair you wore yesterday steps back for a day, and one screen of suggestions no longer shows
+  the same pair on four or five outfits when other shoes suit the day as well. Runs keep their running shoes, and
+  rain and freezing days keep the shoes made for them.
 - Outfits say "Great match", "Good match" or "Fair match" instead of a percentage, which read as 90% or more for
   almost everything. "Good" or "Fair" on your best suggestion means the closet is thin for that day.
 
