@@ -11,6 +11,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - "Add from closet" on the packing list takes several pieces at once.
 - In the packing list, press and hold a piece to see it up close, with the days it's planned for; swipe a piece left
   to leave it at home.
+- ✕ on a suggestion now hides that outfit for good (it used to come back after restarting the app), and no longer
+  buries every outfit that shares its jeans and shoes.
+- One ♥ brings that look into your suggestions without filling them with near-copies of it.
+- No more denim head to toe: never three denim pieces (chambray counts), and two only in clearly different washes.
 
 ## [0.9.2] - 2026-12-01
 

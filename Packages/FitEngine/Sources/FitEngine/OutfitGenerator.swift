@@ -124,6 +124,7 @@ public struct OutfitGenerator: Sendable {
         return finished
             .map(Outfit.init(items:))
             .filter { outfit in
+                guard context.profile?.rejects(outfit) != true else { return false }
                 let violations = Rules.violations(of: outfit, context: context)
                 return acceptingCold ? violations == [.tooCold] : violations.isEmpty
             }

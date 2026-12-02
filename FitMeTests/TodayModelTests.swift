@@ -81,6 +81,18 @@ struct TodayModelTests {
         #expect(recorder.wearEntry(for: outfit.id) != nil)
     }
 
+    /// ✕ used to hide an outfit only until the app restarted; the stored profile now keeps it out.
+    @Test func aDismissedOutfitStaysHiddenAfterARestart() async throws {
+        let (model, recorder) = try await modelWithSuggestions()
+        let outfit = model.suggestions[1]
+        model.dismiss(outfit, recorder: recorder)
+
+        let relaunched = makeTodayModel()
+        await relaunched.refresh(closet: closet, profile: recorder.profile())
+
+        #expect(!relaunched.suggestions.contains { $0.id == outfit.id })
+    }
+
     @Test func dismissingHidesWithAnUndoThatRestoresIt() async throws {
         let (model, recorder) = try await modelWithSuggestions()
         let outfit = model.suggestions[1]

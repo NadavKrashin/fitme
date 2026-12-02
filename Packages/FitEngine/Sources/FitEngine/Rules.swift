@@ -18,6 +18,8 @@ public enum Violation: Equatable, Sendable {
     case splitSuit
     /// A bulky top (sweatshirt, sweater) under a hoodie, fleece or jacket: the top under a layer is a thin one.
     case bulkyUnderLayer
+    /// Three pieces that read as denim (a denim jacket over a chambray shirt with jeans): a uniform, not an outfit.
+    case tooMuchDenim
 }
 
 /// Hard constraints. Anything that passes here is ranked by `OutfitScorer`.
@@ -86,6 +88,9 @@ public enum Rules {
         }
         if hasBulkyUnderLayer(outfit) {
             result.append(.bulkyUnderLayer)
+        }
+        if outfit.coreItems.count(where: \.readsAsDenim) >= 3 {
+            result.append(.tooMuchDenim)
         }
         if !partial, count(.shoes) != 1 {
             result.append(.structure("needs one pair of shoes"))

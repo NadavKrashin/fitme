@@ -104,6 +104,7 @@ struct LearningTests {
         let profile = try JSONDecoder().decode(StyleProfile.self, from: old)
         #expect(profile.pairAffinity == ["a|b": 0.4])
         #expect(profile.colorAffinity.isEmpty)
+        #expect(profile.rejectedOutfitIDs.isEmpty)
     }
 }
 
@@ -155,5 +156,88 @@ struct RotationTests {
             wornYesterday([shoes.id]).first { $0.id == item.id } ?? item
         }), context: context)
         #expect(before.score - rescored.total < 1)
+    }
+}
+
+/// Reactions should tilt the suggestions, not take them over. Scores of good outfits sit within a few points of each
+/// other, so a reaction that spreads to every outfit sharing two of its pieces decides the whole feed (found by
+/// probing the demo closet, 2026-12-02).
+struct LearningReachTests {
+    private let generator = OutfitGenerator()
+
+    private func ranked(_ profile: StyleProfile? = nil) -> [ScoredOutfit] {
+        var context = Fixtures.context(.casual, Weather(feelsLikeC: 20))
+        context.profile = profile
+        return generator.build(from: Fixtures.closet, context: context, mustInclude: nil, beam: generator.beamWidth)
+    }
+
+    private func sharingBottomAndShoes(with outfit: Outfit, in list: [ScoredOutfit]) -> Int {
+        list.prefix(10).count { other in
+            other.outfit.id != outfit.id && other.outfit.bottom == outfit.bottom && other.outfit.shoes == outfit.shoes
+        }
+    }
+
+    /// ✕ is about that outfit: it never comes back, until the reaction is undone.
+    @Test func aRejectedOutfitNeverComesBack() throws {
+        let rejected = try #require(ranked().first).outfit
+        var profile = StyleProfile()
+        profile.record(.disliked, for: rejected)
+
+        #expect(!ranked(profile).contains { $0.outfit.id == rejected.id })
+
+        profile.revert(.disliked, for: rejected)
+        #expect(ranked(profile).first?.outfit.id == rejected.id)
+    }
+
+    /// Rejecting one outfit mustn't bury the staples in it: other outfits with the same trousers and shoes stay.
+    @Test func aDislikeKeepsItsPiecesInPlay() throws {
+        let before = ranked()
+        let rejected = try #require(before.first).outfit
+        let staying = sharingBottomAndShoes(with: rejected, in: before)
+        try #require(staying >= 2, "the fixture's top outfit should share its trousers and shoes with others")
+        var profile = StyleProfile()
+        profile.record(.disliked, for: rejected)
+
+        #expect(sharingBottomAndShoes(with: rejected, in: ranked(profile)) >= staying - 1)
+    }
+
+    /// One ♥ brings that look into the suggestions.
+    @Test func aLikeLiftsItsLook() throws {
+        let liked = try #require(ranked().dropFirst(15).first { $0.outfit.items.count == 3 }).outfit
+        var profile = StyleProfile()
+        profile.record(.liked, for: liked)
+
+        let rank = try #require(ranked(profile).firstIndex { $0.outfit.id == liked.id })
+        #expect(rank < 5)
+    }
+
+    /// An outfit that shares one pair of pieces with a liked one gets that pair's share of its lift, a third here,
+    /// not most of it. (Each pair has its own color pairing, so color learning doesn't count twice.)
+    @Test func aLikeLiftsOutfitsNearItOnlyALittle() {
+        let chinos = makeItem("navy chinos", .bottom, ["#27324A"])
+        let loafers = makeItem("brown loafers", .shoes, ["#6B4226"])
+        let liked = Outfit(items: [makeItem("white shirt", .top, ["#F7F7F5"]), chinos, loafers])
+        let near = Outfit(items: [makeItem("olive tee", .top, ["#5A6140"]), chinos, loafers])
+        var profile = StyleProfile()
+        profile.record(.liked, for: liked)
+
+        let likedLift = profile.affinityScore(liked.coreItems) - 0.5
+        let nearLift = profile.affinityScore(near.coreItems) - 0.5
+        #expect(nearLift > 0)
+        #expect(nearLift <= likedLift / 3 + 1e-9, "\(nearLift) vs \(likedLift)")
+    }
+
+    /// An outfit of five pieces has ten pairs to like, a plain one three: the same ♥ should count the same.
+    @Test func aLikeCountsTheSameForBigAndSmallOutfits() {
+        let small = Fixtures.outfit("t05", "b04", "s01")
+        let big = Fixtures.outfit("t05", "b04", "s01", "m01", "o01")
+        var smallProfile = StyleProfile()
+        smallProfile.record(.liked, for: small)
+        var bigProfile = StyleProfile()
+        bigProfile.record(.liked, for: big)
+
+        let smallScore = smallProfile.affinityScore(small.coreItems)
+        let bigScore = bigProfile.affinityScore(big.coreItems)
+        #expect(isClose(smallScore, bigScore, tolerance: 0.05), "\(smallScore) vs \(bigScore)")
     }
 }

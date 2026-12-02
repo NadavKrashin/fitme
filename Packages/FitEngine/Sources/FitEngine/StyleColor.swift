@@ -109,3 +109,10 @@ enum StyleColor: Hashable, Sendable {
         return table
     }()
 }
+
+extension Item {
+    /// Denim cloth, or another cloth in denim blue (chambray): pieces that read as denim next to each other.
+    var readsAsDenim: Bool {
+        fabric == .denim || primaryColor.map { StyleColor($0.lch) == .denim } == true
+    }
+}

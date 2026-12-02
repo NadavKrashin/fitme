@@ -108,6 +108,9 @@ public struct OutfitScorer: Sendable {
         if isMuddy(outfit) {
             score -= 0.1
         }
+        if hasMatchingWashes(outfit) {
+            score -= 0.3
+        }
         return min(max(mood(score, accents: accents, palette: palette), 0), 1)
     }
 
@@ -129,6 +132,18 @@ public struct OutfitScorer: Sendable {
         else { return false }
         return abs(upper.L - lower.L) < 0.06 && OKLCH.hueDistance(upper.h, lower.h) > 30
     }
+
+    /// Denim with denim works in clearly different washes (a chambray shirt with dark indigo jeans); in nearly the
+    /// same blue it reads as one piece head to toe.
+    static func hasMatchingWashes(_ outfit: Outfit) -> Bool {
+        let washes = outfit.coreItems.filter(\.readsAsDenim).compactMap { $0.primaryColor?.lch.L }
+        return washes.indices.contains { i in
+            washes[(i + 1)...].contains { abs($0 - washes[i]) < minimumWashContrast }
+        }
+    }
+
+    /// Lightness apart two denim pieces need to look deliberate: dark indigo with mid blue, mid blue with light wash.
+    static let minimumWashContrast = 0.15
 
     static func huePairScore(_ a: OKLCH, _ b: OKLCH) -> Double {
         let d = OKLCH.hueDistance(a.h, b.h)

@@ -5,6 +5,23 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-02: Reactions tilt the suggestions; denim only in contrasting washes
+
+- **Decision:**
+  - `StyleProfile.affinityScore` is the average opinion over an outfit's pairs of pieces (each pair clamped to ±1),
+    not `tanh` of their sum. A liked outfit gets all of its lift; an outfit sharing one pair of three gets a third.
+    A ♥ counts the same for three pieces as for five.
+  - ✕ stores the outfit in `StyleProfile.rejectedOutfitIDs`; `OutfitGenerator.build` never returns it (Today, trip
+    plans, alternatives). Its pairs move by -0.25, the same as a like (was -0.4), since the outfit itself is out.
+  - `Violation.tooMuchDenim`: three pieces that read as denim (denim cloth, or a piece in denim blue, like chambray).
+    Two such pieces less than 0.15 apart in lightness lose 0.3 of the color score.
+- **Why:** a probe of the demo closet (casual, 20°) found the top 30 outfits within 3.1 points, so learned points
+  (±8) that spread to every outfit sharing two pieces decided the feed: one ♥ on the #22 outfit put it first and
+  made the top 3 its near-copies; one ✕ on #1 removed every light-jeans-and-white-sneakers outfit from the top 10
+  (5 → 0). After: #22 → #4 with the top 3 unchanged, and 5 → 3 with the rejected one gone for good. The same probe
+  found a denim jacket over a chambray shirt with light jeans scoring 100.
+- **Not done:** reactions don't fade with time, and the score scale itself is still compressed (next on the list).
+
 ### 2026-12-02: Pieces the user brings for sure; hand-added pieces survive a repack
 
 - **Decision:**

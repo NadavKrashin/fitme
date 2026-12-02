@@ -139,13 +139,13 @@ final class TodayModel {
         }
     }
 
-    /// ✕ hides the outfit and teaches the engine to avoid these pairings, with an undo.
+    /// ✕ hides the outfit for good and nudges the engine away from its pairings, with an undo.
     func dismiss(_ outfit: ScoredOutfit, recorder: FeedbackRecorder) {
         guard let index = suggestions.firstIndex(of: outfit) else { return }
         suggestions.remove(at: index)
         dismissed.insert(outfit.id)
         recorder.record(.disliked, for: outfit.outfit)
-        toast = Toast(symbol: "eye.slash", message: "Hidden. You'll see fewer like this.") { [weak self] in
+        toast = Toast(symbol: "eye.slash", message: "Hidden. FitMe won't suggest it again.") { [weak self] in
             guard let self else { return }
             dismissed.remove(outfit.id)
             suggestions.insert(outfit, at: min(index, suggestions.count))

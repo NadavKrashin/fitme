@@ -96,8 +96,9 @@ struct PackingHistoryTests {
 
     /// A shirt that came home unworn from three trips stays home when the closet has an equal alternative.
     @Test func itemsThatCameHomeUnwornStayHome() {
-        // A plain chambray shirt: the closet's other casual shirts can stand in for it.
-        let shirt = Fixtures.item("t10")
+        // A plain olive henley: the closet's other casual tops can stand in for it. (This was the chambray shirt
+        // until matching denim washes were marked down: the bag no longer pairs it with the light jeans.)
+        let shirt = Fixtures.item("t14")
         let before = PackingOptimizer().pack(closet: Fixtures.closet, trip: trip)
         #expect(before.items.contains(shirt))
 
