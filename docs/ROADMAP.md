@@ -139,7 +139,7 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
   was given calendar access.
 - [x] Style engine review (2026-12-02): reactions tilt the feed instead of taking it over, ✕ hides an outfit for
   good, no denim head to toe, and outfits rated in words ("Great match") instead of a compressed percentage.
-- [ ] Shoe variety across days, and reactions that fade with time.
+- [x] Shoe variety across days and on one screen, and reactions that fade with time (2026-12-02).
 - [ ] Nadav checks insights and learning on his own closet.
 
 ## Phase 5: Virtual try-on (optional)

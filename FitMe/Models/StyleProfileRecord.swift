@@ -14,8 +14,15 @@ final class StyleProfileRecord {
         self.updatedAt = updatedAt
     }
 
+    /// A profile saved before reactions faded has no date; it starts fading from when it was last saved.
     var profile: StyleProfile {
-        get { (try? JSONDecoder().decode(StyleProfile.self, from: profileData)) ?? StyleProfile() }
+        get {
+            var decoded = (try? JSONDecoder().decode(StyleProfile.self, from: profileData)) ?? StyleProfile()
+            if decoded.learnedAsOf == nil, !decoded.isEmpty {
+                decoded.learnedAsOf = updatedAt
+            }
+            return decoded
+        }
         set {
             profileData = (try? JSONEncoder().encode(newValue)) ?? profileData
             updatedAt = .now

@@ -64,7 +64,7 @@ public struct OutfitScorer: Sendable {
             kit: Rules.kitFit(outfit, occasion: context.occasion),
             fit: Self.fitBalance(outfit),
             statement: Self.statementBudget(core),
-            affinity: context.profile?.affinityScore(core) ?? 0.5,
+            affinity: context.profile?.affinityScore(core, on: context.date) ?? 0.5,
             novelty: Self.novelty(core, on: context.date),
             total: 0
         )

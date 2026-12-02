@@ -53,13 +53,47 @@ struct FeedbackRecorderTests {
     @Test func likesPersistInTheProfile() throws {
         let liked = try outfit(["t05", "b04", "s01"])
         let recorder = FeedbackRecorder(context: container.mainContext)
-        #expect(recorder.profile().affinityScore(liked.coreItems) == 0.5)
+        #expect(recorder.profile().affinityScore(liked.coreItems, on: .now) == 0.5)
 
         recorder.record(.liked, for: liked)
 
         let stored = try container.mainContext.fetch(FetchDescriptor<StyleProfileRecord>())
         #expect(stored.count == 1)
-        #expect(recorder.profile().affinityScore(liked.coreItems) > 0.5)
+        #expect(recorder.profile().affinityScore(liked.coreItems, on: .now) > 0.5)
+    }
+
+    /// Un-saving an outfit liked a season ago takes back what's left of that like, not a fresh one, so the rest of
+    /// what was learned stays as it was.
+    @Test func unlikingAnOldLikeTakesBackWhatIsLeftOfIt() throws {
+        let old = try outfit(["t05", "b04", "s01"])
+        let recent = try outfit(["t13", "b06", "s03"])
+        let recorder = FeedbackRecorder(context: container.mainContext)
+        let now = Date.now
+        recorder.like(old, occasion: .casual, on: now.addingTimeInterval(-StyleProfile.halfLife))
+        recorder.like(recent, occasion: .casual, on: now)
+
+        recorder.unlike(old)
+
+        var onlyRecent = StyleProfile()
+        onlyRecent.record(.liked, for: recent, on: now)
+        for checked in [old, recent] {
+            let stored = recorder.profile().affinityScore(checked.coreItems, on: now)
+            #expect(abs(stored - onlyRecent.affinityScore(checked.coreItems, on: now)) < 1e-9, "\(checked.id)")
+        }
+        #expect(try container.mainContext.fetch(FetchDescriptor<SavedOutfit>()).map(\.outfitID) == [recent.id])
+    }
+
+    /// A profile saved before reactions faded has no date: it starts fading from when it was last saved.
+    @Test func aProfileFromBeforeFadingFadesFromItsLastSave() throws {
+        let lastSaved = Date(timeIntervalSince1970: 1_790_000_000)
+        let old = StyleProfile(pairAffinity: ["b04|t05": 0.25])
+        #expect(old.learnedAsOf == nil)
+        container.mainContext.insert(StyleProfileRecord(profile: old, updatedAt: lastSaved))
+
+        let profile = FeedbackRecorder(context: container.mainContext).profile()
+
+        #expect(profile.learnedAsOf == lastSaved)
+        #expect(profile.pairAffinity == old.pairAffinity)
     }
 
     @Test func savedOutfitsAreUniqueAndRemovable() throws {

@@ -166,7 +166,7 @@ struct InsightsView: View {
     @ViewBuilder
     private var taste: some View {
         let profile = profiles.first?.profile ?? StyleProfile()
-        let pairings = profile.colorPairings()
+        let pairings = profile.colorPairings(on: .now)
         SectionTitle(text: "Your taste")
         VStack(alignment: .leading, spacing: 12) {
             if profile.isEmpty {

@@ -80,8 +80,7 @@ struct SavedView: View {
                 isSaved: true,
                 isWorn: wornToday != nil,
                 onToggleSave: {
-                    recorder.removeSavedOutfit(id: entry.outfitID)
-                    recorder.revert(.liked, for: outfit)
+                    recorder.unlike(outfit, savedID: entry.outfitID)
                     toast = Toast(symbol: "heart.slash", message: "Removed from saved")
                 },
                 onWear: {

@@ -12,7 +12,7 @@ struct LearningTests {
         let rejected = try #require(before.first)
 
         var profile = StyleProfile()
-        profile.record(.disliked, for: rejected.outfit)
+        profile.record(.disliked, for: rejected.outfit, on: Fixtures.startDate)
         context.profile = profile
         let after = generator.suggest(from: Fixtures.closet, context: context, limit: 5)
 
@@ -27,7 +27,7 @@ struct LearningTests {
         let liked = try #require(ranked.last)
 
         var profile = StyleProfile()
-        profile.record(.liked, for: liked.outfit)
+        profile.record(.liked, for: liked.outfit, on: Fixtures.startDate)
         context.profile = profile
         let after = generator.suggest(from: Fixtures.closet, context: context, limit: 5)
 
@@ -42,11 +42,12 @@ struct LearningTests {
         let unrelated = [makeItem("olive cargo", .bottom, ["#5A6140"]), makeItem("rust polo", .top, ["#B5562F"])]
 
         var profile = StyleProfile()
-        profile.record(.liked, for: Outfit(items: liked))
+        profile.record(.liked, for: Outfit(items: liked), on: Fixtures.startDate)
 
-        #expect(profile.affinityScore(other) > 0.5)
-        #expect(profile.affinityScore(other) < profile.affinityScore(liked))
-        #expect(profile.affinityScore(unrelated) == 0.5)
+        #expect(profile.affinityScore(other, on: Fixtures.startDate) > 0.5)
+        let date = Fixtures.startDate
+        #expect(profile.affinityScore(other, on: date) < profile.affinityScore(liked, on: date))
+        #expect(profile.affinityScore(unrelated, on: Fixtures.startDate) == 0.5)
     }
 
     @Test func learningMovesTheScoreByAtMostItsPoints() {
@@ -56,7 +57,7 @@ struct LearningTests {
 
         var profile = StyleProfile()
         for _ in 0 ..< 10 {
-            profile.record(.disliked, for: outfit)
+            profile.record(.disliked, for: outfit, on: Fixtures.startDate)
         }
         context.profile = profile
         let disliked = OutfitScorer().score(outfit, context: context).total
@@ -76,10 +77,10 @@ struct LearningTests {
     @Test func undoingEveryReactionLeavesAnEmptyProfile() {
         let outfit = Fixtures.outfit("t05", "b04", "s01")
         var profile = StyleProfile()
-        profile.record(.liked, for: outfit)
-        profile.record(.wore, for: outfit)
-        profile.revert(.wore, for: outfit)
-        profile.revert(.liked, for: outfit)
+        profile.record(.liked, for: outfit, on: Fixtures.startDate)
+        profile.record(.wore, for: outfit, on: Fixtures.startDate)
+        profile.revert(.wore, for: outfit, recordedOn: Fixtures.startDate)
+        profile.revert(.liked, for: outfit, recordedOn: Fixtures.startDate)
         #expect(profile.isEmpty)
     }
 
@@ -88,11 +89,11 @@ struct LearningTests {
         let oliveRust = Outfit(items: [makeItem("c", .bottom, ["#5A6140"]), makeItem("p", .top, ["#B5562F"])])
         var profile = StyleProfile()
         for _ in 0 ..< 3 {
-            profile.record(.liked, for: navyWhite)
-            profile.record(.disliked, for: oliveRust)
+            profile.record(.liked, for: navyWhite, on: Fixtures.startDate)
+            profile.record(.disliked, for: oliveRust, on: Fixtures.startDate)
         }
 
-        let pairings = profile.colorPairings()
+        let pairings = profile.colorPairings(on: Fixtures.startDate)
 
         #expect(pairings.liked.map(\.id) == ["navy|white"])
         #expect(pairings.disliked.map(\.id) == ["olive|red"])
@@ -184,11 +185,11 @@ struct LearningReachTests {
     @Test func aRejectedOutfitNeverComesBack() throws {
         let rejected = try #require(ranked().first).outfit
         var profile = StyleProfile()
-        profile.record(.disliked, for: rejected)
+        profile.record(.disliked, for: rejected, on: Fixtures.startDate)
 
         #expect(!ranked(profile).contains { $0.outfit.id == rejected.id })
 
-        profile.revert(.disliked, for: rejected)
+        profile.revert(.disliked, for: rejected, recordedOn: Fixtures.startDate)
         #expect(ranked(profile).first?.outfit.id == rejected.id)
     }
 
@@ -199,7 +200,7 @@ struct LearningReachTests {
         let staying = sharingBottomAndShoes(with: rejected, in: before)
         try #require(staying >= 2, "the fixture's top outfit should share its trousers and shoes with others")
         var profile = StyleProfile()
-        profile.record(.disliked, for: rejected)
+        profile.record(.disliked, for: rejected, on: Fixtures.startDate)
 
         #expect(sharingBottomAndShoes(with: rejected, in: ranked(profile)) >= staying - 1)
     }
@@ -208,7 +209,7 @@ struct LearningReachTests {
     @Test func aLikeLiftsItsLook() throws {
         let liked = try #require(ranked().dropFirst(15).first { $0.outfit.items.count == 3 }).outfit
         var profile = StyleProfile()
-        profile.record(.liked, for: liked)
+        profile.record(.liked, for: liked, on: Fixtures.startDate)
 
         let rank = try #require(ranked(profile).firstIndex { $0.outfit.id == liked.id })
         #expect(rank < 5)
@@ -222,10 +223,10 @@ struct LearningReachTests {
         let liked = Outfit(items: [makeItem("white shirt", .top, ["#F7F7F5"]), chinos, loafers])
         let near = Outfit(items: [makeItem("olive tee", .top, ["#5A6140"]), chinos, loafers])
         var profile = StyleProfile()
-        profile.record(.liked, for: liked)
+        profile.record(.liked, for: liked, on: Fixtures.startDate)
 
-        let likedLift = profile.affinityScore(liked.coreItems) - 0.5
-        let nearLift = profile.affinityScore(near.coreItems) - 0.5
+        let likedLift = profile.affinityScore(liked.coreItems, on: Fixtures.startDate) - 0.5
+        let nearLift = profile.affinityScore(near.coreItems, on: Fixtures.startDate) - 0.5
         #expect(nearLift > 0)
         #expect(nearLift <= likedLift / 3 + 1e-9, "\(nearLift) vs \(likedLift)")
     }
@@ -235,12 +236,12 @@ struct LearningReachTests {
         let small = Fixtures.outfit("t05", "b04", "s01")
         let big = Fixtures.outfit("t05", "b04", "s01", "m01", "o01")
         var smallProfile = StyleProfile()
-        smallProfile.record(.liked, for: small)
+        smallProfile.record(.liked, for: small, on: Fixtures.startDate)
         var bigProfile = StyleProfile()
-        bigProfile.record(.liked, for: big)
+        bigProfile.record(.liked, for: big, on: Fixtures.startDate)
 
-        let smallScore = smallProfile.affinityScore(small.coreItems)
-        let bigScore = bigProfile.affinityScore(big.coreItems)
+        let smallScore = smallProfile.affinityScore(small.coreItems, on: Fixtures.startDate)
+        let bigScore = bigProfile.affinityScore(big.coreItems, on: Fixtures.startDate)
         #expect(isClose(smallScore, bigScore, tolerance: 0.05), "\(smallScore) vs \(bigScore)")
     }
 }

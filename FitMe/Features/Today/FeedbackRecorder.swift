@@ -14,15 +14,15 @@ struct FeedbackRecorder {
     }
 
     /// Likes and dislikes. Wearing goes through `wear`, which also keeps the wear history.
-    func record(_ feedback: OutfitFeedback, for outfit: Outfit) {
-        updateProfile { $0.record(feedback, for: outfit) }
+    func record(_ feedback: OutfitFeedback, for outfit: Outfit, on date: Date = .now) {
+        updateProfile { $0.record(feedback, for: outfit, on: date) }
         save()
     }
 
     /// Logs an outfit as worn: it teaches the engine, rests its pieces for a few days, and lands in the history.
     @discardableResult
     func wear(_ outfit: Outfit, occasion: Occasion?, on date: Date = .now) -> WearEntry {
-        updateProfile { $0.record(.wore, for: outfit) }
+        updateProfile { $0.record(.wore, for: outfit, on: date) }
         let pieces = records(Set(outfit.items.map(\.id)))
         let entry = WearEntry(
             outfit: outfit,
@@ -44,7 +44,7 @@ struct FeedbackRecorder {
     /// Takes back a wear: the history entry, the learned pairing, and each piece's wear count and date.
     func unwear(_ entry: WearEntry) {
         let pieces = records(Set(entry.itemIDs))
-        updateProfile { $0.revert(.wore, for: Outfit(items: pieces.map(\.item))) }
+        updateProfile { $0.revert(.wore, for: Outfit(items: pieces.map(\.item)), recordedOn: entry.wornOn) }
         let previous = entry.previousLastWorn
         for piece in pieces {
             piece.wearCount = max(0, piece.wearCount - 1)
@@ -64,10 +64,25 @@ struct FeedbackRecorder {
         return entries?.first { calendar.isDate($0.wornOn, inSameDayAs: date) }
     }
 
-    /// Takes back a like or dislike (wear history is left alone).
-    func revert(_ feedback: OutfitFeedback, for outfit: Outfit) {
-        updateProfile { $0.revert(feedback, for: outfit) }
+    /// Takes back a like or dislike recorded on `recordedOn` (wear history is left alone).
+    func revert(_ feedback: OutfitFeedback, for outfit: Outfit, recordedOn: Date) {
+        updateProfile { $0.revert(feedback, for: outfit, recordedOn: recordedOn) }
         save()
+    }
+
+    /// ♥: saves the outfit and learns that you like it.
+    func like(_ outfit: Outfit, occasion: Occasion, on date: Date = .now) {
+        saveOutfit(outfit, occasion: occasion, on: date)
+        record(.liked, for: outfit, on: date)
+    }
+
+    /// Takes a ♥ back: removes the saved outfit and what's left of the like, which has faded since it was saved.
+    /// `savedID` is the saved entry's ID when it can differ from `outfit.id` (a piece of it was deleted since).
+    func unlike(_ outfit: Outfit, savedID: String? = nil) {
+        let id = savedID ?? outfit.id
+        let likedOn = savedOutfit(id: id)?.savedAt ?? .now
+        removeSavedOutfit(id: id)
+        revert(.liked, for: outfit, recordedOn: likedOn)
     }
 
     /// Forgets every learned pairing. Saved outfits and wear history stay.
@@ -78,9 +93,9 @@ struct FeedbackRecorder {
         save()
     }
 
-    func saveOutfit(_ outfit: Outfit, occasion: Occasion) {
+    func saveOutfit(_ outfit: Outfit, occasion: Occasion, on date: Date = .now) {
         guard savedOutfit(id: outfit.id) == nil else { return }
-        context.insert(SavedOutfit(outfit: outfit, occasion: occasion))
+        context.insert(SavedOutfit(outfit: outfit, occasion: occasion, savedAt: date))
         save()
     }
 
