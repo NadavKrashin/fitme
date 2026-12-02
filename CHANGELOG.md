@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-03
+
 - Settings → Temperature: tell FitMe how you feel the cold, from "Always cold" to "Always warm". Today, trips and swaps
   dress you for the day as you feel it, and Today shows what it dressed for ("Dressed for 14° · you feel the cold").
 - Bringing more shoes or jackets than the bag allows no longer leaves the rest of the bag empty: the trip is still
