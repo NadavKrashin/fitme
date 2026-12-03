@@ -195,11 +195,85 @@ These last two fixes were not sent back to Codex.
 
 ## Nadav's answers (2026-12-03)
 
-1. **Strength** (6 points for what you say, 8 for what was learned): not answered; he didn't follow the question.
-   It's asked again in plain words in HANDOFF.
-2. **Fit:** yes, the tagger and the item editor should push for a real fit. Done (see "Not in this version").
+1. **How strongly "avoid" counts.** First asked as "6 points", which he couldn't answer. Asked again as what he'd
+   see, he said: an outfit with an avoided color can still show near the top if the other things in it are what
+   the person likes. That is how it works: an avoided piece costs the outfit its place, loved colors and chosen
+   styles in the rest of it win some of that back, and what was learned about its exact pieces still counts. No
+   change; `anOutfitWithAnAvoidedColorCanStillRankWellWhenTheRestIsLiked` holds it in place.
+2. **Fit:** yes, the tagger and the item editor should push for a real fit. Done (see "Not in this version"). Then:
+   build the preference "so I can set it and see that it works", plan first. The plan is the next section.
 3. **Styles:** no answer; they stay.
 4. **Asking for taste:** it should be a step in onboarding. Done; the Today card is removed.
 5. **One ✕ can teach a color pairing** (hiding one four-piece outfit was enough for "Denim blue with white" to
    appear under "Ranked lower", because four of its six pairs of pieces are that pairing and each counts): he sees
    no problem with it. Left as it is.
+
+## Fit in Your style: plan (2026-12-03)
+
+Status: **planned**. Nadav: "Build it so I can set it and see that it works. Plan first."
+
+### The problem with just adding a setting
+
+"Regular" is both a cut and what a piece gets when nobody looked, and most pieces in a closet say Regular. A
+"fitted or relaxed" setting that only counts pieces tagged slim or relaxed would do nothing he can see. So the
+work is two things: the setting, and a fast way to say how his pieces fit.
+
+### What the user gets
+
+On Your style, under Colors and Styles, a third group, **Fit**:
+
+- **"I like my clothes" Fitted / Relaxed.** One or neither; tap again to clear. Each chip shows how many pieces it
+  applies to, like the color chips ("Fitted 4", "Relaxed 6").
+- **"Set the fit of your pieces"**, with how many still say Regular. It opens a list of every piece of clothing
+  (not shoes or accessories), each with its photo, name and the four Fit buttons from the item editor. One tap
+  per piece, saved as it's made. Pieces that say Regular come first.
+
+The same group shows in the onboarding step, without the list (the closet is empty there).
+
+### How it changes the order
+
+It follows the rules of Your style: what you say reorders outfits, and never changes the match shown or which
+outfits are allowed.
+
+- **A share of its own.** Stated taste is color (0.7), style (0.3) and now fit (0.3), of the 6 points it can move
+  an outfit. With all three at their best the sum is 0.95, and at their worst -1, so nothing is clipped and
+  setting a fit takes nothing from what was said about colors or styles.
+- **What counts.** Each piece of clothing with a fit (top, bottom, one-piece, layers, coat; not shoes), weighted
+  by how much of the outfit it is (as for colors). A piece in the fit you like counts for, one in the opposite
+  fit counts against, and Regular counts for nothing: fitted is slim; relaxed is relaxed or oversized.
+- **Your silhouette isn't marked down in the order.** The match score prefers a balanced silhouette: a loose top
+  with loose trousers scores lower than a loose top with fitted ones (`OutfitScorer.fitBalance`). For someone who
+  said they like relaxed clothes, that is their look. So in the order, and only there, an outfit whose top and
+  bottom are both in the fit you like is ranked as if its silhouette were balanced. The match score and its word
+  ("Great match") stay what they were, by decision 1.
+- **Nothing set, nothing changes**, as for the rest (decision 4).
+
+### Engine
+
+- `StylePreferences.fit: FitLeaning?` (`fitted`, `relaxed`), set with `set(fit:)`, in `isEmpty`, stored with
+  `decodeIfPresent`.
+- `StylePreferences.score` adds `fitShare * fitSignal(clothes)`.
+- `FitLeaning.likes(_ fit: Fit)` and `dislikes(_:)`.
+- `OutfitScorer.score`: `ranked` is computed with the silhouette term the preference heeds
+  (`fitBalance(outfit, liking:)`), `total` with the plain one.
+
+### App
+
+- `StylePreferencesEditor`: the Fit group; `fitCounts` beside `pieceCounts`.
+- `StyleSummary.fitCounts(in:)`; the one-line summary names the fit.
+- `PieceFitsView` (new, `Features/Style/`): the list. Writes through `ItemRecord.update(from:)`, as the item
+  editor does.
+- Today already refreshes on a change of preferences and on a change of a piece's tags.
+
+### Checks
+
+- Engine: nothing set changes nothing; a preferred fit lifts and the opposite lowers; Regular is neutral; shares
+  don't clip; `total` never moves; the silhouette is heeded in `ranked` only and only when both pieces are in the
+  liked fit; a profile saved before decodes; trips find the same outfits.
+- App: counts per fit; the summary line; the list orders Regular first and saves a tap.
+- Simulator: set Relaxed on the demo closet and watch Today's order change; set a piece's fit from the list and
+  see its count move.
+
+### Not in this version
+
+Fit per category ("fitted tops, relaxed trousers"); length and rise; shoes; learning a fit from reactions.

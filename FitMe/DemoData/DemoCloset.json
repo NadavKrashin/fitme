@@ -60,5 +60,10 @@
   {"id": "x05", "name": "Navy baseball cap", "category": "hat", "subcategory": "cap", "colors": [{"hex": "#23314F"}], "fabric": "cotton", "formality": 2, "warmth": 1},
   {"id": "x06", "name": "Charcoal wool scarf", "category": "scarf", "subcategory": "scarf", "colors": [{"hex": "#4A4A4C"}], "pattern": "textured", "fabric": "wool", "formality": 3, "warmth": 4, "styleTags": ["classic"]},
   {"id": "x07", "name": "Brown leather belt", "category": "belt", "subcategory": "belt", "colors": [{"hex": "#5C3B26"}], "fabric": "leather", "formality": 3, "warmth": 1, "styleTags": ["classic"]},
-  {"id": "x08", "name": "Black leather belt", "category": "belt", "subcategory": "belt", "colors": [{"hex": "#1A1A1A"}], "fabric": "leather", "formality": 3, "warmth": 1, "styleTags": ["classic"]}
+  {"id": "x08", "name": "Black leather belt", "category": "belt", "subcategory": "belt", "colors": [{"hex": "#1A1A1A"}], "fabric": "leather", "formality": 3, "warmth": 1, "styleTags": ["classic"]},
+  {"id": "x09", "name": "Steel watch", "category": "watch", "subcategory": "watch", "colors": [{"hex": "#B4B8BE"}], "metal": "silver", "formality": 3, "warmth": 1, "styleTags": ["classic"], "waterResistant": true},
+  {"id": "x10", "name": "Gold dress watch", "category": "watch", "subcategory": "dress watch", "colors": [{"hex": "#5C3B26"}], "fabric": "leather", "metal": "gold", "formality": 4, "warmth": 1, "styleTags": ["classic"]},
+  {"id": "x11", "name": "Black fitness tracker", "category": "watch", "subcategory": "fitness tracker", "colors": [{"hex": "#1A1A1A"}], "metal": "none", "formality": 1, "warmth": 1, "styleTags": ["sporty"], "waterResistant": true},
+  {"id": "x12", "name": "Silver chain necklace", "category": "jewelry", "subcategory": "necklace", "colors": [{"hex": "#C4C6CA"}], "metal": "silver", "formality": 3, "warmth": 1, "styleTags": ["minimal"]},
+  {"id": "x13", "name": "Gold cuff bracelet", "category": "jewelry", "subcategory": "bracelet", "colors": [{"hex": "#C9A44C"}], "metal": "gold", "formality": 3, "warmth": 1, "styleTags": ["classic"]}
 ]

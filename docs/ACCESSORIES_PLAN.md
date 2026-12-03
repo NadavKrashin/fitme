@@ -256,17 +256,10 @@ and ordinary links are neither a bold pattern nor a statement.
 - **Stylist**: Today's stylist still sees the clothes only. The trip reviewer sees everything packed: a metal piece
   is described by its metal tone instead of measured colors, and the prompt says extras finish an outfit and never
   fix a day without one.
-- **Demo closet**: three watches (steel, a gold dress watch, a black fitness tracker) and two pieces of jewelry (a
-  silver chain, a gold cuff) are written and wait for photos: every demo piece must have one
-  (`DemoClosetTests`), and photos cost image credits that need Nadav's OK. Until then the demo closet has none.
-
-  ```json
-  {"id": "x09", "name": "Steel watch", "category": "watch", "subcategory": "watch", "colors": [{"hex": "#B4B8BE"}], "metal": "silver", "formality": 3, "warmth": 1, "styleTags": ["classic"], "waterResistant": true},
-  {"id": "x10", "name": "Gold dress watch", "category": "watch", "subcategory": "dress watch", "colors": [{"hex": "#5C3B26"}], "fabric": "leather", "metal": "gold", "formality": 4, "warmth": 1, "styleTags": ["classic"]},
-  {"id": "x11", "name": "Black fitness tracker", "category": "watch", "subcategory": "fitness tracker", "colors": [{"hex": "#1A1A1A"}], "metal": "none", "formality": 1, "warmth": 1, "styleTags": ["sporty"], "waterResistant": true},
-  {"id": "x12", "name": "Silver chain necklace", "category": "jewelry", "subcategory": "necklace", "colors": [{"hex": "#C4C6CA"}], "metal": "silver", "formality": 3, "warmth": 1, "styleTags": ["minimal"]},
-  {"id": "x13", "name": "Gold cuff bracelet", "category": "jewelry", "subcategory": "bracelet", "colors": [{"hex": "#C9A44C"}], "metal": "gold", "formality": 3, "warmth": 1, "styleTags": ["classic"]}
-  ```
+- **Demo closet**: three watches (steel, a gold dress watch on a brown strap, a black fitness tracker) and two
+  pieces of jewelry (a silver chain, a gold cuff), with generated product photos (Nadav approved the credits,
+  2026-12-03; 3.75 spent). The photos were cut out on the Mac with the app's own mask code: the chain's loop and
+  the watches came out clean. That says nothing yet about a phone photo of a real one.
 
 ### Stored data
 

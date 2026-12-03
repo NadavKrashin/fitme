@@ -826,21 +826,17 @@ next. He didn't follow the "strength" question, which is asked again under Next 
     with a line saying why). Not run: the closet's color filter with a watch, the metal-colored tile, re-filing a
     piece with its outfit open, and "Outfits with this" after an edit.
   - CI for these commits: not seen yet.
-- **Waiting for Nadav:** photos for the demo closet's three watches and two pieces of jewelry (about 4 image
-  credits). They're written and tested but left out of `DemoCloset.json`, because every demo piece must have a
-  photo. The five entries are in ACCESSORIES_PLAN under "Demo closet".
+- **Demo closet (added after, with Nadav's OK):** three watches and two pieces of jewelry with generated photos
+  (3.75 image credits). FitMe β's demo closet and the next store screenshots show them. The Simulator checks
+  above were made before the photos existed, with grey tiles.
 - **Seen on the way, not changed:** a trip's "19 pieces" counts the watch and the chain, though they're worn, not
   packed. And the jewelry tile without a photo is a plain diamond outline (there is no ring or necklace symbol).
 
 ## Next steps, in order
 
-0. **Three things only Nadav can decide:**
-   - *Photos for the demo watches and jewelry* (three watches, two pieces of jewelry; about 4 image credits). Until
-     then FitMe β's demo closet has none.
-   - *How strongly "avoid" should count.* Asked as "6 points" he couldn't answer it. Ask after he has tried it, in
-     these words: "You marked a color as avoid and an outfit with it still shows near the top. Should that never
-     happen, happen only when little else fits (today), or is it fine?"
-   - *Fit in Your style* ("fitted or relaxed"): build it now, or after he has corrected the fit on his own pieces?
+0. **Decisions from Nadav:**
+   - Nothing open from this round: the photos are in, "avoid" stays as it works (his answer is in STYLE_PLAN), and
+     fit in Your style is being built from the plan there.
 
 0. **Try on FitMe β:**
    - Delete and reinstall to see onboarding ask for taste; then judge Today's order with two or three colors loved

@@ -141,6 +141,33 @@ struct StylePreferencesTests {
         #expect(StylePreferences(lovedColors: [.red]).score(outfit) == 0.5)
     }
 
+    /// Nadav's answer (2026-12-03): an outfit with a color you avoid can still show near the top when the rest of it
+    /// is what you like. Black trousers under a loved navy shirt, all in a chosen style, cost the outfit under a
+    /// point of the six; the same trousers with nothing liked cost most of them.
+    @Test func anOutfitWithAnAvoidedColorCanStillRankWellWhenTheRestIsLiked() {
+        let taste = StylePreferences(lovedColors: [.navy], avoidedColors: [.black], styles: [.classic])
+        let piece = { (id: String, category: ItemCategory, hex: String, styles: Set<StyleTag>) -> Item in
+            var item = makeItem(id, category, [hex], formality: 2, warmth: 2)
+            item.styleTags = styles
+            return item
+        }
+        let liked = [
+            piece("navy shirt", .top, "#1F2A44", [.classic]),
+            piece("black trousers", .bottom, "#1A1A1A", [.classic]),
+            piece("brown shoes", .shoes, "#5C3B26", [.classic]),
+        ]
+        let unliked = [
+            piece("white shirt", .top, "#F5F5F2", []),
+            piece("black trousers", .bottom, "#1A1A1A", []),
+            piece("brown shoes", .shoes, "#5C3B26", []),
+        ]
+        let points = { (clothes: [Item]) in (2 * taste.score(clothes) - 1) * ScoreWeights().statedPoints }
+
+        #expect(points(liked) < 0, "the avoided trousers still count")
+        #expect(points(liked) > -1)
+        #expect(points(unliked) < -3)
+    }
+
     /// An avoided shirt costs the same under a coat as on its own, and more than avoided shoes.
     @Test func anAvoidedColorCountsByItsMostVisiblePieceAndIsNotDiluted() {
         let avoidsNavy = StylePreferences(avoidedColors: [.navy])

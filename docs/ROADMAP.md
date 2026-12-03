@@ -161,7 +161,7 @@ More kinds of clothing, in two steps: [ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md)
 - [x] Demo closet photos for the 8 extras
 - [x] Step 2: watches and jewelry finish an outfit, by occasion and metal, and trips pack them (2026-12-03)
 - [ ] Step 2, on a real phone: photograph a watch and a chain; check the cut-out and the metal the tagger gives
-- [ ] Demo closet photos for three watches and two pieces of jewelry (needs Nadav's OK for image credits)
+- [x] Demo closet photos for three watches and two pieces of jewelry
 - [ ] More than one piece of jewelry in an outfit; a leather strap that follows the shoes
 - [ ] Sunglasses, gloves, ties
 
