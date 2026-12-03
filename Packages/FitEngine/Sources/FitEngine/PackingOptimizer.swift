@@ -27,6 +27,17 @@ public struct PackingOptimizer: Sendable {
     }
 
     public func pack(closet: [Item], trip: [TripDay], profile: StyleProfile? = nil) -> PackingResult {
+        let stated = packed(closet: closet, trip: trip, profile: profile)
+        // Taste chooses among outfits, and so among pieces: a pair of shoes taken for its color can use up the room
+        // the trainers for another day needed. It must never cost a day its outfit, so when the bag leaves a day
+        // undressed, the bag packed with nothing stated stands if it dresses more.
+        guard var plain = profile, !plain.preferences.isEmpty, !stated.uncovered.isEmpty else { return stated }
+        plain.preferences = StylePreferences()
+        let neutral = packed(closet: closet, trip: trip, profile: plain)
+        return neutral.uncovered.count < stated.uncovered.count ? neutral : stated
+    }
+
+    private func packed(closet: [Item], trip: [TripDay], profile: StyleProfile?) -> PackingResult {
         let base = TripPlan(trip: trip, laundryEveryNDays: options.laundryEveryNDays, profile: profile)
         let candidates = closet
             .filter { item in base.groups.contains { Rules.isEligible(item, for: $0.context) } }
@@ -174,7 +185,7 @@ public struct PackingOptimizer: Sendable {
             beamWidth: max(generator.beamWidth, Self.injectionBeamWidth)
         )
         let reuseRank = { (outfit: ScoredOutfit) -> Double in
-            outfit.score + Self.reuseBonus * Double(outfit.outfit.items.filter(capsule.contains).count)
+            outfit.rankScore + Self.reuseBonus * Double(outfit.outfit.items.filter(capsule.contains).count)
         }
         return wide.build(from: closet, context: group.context, mustInclude: nil, beam: wide.beamWidth)
             .filter { $0.score >= options.scoreThreshold && !usedBases.contains($0.outfit.baseKey) }
@@ -229,7 +240,7 @@ public struct PackingOptimizer: Sendable {
                     if let bottom = pick.outfit.bottom {
                         bottomWears[bottom.id, default: 0] += 1
                     }
-                    value += 1 + 0.5 * pick.score / 100
+                    value += 1 + 0.5 * pick.rankScore / 100
                 } else {
                     unfilled[group, default: 0] += 1
                 }
@@ -349,101 +360,12 @@ public struct PackingOptimizer: Sendable {
 
     /// Repeating bottoms and shoes is fine, but spread the wear when there's a choice.
     private func adjusted(_ outfit: ScoredOutfit, _ wears: [String: Int]) -> Double {
-        outfit.score - 2 * Double(outfit.outfit.items.map { wears[$0.id, default: 0] }.reduce(0, +))
+        outfit.rankScore - 2 * Double(outfit.outfit.items.map { wears[$0.id, default: 0] }.reduce(0, +))
     }
 
     /// Fallback ordering when every option breaks a wear limit: least-worn base, then best score.
     private func leastWorn(_ a: ScoredOutfit, _ b: ScoredOutfit, wears: [String: Int]) -> Bool {
-        (wears[a.outfit.baseKey, default: 0], -a.score, a.id) < (wears[b.outfit.baseKey, default: 0], -b.score, b.id)
-    }
-}
-
-/// A trip broken into outfit slots, grouped so slots with the same needs can share outfits.
-struct TripPlan {
-    /// Slots that share an occasion and weather band.
-    struct Group {
-        let context: OutfitContext
-        /// Set on rainy days when the items to pack from include a water-resistant jacket.
-        var needsRainJacket = false
-        /// Set on cold rainy days when the items include water-resistant shoes. Not for formal events: dress shoes
-        /// are leather-soled, and nobody expects boots with black tie.
-        var needsDryShoes = false
-
-        func accepts(_ outfit: Outfit) -> Bool {
-            (!needsRainJacket || outfit.outerwear?.waterResistant == true)
-                && (!needsDryShoes || outfit.shoes?.waterResistant == true)
-        }
-    }
-
-    struct Slot {
-        let dayIndex: Int
-        let occasion: Occasion
-        let group: Int
-    }
-
-    private(set) var groups: [Group]
-    let slots: [Slot]
-    /// Slot indices per laundry cycle. A top or one-piece is worn at most once per cycle.
-    let cycles: [[Int]]
-
-    init(trip: [TripDay], laundryEveryNDays: Int?, profile: StyleProfile?) {
-        var groupIndex: [String: Int] = [:]
-        var groupOccasions: [Occasion] = []
-        var groupDays: [[TripDay]] = []
-        var slots: [Slot] = []
-
-        for (dayIndex, day) in trip.enumerated() {
-            for occasion in day.occasions {
-                // The band the person is dressed for: their temperature setting (and a workout) shift it.
-                let felt = OutfitContext(occasion: occasion, weather: day.weather, profile: profile).dressingWeather
-                let key = "\(occasion.rawValue)@\(felt.bandKey)"
-                let group = groupIndex[key] ?? groupDays.count
-                if group == groupDays.count {
-                    groupIndex[key] = group
-                    groupOccasions.append(occasion)
-                    groupDays.append([])
-                }
-                groupDays[group].append(day)
-                slots.append(Slot(dayIndex: dayIndex, occasion: occasion, group: group))
-            }
-        }
-
-        // Each group dresses for its harshest day, and is never empty by construction.
-        groups = zip(groupOccasions, groupDays).map { occasion, days in
-            let weather = days.dropFirst().reduce(days[0].weather) { $0.harsher(with: $1.weather) }
-            return Group(context: OutfitContext(
-                occasion: occasion,
-                weather: weather,
-                date: days[0].date,
-                profile: profile
-            ))
-        }
-        self.slots = slots
-
-        let cycleLength = laundryEveryNDays ?? max(trip.count, 1)
-        cycles = Dictionary(grouping: slots.indices) { slots[$0].dayIndex / cycleLength }
-            .sorted { $0.key < $1.key }
-            .map(\.value)
-    }
-
-    /// The same plan, asking rainy days for rain gear that `items` include: a trip in cold rain should come with a
-    /// jacket that keeps water out and shoes that keep feet dry, when the closet has them.
-    func requiringRainGear(from items: [Item]) -> TripPlan {
-        var copy = self
-        copy.groups = groups.map { group in
-            let weather = group.context.dressingWeather
-            let has = { (category: ItemCategory) in
-                items
-                    .contains {
-                        $0.category == category && $0.waterResistant && Rules.isEligible($0, for: group.context)
-                    }
-            }
-            var result = group
-            result.needsRainJacket = weather.isRainy && has(.outerwear)
-            result.needsDryShoes = weather.isRainy && weather.feelsLikeC < 15 && group.context.occasion != .formal
-                && has(.shoes)
-            return result
-        }
-        return copy
+        (wears[a.outfit.baseKey, default: 0], -a.rankScore, a.id)
+            < (wears[b.outfit.baseKey, default: 0], -b.rankScore, b.id)
     }
 }

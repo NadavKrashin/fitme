@@ -39,6 +39,20 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     public var countedInFullUntil: Date?
     /// Set by the user, not learned: it survives `forgetLearned()` and doesn't count toward `isEmpty`.
     public var temperatureFeel: TemperatureFeel
+    /// The taste the user stated (Your style). Like the temperature setting, theirs and not learned.
+    public var preferences: StylePreferences
+    /// When the user last forgot everything learned. A reaction logged before it left nothing behind, so taking it
+    /// back later (un-saving an old ♥, removing an old wear) changes nothing.
+    public var forgottenBefore: Date?
+    /// Color pairing key → when the user removed that pairing. Taking back a reaction logged before then leaves the
+    /// pairing alone.
+    public var colorPairingsForgottenAt: [String: Date]
+    /// Item pair key → when bringing an outfit back cleared what was learned about the pair. Taking back a reaction
+    /// logged before then leaves the pair alone.
+    public var pairsForgottenAt: [String: Date]
+    /// When the user last corrected what was learned on Your style: removed a pairing, brought an outfit back, or
+    /// forgot everything. Reactions and their undo don't count. Today re-runs its suggestions when this changes.
+    public var correctedAt: Date?
 
     /// A season: a like from three months ago counts half, from a year ago about a sixteenth.
     public static let halfLife: TimeInterval = 90 * 86400
@@ -49,7 +63,12 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         rejectedOutfitIDs: Set<String> = [],
         learnedAsOf: Date? = nil,
         countedInFullUntil: Date? = nil,
-        temperatureFeel: TemperatureFeel = .average
+        temperatureFeel: TemperatureFeel = .average,
+        preferences: StylePreferences = StylePreferences(),
+        forgottenBefore: Date? = nil,
+        colorPairingsForgottenAt: [String: Date] = [:],
+        pairsForgottenAt: [String: Date] = [:],
+        correctedAt: Date? = nil
     ) {
         self.pairAffinity = pairAffinity
         self.colorAffinity = colorAffinity
@@ -57,10 +76,15 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         self.learnedAsOf = learnedAsOf
         self.countedInFullUntil = countedInFullUntil
         self.temperatureFeel = temperatureFeel
+        self.preferences = preferences
+        self.forgottenBefore = forgottenBefore
+        self.colorPairingsForgottenAt = colorPairingsForgottenAt
+        self.pairsForgottenAt = pairsForgottenAt
+        self.correctedAt = correctedAt
     }
 
-    /// Profiles saved before color learning, rejected outfits, fading or the temperature setting existed lack those
-    /// fields.
+    /// Profiles saved before color learning, rejected outfits, fading, the temperature setting or stated preferences
+    /// existed lack those fields.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(
@@ -69,7 +93,12 @@ public struct StyleProfile: Codable, Equatable, Sendable {
             rejectedOutfitIDs: c.decodeIfPresent(Set<String>.self, forKey: .rejectedOutfitIDs) ?? [],
             learnedAsOf: c.decodeIfPresent(Date.self, forKey: .learnedAsOf),
             countedInFullUntil: c.decodeIfPresent(Date.self, forKey: .countedInFullUntil),
-            temperatureFeel: c.decodeIfPresent(TemperatureFeel.self, forKey: .temperatureFeel) ?? .average
+            temperatureFeel: c.decodeIfPresent(TemperatureFeel.self, forKey: .temperatureFeel) ?? .average,
+            preferences: c.decodeIfPresent(StylePreferences.self, forKey: .preferences) ?? StylePreferences(),
+            forgottenBefore: c.decodeIfPresent(Date.self, forKey: .forgottenBefore),
+            colorPairingsForgottenAt: c.decodeIfPresent([String: Date].self, forKey: .colorPairingsForgottenAt) ?? [:],
+            pairsForgottenAt: c.decodeIfPresent([String: Date].self, forKey: .pairsForgottenAt) ?? [:],
+            correctedAt: c.decodeIfPresent(Date.self, forKey: .correctedAt)
         )
     }
 
@@ -78,9 +107,14 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         pairAffinity.isEmpty && colorAffinity.isEmpty && rejectedOutfitIDs.isEmpty
     }
 
-    /// Drops everything learned from reactions; keeps the user's own settings.
-    public mutating func forgetLearned() {
-        self = StyleProfile(temperatureFeel: temperatureFeel)
+    /// Drops everything learned from reactions up to `date`, hidden outfits included; keeps the user's own settings.
+    public mutating func forgetLearned(asOf date: Date) {
+        self = StyleProfile(
+            temperatureFeel: temperatureFeel,
+            preferences: preferences,
+            forgottenBefore: date,
+            correctedAt: date
+        )
     }
 
     /// Gives a profile saved before reactions faded a date: what it learned counts in full as of `date`.
@@ -116,6 +150,11 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         recordedOn: Date,
         loggedOn: Date? = nil
     ) {
+        let logged = loggedOn ?? recordedOn
+        // Nothing of it is left, and the outfit may have been hidden again since.
+        if let forgottenBefore, logged < forgottenBefore {
+            return
+        }
         if feedback == .disliked {
             rejectedOutfitIDs.remove(outfit.id)
         }
@@ -125,7 +164,7 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         } else {
             recordedOn
         }
-        adjust(outfit, by: Self.Rate(feedback), sign: -1, weight: weight(ofReactionOn: counted))
+        adjust(outfit, by: Self.Rate(feedback), sign: -1, weight: weight(ofReactionOn: counted), loggedOn: logged)
     }
 
     /// How much of what was learned still counts on `date`, 0...1.
@@ -160,10 +199,19 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         affinities.compactMapValues { abs($0 * factor) < negligible ? nil : $0 * factor }
     }
 
-    private mutating func adjust(_ outfit: Outfit, by rate: Rate, sign: Double, weight: Double) {
+    /// `loggedOn` is given when taking a reaction back: a pair of pieces or a color pairing the user cleared since
+    /// then stays cleared.
+    private mutating func adjust(_ outfit: Outfit, by rate: Rate, sign: Double, weight: Double, loggedOn: Date? = nil) {
+        let clearedSince = { (cleared: Date?) in
+            guard let loggedOn, let cleared else { return false }
+            return loggedOn < cleared
+        }
         for (a, b) in Self.pairs(outfit.items) {
-            Self.nudge(&pairAffinity, Self.key(a, b), by: sign * weight * rate.items)
-            if let colors = Self.colorKey(a, b) {
+            let pieces = Self.key(a, b)
+            if !clearedSince(pairsForgottenAt[pieces]) {
+                Self.nudge(&pairAffinity, pieces, by: sign * weight * rate.items)
+            }
+            if let colors = Self.colorKey(a, b), !clearedSince(colorPairingsForgottenAt[colors]) {
                 Self.nudge(&colorAffinity, colors, by: sign * weight * rate.colors)
             }
         }
@@ -202,15 +250,30 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     /// on `date`. An outfit you liked as a whole gets all of its lift; one sharing a pair of pieces with it gets that
     /// pair's share, so a reaction tilts the suggestions instead of reordering every outfit near it. Averaging also
     /// makes a ♥ count the same for three pieces as for five.
-    public func affinityScore(_ core: [Item], on date: Date) -> Double {
+    ///
+    /// `heedingAvoidedColors` is for ordering outfits: a color the user said they avoid then gets no credit from a
+    /// learned liking, because what they said outranks what was inferred. A learned dislike still counts. How good a
+    /// match an outfit is doesn't heed it, so stating a taste never changes a rating.
+    public func affinityScore(_ core: [Item], on date: Date, heedingAvoidedColors: Bool = false) -> Double {
         let pairs = Self.pairs(core)
         guard !pairs.isEmpty else { return 0.5 }
         // Faded before the cap, as recording a reaction fades the stored values, so both read the same.
         let strength = strength(on: date)
         let signal = pairs.map { a, b in
-            min(1, max(-1, strength * (affinity(a, b) + (Self.colorKey(a, b).flatMap { colorAffinity[$0] } ?? 0))))
+            let colors = learnedColorOpinion(a, b)
+            let isSuppressed = heedingAvoidedColors && colors > 0 && [a, b].contains(where: wearsAvoidedColor)
+            return min(1, max(-1, strength * (affinity(a, b) + (isSuppressed ? 0 : colors))))
         }
         return 0.5 + 0.5 * signal.reduce(0, +) / Double(pairs.count)
+    }
+
+    /// What was learned about the two pieces' colors together.
+    private func learnedColorOpinion(_ a: Item, _ b: Item) -> Double {
+        Self.colorKey(a, b).flatMap { colorAffinity[$0] } ?? 0
+    }
+
+    private func wearsAvoidedColor(_ piece: Item) -> Bool {
+        piece.primaryColor.map { preferences.avoidedColors.contains($0.family) } ?? false
     }
 
     /// Color pairings learned strongly enough to mention as they stand on `date`, strongest first.
@@ -230,7 +293,11 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     }
 
     static func key(_ a: Item, _ b: Item) -> String {
-        a.id < b.id ? "\(a.id)|\(b.id)" : "\(b.id)|\(a.id)"
+        key(a.id, b.id)
+    }
+
+    static func key(_ a: String, _ b: String) -> String {
+        a < b ? "\(a)|\(b)" : "\(b)|\(a)"
     }
 
     static func colorKey(_ a: Item, _ b: Item) -> String? {

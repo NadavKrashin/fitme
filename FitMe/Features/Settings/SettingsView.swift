@@ -9,6 +9,12 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Group {
+                    Section {
+                        NavigationLink("Your style") { StyleView() }
+                    } footer: {
+                        Text("The colors and styles you like, what FitMe learned from your reactions, and the "
+                            + "outfits you hid.")
+                    }
                     TemperatureFeelSection()
                     AIConsentSection(consent: consent)
                     switch dependencies.claudeAccess {

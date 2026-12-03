@@ -1,0 +1,108 @@
+import FitEngine
+import SwiftUI
+
+/// The taste someone states themselves: colors they love or avoid, and the styles they lean to.
+struct StylePreferencesEditor: View {
+    @Binding var preferences: StylePreferences
+    /// How many pieces in the closet each color applies to, shown on its chip.
+    var pieceCounts: [ColorFamily: Int] = [:]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            group(
+                "Colors",
+                note: "Tap a color once if you love it, twice to avoid it, and again to clear. The number "
+                    + "is how many of your pieces it applies to."
+            ) {
+                FlowLayout(spacing: 8) {
+                    ForEach(ColorFamily.allCases, id: \.self) { family in
+                        ColorOpinionChip(
+                            family: family,
+                            opinion: preferences.opinion(of: family),
+                            pieceCount: pieceCounts[family, default: 0]
+                        ) {
+                            preferences.set(preferences.opinion(of: family).next, for: family)
+                        }
+                    }
+                }
+            }
+            group("Styles", note: "Up to \(StylePreferences.maxStyles) you lean to.") {
+                FlowLayout(spacing: 8) {
+                    ForEach(StylePreferences.styleChoices, id: \.self) { style in
+                        ChipButton(title: style.title, isOn: preferences.styles.contains(style)) {
+                            preferences.toggle(style)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func group(_ title: String, note: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased())
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.inkMuted)
+            Text(note)
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
+            content()
+        }
+    }
+}
+
+/// A color and what the user thinks of it: plain, loved (filled, with a heart) or avoided (struck through).
+private struct ColorOpinionChip: View {
+    let family: ColorFamily
+    let opinion: ColorOpinion
+    let pieceCount: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(family.swatch)
+                    .frame(width: 16, height: 16)
+                    .overlay { Circle().strokeBorder(Theme.line, lineWidth: 1) }
+                Text(family.title)
+                    .font(.subheadline.weight(opinion == .fine ? .regular : .semibold))
+                    .strikethrough(opinion == .avoided)
+                if pieceCount > 0 {
+                    Text("\(pieceCount)").font(.caption).opacity(0.8)
+                }
+                if let symbol {
+                    Image(systemName: symbol).font(.caption.weight(.semibold))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .foregroundStyle(opinion == .loved ? Theme.onTerracotta : Theme.inkMuted)
+            .background(opinion == .loved ? Theme.terracotta : Theme.card, in: .capsule)
+            .overlay(Capsule().strokeBorder(opinion == .loved ? .clear : Theme.line))
+            .animation(.easeOut(duration: 0.15), value: opinion)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(family.title), \(pieceCount) \(pieceCount == 1 ? "piece" : "pieces")")
+        .accessibilityValue(opinion.spoken)
+        .accessibilityHint("Changes between love, avoid and no opinion")
+    }
+
+    private var symbol: String? {
+        switch opinion {
+        case .loved: "heart.fill"
+        case .avoided: "nosign"
+        case .fine: nil
+        }
+    }
+}
+
+#if DEBUG
+#Preview {
+    @Previewable @State var preferences = StylePreferences(lovedColors: [.navy], avoidedColors: [.yellow])
+    ScrollView {
+        StylePreferencesEditor(preferences: $preferences, pieceCounts: [.navy: 6, .yellow: 1]).padding()
+    }
+    .editorialCanvas()
+}
+#endif

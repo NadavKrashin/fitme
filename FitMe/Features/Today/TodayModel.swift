@@ -53,10 +53,26 @@ final class TodayModel {
     private(set) var calendarHints: CalendarState = .unavailable
     /// The event chosen with "Dress for it"; other events may call for the same occasion.
     private var dressedForHintID: String?
+    /// Counts searches for suggestions: one that finishes after a newer one started is dropped.
+    private var latestRefresh = 0
+    /// The closet being searched while a search is under way. An Undo of ✕ that lands meanwhile searches again:
+    /// the result on its way was worked out with the outfit still hidden.
+    private var closetBeingSearched: [Item]?
+    /// That second search, so a test can wait for it.
+    private(set) var refreshAfterUndo: Task<Void, Never>?
+    /// Counts what the stylist was asked. New suggestions make an answer still on its way out of date.
+    private var latestStylistRequest = 0
+
+    /// Finds the best `limit` outfits for a closet and a day. The app's runs the generator off the main actor; a
+    /// test's can hold a search back to choose which of two finishes first.
+    typealias Search = @Sendable (
+        _ closet: [Item], _ context: OutfitContext, _ limit: Int, _ anchor: Item?
+    ) async -> [ScoredOutfit]
 
     /// When set, every suggestion is built around this item ("Outfits with this").
     let anchor: Item?
     private let generator: OutfitGenerator
+    private let search: Search
     private let weatherService: any WeatherProviding
     private let outfitStylist: any OutfitStylist
     private let calendar: any CalendarReading
@@ -66,10 +82,14 @@ final class TodayModel {
         weatherService: any WeatherProviding,
         stylist: any OutfitStylist,
         calendar: any CalendarReading,
-        anchor: Item? = nil
+        anchor: Item? = nil,
+        search: Search? = nil
     ) {
         self.anchor = anchor
         self.generator = generator
+        self.search = search ?? { closet, context, limit, anchor in
+            await Self.suggest(generator: generator, closet: closet, context: context, limit: limit, anchor: anchor)
+        }
         self.weatherService = weatherService
         outfitStylist = stylist
         self.calendar = calendar
@@ -92,15 +112,23 @@ final class TodayModel {
     // MARK: Suggestions
 
     func refresh(closet: [Item], profile: StyleProfile) async {
-        let found = await Self.suggest(
-            generator: generator,
-            closet: closet,
-            context: context(profile: profile),
-            limit: Self.suggestionCount,
-            anchor: anchor
-        )
-        suggestions = found.filter { !dismissed.contains($0.id) }
+        latestRefresh += 1
+        let refresh = latestRefresh
+        // The stylist's picks, or an answer still on its way, were about the suggestions being replaced.
+        latestStylistRequest += 1
         stylist = .idle
+        closetBeingSearched = closet
+        let found = await search(closet, context(profile: profile), Self.suggestionCount, anchor)
+        guard refresh == latestRefresh else { return }
+        closetBeingSearched = nil
+        // `dismissed` as it is now: an outfit hidden while the search ran isn't in the profile the search used.
+        suggestions = found.filter { !dismissed.contains($0.id) }
+    }
+
+    /// Stops hiding the outfits the profile no longer rejects: ones brought back on Your style, or all of them after
+    /// "Forget what FitMe learned". `rejected` is the profile's list as it is now.
+    func forgetDismissals(notIn rejected: Set<String>) {
+        dismissed.formIntersection(rejected)
     }
 
     /// The cold note for the current suggestions, at the temperature the person is dressed for.
@@ -171,11 +199,21 @@ final class TodayModel {
         suggestions.remove(at: index)
         dismissed.insert(outfit.id)
         recorder.record(.disliked, for: outfit.outfit, on: now)
+        let correctedAt = recorder.profile().correctedAt
         toast = Toast(symbol: "eye.slash", message: "Hidden. FitMe won't suggest it again.") { [weak self] in
-            guard let self else { return }
+            // Undoes this hide only. After a correction on Your style (the outfit brought back, or everything
+            // forgotten) there is nothing of it to take back, even if the outfit was hidden again since.
+            let profile = recorder.profile()
+            guard let self, profile.correctedAt == correctedAt, profile.rejects(outfit.outfit) else { return }
             dismissed.remove(outfit.id)
             suggestions.insert(outfit, at: min(index, suggestions.count))
             recorder.revert(.disliked, for: outfit.outfit, recordedOn: now)
+            if let closet = closetBeingSearched {
+                // Counted now, not when the new search starts: the one under way may come back first, and must
+                // not be shown in between.
+                latestRefresh += 1
+                refreshAfterUndo = Task { await self.refresh(closet: closet, profile: recorder.profile()) }
+            }
         }
     }
 
@@ -283,21 +321,19 @@ final class TodayModel {
     // MARK: Stylist
 
     func askStylist(closet: [Item], profile: StyleProfile) async {
+        latestStylistRequest += 1
+        let request = latestStylistRequest
         stylist = .loading
         let context = context(profile: profile)
-        let candidates = await Self.suggest(
-            generator: generator,
-            closet: closet,
-            context: context,
-            limit: Self.stylistCandidateCount,
-            anchor: anchor
-        )
+        let candidates = await search(closet, context, Self.stylistCandidateCount, anchor)
+        guard request == latestStylistRequest else { return }
         guard !candidates.isEmpty else {
             stylist = .failed("Nothing in your closet fits this occasion and weather.")
             return
         }
         do {
             let picks = try await outfitStylist.pick(from: candidates, context: context)
+            guard request == latestStylistRequest else { return }
             // A pick of clothes already suggested wears the extras that suggestion has now (the user may have
             // changed them), so the two cards for one outfit never disagree.
             stylist = .picked(picks.map { pick in
@@ -305,6 +341,7 @@ final class TodayModel {
                 return StylistPick(outfit: pick.outfit.wearing(shown.outfit), reason: pick.reason)
             })
         } catch {
+            guard request == latestStylistRequest else { return }
             stylist = .failed((error as? ClaudeError)?.userMessage ?? "The stylist couldn't answer. Try again.")
         }
     }

@@ -2,24 +2,26 @@ import FitEngine
 import SwiftData
 import SwiftUI
 
-/// The closet as a whole: what to buy next, what's hard to style, the workhorses, what's resting, and learned taste.
+/// The closet as a whole: what to buy next, what's hard to style, the workhorses, what's resting, and a way to Your
+/// style.
 /// Pushed from the Closet tab, whose navigation stack opens item details.
 struct InsightsView: View {
     @Environment(\.dependencies) private var dependencies
-    @Environment(\.modelContext) private var modelContext
     @Query(sort: \ItemRecord.name) private var records: [ItemRecord]
     @Query private var profiles: [StyleProfileRecord]
     @State private var model: InsightsModel?
-    @State private var isConfirmingReset = false
     /// The suggested piece whose example outfits are showing.
     @State private var openGap: GapSuggestion?
-    @State private var toast: Toast?
 
     /// How many resting pieces to list before summarizing the rest.
     private static let restingLimit = 8
 
     var body: some View {
         let recordsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.itemID, $0) })
+        let hiddenCount = StyleSummary.hiddenOutfits(
+            profiles.first?.profile ?? StyleProfile(),
+            itemsByID: recordsByID.mapValues(\.item)
+        ).count
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
@@ -39,7 +41,7 @@ struct InsightsView: View {
                     .card()
                 }
                 resting
-                taste
+                taste(hiddenCount: hiddenCount)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 80)
@@ -47,7 +49,6 @@ struct InsightsView: View {
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
         .editorialCanvas()
-        .toast(toast) { toast = nil }
         .sheet(item: $openGap) { gap in
             GapExamplesView(gap: gap, closetImage: { recordsByID[$0]?.cutout })
         }
@@ -163,68 +164,29 @@ struct InsightsView: View {
 
     // MARK: Taste
 
+    /// A summary of what FitMe thinks the user likes, and the way to Your style, where it's seen and changed.
     @ViewBuilder
-    private var taste: some View {
+    private func taste(hiddenCount: Int) -> some View {
         let profile = profiles.first?.profile ?? StyleProfile()
-        let pairings = profile.colorPairings(on: .now)
         SectionTitle(text: "Your taste")
-        VStack(alignment: .leading, spacing: 12) {
-            if profile.isEmpty {
-                Text("React to suggestions in Today and FitMe learns what you like: ♥ to save, ✕ to hide, "
-                    + "and Wear this.")
-                    .font(.callout)
-                    .foregroundStyle(Theme.inkMuted)
-            } else {
-                Text("Learned from your reactions to \(profile.pairAffinity.count) pairings of pieces.")
-                    .font(.callout)
-                    .foregroundStyle(Theme.inkMuted)
-                pairingList("You like", pairings.liked)
-                pairingList("You skip", pairings.disliked)
-                // On the button, not the screen: the dialog opens from the view it's attached to.
-                Button("Forget what FitMe learned") { isConfirmingReset = true }
-                    .buttonStyle(.pill(.quiet))
-                    .confirmationDialog(
-                        "Forget what FitMe learned?",
-                        isPresented: $isConfirmingReset,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Forget", role: .destructive) {
-                            FeedbackRecorder(context: modelContext).resetLearning()
-                            toast = Toast(symbol: "arrow.counterclockwise", message: "FitMe starts fresh")
-                        }
-                    } message: {
-                        Text("Suggestions go back to the style rules alone. Saved outfits and wear history stay.")
-                    }
-            }
-        }
-        .card()
-    }
-
-    /// "Navy with white", or "Dark grey on dark grey" for one color head to toe.
-    static func pairingText(_ first: ColorFamily, _ second: ColorFamily) -> String {
-        first == second ? "\(first.title) on \(first.name)" : "\(first.title) with \(second.name)"
-    }
-
-    @ViewBuilder
-    private func pairingList(_ title: String, _ pairings: [ColorPairing]) -> some View {
-        if !pairings.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title.uppercased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.inkMuted)
-                ForEach(pairings.prefix(3)) { pairing in
-                    HStack(spacing: 10) {
-                        HStack(spacing: -6) {
-                            FamilySwatch(family: pairing.first)
-                            FamilySwatch(family: pairing.second)
-                        }
-                        Text(Self.pairingText(pairing.first, pairing.second))
-                            .foregroundStyle(Theme.ink)
-                    }
-                    .accessibilityElement(children: .combine)
+        NavigationLink(value: ClosetRoute.style) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your style").font(Theme.title(17)).foregroundStyle(Theme.ink)
+                    Text(StyleSummary.line(for: profile, hiddenCount: hiddenCount))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkMuted)
+                        .multilineTextAlignment(.leading)
                 }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.inkMuted)
             }
+            .card()
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -250,18 +212,6 @@ private struct ItemLinkRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-    }
-}
-
-private struct FamilySwatch: View {
-    let family: ColorFamily
-
-    var body: some View {
-        Circle()
-            .fill(family.swatch)
-            .frame(width: 26, height: 26)
-            .overlay { Circle().strokeBorder(Theme.line, lineWidth: 1) }
-            .accessibilityHidden(true)
     }
 }
 

@@ -24,6 +24,18 @@ struct FeedbackRecorderTests {
         #expect(recorder.profile().isEmpty)
     }
 
+    @Test func statedPreferencesAreKeptAndSurviveForgetting() throws {
+        let recorder = FeedbackRecorder(context: container.mainContext)
+        let preferences = StylePreferences(lovedColors: [.navy], avoidedColors: [.yellow], styles: [.minimal])
+        recorder.setPreferences(preferences)
+        try recorder.record(.liked, for: outfit(["t07", "b04", "s03"]))
+
+        recorder.resetLearning()
+
+        #expect(recorder.profile().preferences == preferences)
+        #expect(recorder.profile().isEmpty)
+    }
+
     @Test func woreItUpdatesWearHistory() throws {
         let worn = try outfit(["t07", "b04", "s03"])
         for item in worn.items {

@@ -29,7 +29,7 @@ FitMe is a local-first iOS app with two layers:
 | `project.yml` | XcodeGen spec: targets, the three build configurations, bundle IDs. `FitMe.xcodeproj` is generated and git-ignored. |
 | `FitMe/App/` | `FitMeApp` (entry), `RootView` (tabs), `AppDependencies` (service container), `AppEnvironment` (staging/prod switch). |
 | `FitMe/Features/<Feature>/` | One folder per screen: the SwiftUI view plus its `@Observable` model. |
-| `FitMe/Models/` | SwiftData `@Model` types: `ItemRecord` (closet item, photo and cutout), `CaptureDraft` (unreviewed photo), `StyleProfileRecord` (learned taste), `SavedOutfit` (♥ outfits), and `Persistence` (store setup). |
+| `FitMe/Models/` | SwiftData `@Model` types: `ItemRecord` (closet item, photo and cutout), `CaptureDraft` (unreviewed photo), `StyleProfileRecord` (learned and stated taste), `SavedOutfit` (♥ outfits), and `Persistence` (store setup). |
 | `FitMe/Services/` | Side-effecting services behind protocols: `SecretStore` (Keychain), `Claude/ClaudeClient` (Messages API over an `HTTPTransport`, routed by `ClaudeAccess`: proxy, own key, or unavailable; `AppAttest`), `Tagging/ClaudeTaggingService`, `ImagePipeline` (Vision cutout, box crop, colors), `Weather/OpenMeteoWeatherService` + `CoreLocationLocator`, `Stylist/ClaudeStylist`. |
 | `FitMe/UI/` | Design system (`Theme` tokens, `Components`: cards, pills, toasts, `ChipButton`), shared views (`ItemThumbnail`, `OutfitCollage`/`OutfitCard`, `ItemEditorSections`), display helpers, `PreviewData` (Debug only). |
 | `FitMe/DemoData/` | Staging-only menswear demo closet (`DemoCloset.json`) and its product-photo cutouts (`Images/demo-<id>.png`). Excluded from Release. |
@@ -176,7 +176,8 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
 - **Taste:** `FeedbackRecorder` still records every reaction, now into item pairs and color-family pairs. One ✕
   keeps that outfit out for good (`StyleProfile.rejectedOutfitIDs`) and only nudges its pairs, and one ♥ brings a
   look just outside the top five in without reordering everything near it (engine tests `LearningTests`,
-  `LearningReachTests`). `resetLearning()` deletes the profile; saved outfits and wear history stay.
+  `LearningReachTests`). `resetLearning()` forgets what was learned (`forgetLearned(asOf:)`); stated taste, the temperature setting,
+  saved outfits and wear history stay.
 - **Insights screen:** Closet → Insights (`InsightsView`, `InsightsModel`). The analysis runs off the main actor
   (about 0.25 s for the 50-piece demo closet in a release build) every time the screen opens or the closet changes.
   Sections:
@@ -185,7 +186,14 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
   - hard to style
   - workhorses
   - resting (never worn after 14 days, or not worn for 60)
-  - your taste, with learned color pairings and "Forget what FitMe learned"
+  - your taste: a one-line summary that opens Your style
+- **Your style:** `Features/Style/` (`StyleView`, `StylePreferencesEditor`, and `StyleSummary` for the parts worked
+  out apart from the screen). Opened from Settings, Insights and a card on Today.
+  - Stated taste is `StylePreferences` inside `StyleProfile`. It changes `ScoreBreakdown.ranked`, which every
+    ordering reads (`ScoredOutfit.rankScore`), and never `total`, which ratings and thresholds read.
+  - Corrections (`StyleProfile+Corrections.swift`) are dated, so taking back an older reaction leaves them alone,
+    and Today re-runs its suggestions when `correctedAt` changes (`TodayRefreshKey`).
+  - The plan, the rules and the review history: [STYLE_PLAN.md](STYLE_PLAN.md).
 - **Wear history:** `FeedbackRecorder.wear` writes a `WearEntry` (outfit, occasion, date, and each piece's earlier
   `lastWorn`) and `unwear` reverses it exactly. Today shows today's entries and toggles "Wearing today"; Saved →
   Worn lists every entry by day.

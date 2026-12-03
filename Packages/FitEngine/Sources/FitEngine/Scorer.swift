@@ -16,6 +16,10 @@ public struct ScoreWeights: Equatable, Sendable {
     /// outfits all score in the high 90s, and a cap would leave a like almost no room to count. The app shows a word,
     /// not the number (`MatchRating`).
     public var learnedPoints = 8.0
+    /// Most points the taste you stated (`StylePreferences`) can move an outfit up or down the ranking
+    /// (`ScoreBreakdown.ranked`). It never changes `total`: what you said reorders outfits, but an outfit is as good a
+    /// match, and as fit to pack, as it was.
+    public var statedPoints = 6.0
 
     public init() {}
 }
@@ -35,8 +39,12 @@ public struct ScoreBreakdown: Equatable, Sendable {
     public var fit: Double
     public var statement: Double
     public var affinity: Double
+    /// How well the outfit suits the taste the user stated; 0.5 is neutral, and what it is with nothing stated.
+    public var preference: Double
     public var novelty: Double
     public var total: Double
+    /// What outfits are ordered by: `total`, moved by the stated taste. Equal to `total` with nothing stated.
+    public var ranked: Double
 }
 
 /// Soft styling judgement: how good an outfit looks, assuming it already passed `Rules`.
@@ -65,8 +73,10 @@ public struct OutfitScorer: Sendable {
             fit: Self.fitBalance(outfit),
             statement: Self.statementBudget(core),
             affinity: context.profile?.affinityScore(core, on: context.date) ?? 0.5,
+            preference: context.profile?.preferences.score(core) ?? 0.5,
             novelty: Self.novelty(core, on: context.date),
-            total: 0
+            total: 0,
+            ranked: 0
         )
         let weighted = w.color * b.color + w.pattern * b.pattern + w.formality * b.formality
             + w.occasion * b.occasion + w.weather * b.weather + w.shoes * b.shoes + w.style * b.style + w.fit * b.fit
@@ -76,6 +86,12 @@ public struct OutfitScorer: Sendable {
         // The wrong kit for an activity (hiking boots for a run) costs up to 15% however good it looks otherwise.
         let blend = weighted / sum * 100 * (0.85 + 0.15 * b.kit)
         b.total = blend + (2 * b.affinity - 1) * w.learnedPoints
+        // In the order, and only there, a color the user avoids gets no credit from a learned liking.
+        let heeded = context.profile.flatMap { profile in
+            profile.preferences.avoidedColors.isEmpty
+                ? nil : profile.affinityScore(core, on: context.date, heedingAvoidedColors: true)
+        } ?? b.affinity
+        b.ranked = blend + (2 * heeded - 1) * w.learnedPoints + (2 * b.preference - 1) * w.statedPoints
         return b
     }
 

@@ -8,9 +8,9 @@ import UIKit
 struct InsightsDisplayTests {
     /// Only the first word of a color's name gets a capital: "Dark grey", not "Dark Grey".
     @Test func aLearnedPairingReadsAsASentence() {
-        #expect(InsightsView.pairingText(.charcoal, .grey) == "Dark grey with grey")
-        #expect(InsightsView.pairingText(.charcoal, .charcoal) == "Dark grey on dark grey")
-        #expect(InsightsView.pairingText(.denim, .brown) == "Denim blue with dark brown")
+        #expect(StyleView.pairingText(.charcoal, .grey) == "Dark grey with grey")
+        #expect(StyleView.pairingText(.charcoal, .charcoal) == "Dark grey on dark grey")
+        #expect(StyleView.pairingText(.denim, .brown) == "Denim blue with dark brown")
     }
 
     @Test func colorFilterChipsCapitalizeOnlyTheFirstWord() {

@@ -87,15 +87,34 @@ struct FeedbackRecorder {
         revert(.liked, for: outfit, recordedOn: likedOn)
     }
 
-    /// Forgets every learned pairing. Saved outfits, wear history and the temperature setting stay.
+    /// Forgets everything learned from reactions, hidden outfits included. Saved outfits, wear history and what the
+    /// user set themselves (temperature, stated taste) stay.
     func resetLearning() {
-        updateProfile { $0.forgetLearned() }
+        updateProfile { $0.forgetLearned(asOf: .now) }
         save()
     }
 
     /// How the user feels the temperature (Settings).
     func setTemperatureFeel(_ feel: TemperatureFeel) {
         updateProfile { $0.temperatureFeel = feel }
+        save()
+    }
+
+    /// The taste the user stated on Your style.
+    func setPreferences(_ preferences: StylePreferences) {
+        updateProfile { $0.preferences = preferences }
+        save()
+    }
+
+    /// Removes one learned color pairing (Your style).
+    func forget(_ pairing: ColorPairing, on date: Date = .now) {
+        updateProfile { $0.forget(pairing, asOf: date) }
+        save()
+    }
+
+    /// Makes an outfit hidden with ✕ eligible again (Your style), by the id it was hidden under.
+    func bringBack(hiddenAs id: String, on date: Date = .now) {
+        updateProfile { $0.bringBack(hiddenAs: id, asOf: date) }
         save()
     }
 

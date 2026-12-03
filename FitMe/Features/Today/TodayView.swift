@@ -65,6 +65,9 @@ private struct OutfitPlanner: View {
     @Query private var savedOutfits: [SavedOutfit]
     @Query(sort: \WearEntry.wornOn, order: .reverse) private var wears: [WearEntry]
     @State private var selection: OutfitSelection?
+    @State private var isShowingStyle = false
+    /// The invitation to set colors is offered until it's taken or turned down, once.
+    @AppStorage("styleInvitationDismissed") private var isStyleInvitationDismissed = false
 
     private var closet: [Item] {
         records.map(\.item)
@@ -117,6 +120,11 @@ private struct OutfitPlanner: View {
                             .foregroundStyle(Theme.terracotta)
                             .card()
                     }
+                    if isToday, profile.preferences.isEmpty, !isStyleInvitationDismissed {
+                        StyleInvitationCard(onOpen: { isShowingStyle = true }, onDismiss: {
+                            isStyleInvitationDismissed = true
+                        })
+                    }
                     ForEach(model.suggestions) { suggestion in
                         card(for: suggestion, image: image, isSaved: savedIDs.contains(suggestion.id))
                             .transition(.asymmetric(
@@ -149,8 +157,23 @@ private struct OutfitPlanner: View {
                 await model.loadCalendarHints()
             }
         }
-        .task(id: RefreshKey(model: model, closet: closet, feel: profile.temperatureFeel)) {
+        .task(id: TodayRefreshKey(model: model, closet: closet, profile: profile)) {
             await model.refresh(closet: closet, profile: profile)
+        }
+        // After a correction on Your style (which also re-runs the suggestions, by the key above), an outfit brought
+        // back is no longer hidden here either. A ✕ or its Undo isn't a correction: the list stays put.
+        .onChange(of: profile.correctedAt) {
+            model.forgetDismissals(notIn: profile.rejectedOutfitIDs)
+        }
+        .sheet(isPresented: $isShowingStyle) {
+            NavigationStack {
+                StyleView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { isShowingStyle = false }
+                        }
+                    }
+            }
         }
     }
 
@@ -280,25 +303,31 @@ private struct OutfitPlanner: View {
     private func askStylist() {
         Task { await model.askStylist(closet: closet, profile: profile) }
     }
+}
 
-    /// Re-run suggestions whenever an input or the closet changes (not on reactions, so the list doesn't jump).
-    private struct RefreshKey: Equatable {
-        let occasion: Occasion
-        let feelsLikeC: Double
-        let isRainy: Bool
-        let palette: Palette
-        let feel: TemperatureFeel
-        let itemIDs: [String]
+/// Re-run suggestions whenever an input or the closet changes, or the user corrects what FitMe learned on Your
+/// style (removes a pairing, brings an outfit back, forgets everything). Not on reactions or their undo, so the
+/// list doesn't jump.
+struct TodayRefreshKey: Equatable {
+    let occasion: Occasion
+    let feelsLikeC: Double
+    let isRainy: Bool
+    let palette: Palette
+    let feel: TemperatureFeel
+    let preferences: StylePreferences
+    let correctedAt: Date?
+    let itemIDs: [String]
 
-        @MainActor
-        init(model: TodayModel, closet: [Item], feel: TemperatureFeel) {
-            occasion = model.occasion
-            feelsLikeC = model.feelsLikeC
-            isRainy = model.isRainy
-            palette = model.palette
-            self.feel = feel
-            itemIDs = closet.map(\.id)
-        }
+    @MainActor
+    init(model: TodayModel, closet: [Item], profile: StyleProfile) {
+        occasion = model.occasion
+        feelsLikeC = model.feelsLikeC
+        isRainy = model.isRainy
+        palette = model.palette
+        feel = profile.temperatureFeel
+        preferences = profile.preferences
+        correctedAt = profile.correctedAt
+        itemIDs = closet.map(\.id)
     }
 }
 

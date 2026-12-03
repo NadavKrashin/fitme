@@ -161,14 +161,17 @@ More kinds of clothing, in two steps: [ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md)
 - [x] Demo closet photos for the 8 extras
 - [ ] Step 2: jewelry and watches (and sunglasses, gloves, ties)
 
-## Your style (planned 2026-12-03)
+## Your style (built 2026-12-03)
 
-See and personalize what FitMe thinks you like: [STYLE_PLAN.md](STYLE_PLAN.md). Nothing is built yet.
+See and personalize what FitMe thinks you like: [STYLE_PLAN.md](STYLE_PLAN.md). Version 1 is built; it has not been
+tried on a phone.
 
-- [ ] 1. Engine: stated preferences and their score, forgetting one pairing, bringing a hidden outfit back
-- [ ] 2. The Your style screen: what you told FitMe
-- [ ] 3. What FitMe learned (with examples) and hidden outfits
-- [ ] 4. A style step in onboarding
+- [x] 1. Engine: stated colors and styles that reorder outfits, forgetting one pairing, bringing a hidden outfit back
+- [x] 2. The Your style screen: what you told FitMe (Settings, Insights, and a card on Today)
+- [x] 3. What FitMe learned (with your outfits in those colors) and hidden outfits
+- [x] 4. An invitation on Today instead of a step in onboarding (see the plan for why)
+- [ ] Fit ("fitted or relaxed"): waits for pieces to carry a real fit
+- [ ] Nadav's answers to the five open questions in the plan
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

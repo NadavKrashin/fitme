@@ -89,8 +89,14 @@ public struct ScoredOutfit: Identifiable, Hashable, Sendable {
         outfit.id
     }
 
+    /// How good a match it is: what the rating shows and what packing requires.
     public var score: Double {
         breakdown.total
+    }
+
+    /// What it's ordered by among other outfits: the score, moved by the taste the user stated.
+    public var rankScore: Double {
+        breakdown.ranked
     }
 
     /// The score as people read it.

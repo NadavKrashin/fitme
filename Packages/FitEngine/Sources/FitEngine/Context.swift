@@ -175,4 +175,13 @@ public struct OutfitContext: Sendable {
     }
 
     private static let exertionC = 6.0
+
+    /// The same day with nothing stated on Your style: what a search for outfits uses when taste must not decide
+    /// which outfits it finds, only their order.
+    var withoutStatedTaste: OutfitContext {
+        guard profile?.preferences.isEmpty == false else { return self }
+        var plain = self
+        plain.profile?.preferences = StylePreferences()
+        return plain
+    }
 }

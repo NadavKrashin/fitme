@@ -5,6 +5,17 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- New: **Your style** (Settings → Your style, or Closet → Insights). Tell FitMe the colors you love and the ones you
+  avoid, and up to three styles you lean to. Outfits in colors you love come first and ones you avoid come last, on
+  Today, in swaps and in trips. A color you avoid can still appear when your closet has little else for the day.
+- Your style also shows what FitMe learned from your ♥, ✕ and "Wear this": each color pairing it ranks higher or
+  lower, with your own outfits in those colors and a Remove for the ones it got wrong.
+- Outfits you hid with ✕ are listed under Your style, each with **Bring back**.
+- "Forget what FitMe learned" moved to Your style and says what it keeps. After it, or after removing a pairing,
+  un-saving an older outfit no longer teaches FitMe the opposite.
+- Today invites you once to set your colors, above the suggestions.
+- Today: an outfit you hide while suggestions are loading stays hidden, and a stylist answer that arrives after the
+  suggestions changed is no longer shown.
 - Insights → Best next buy: each suggestion is now a photo of the piece instead of an icon, with photos of your own
   pieces it goes with. Tap it to see example outfits it would make with your closet.
 - Confirmations ("Forget what FitMe learned?", "Delete item", "Accept all", closing the camera) open next to the

@@ -3,6 +3,7 @@ import CoreLocation
 import FitEngine
 import Foundation
 import os
+import Testing
 @testable import FitMe
 
 /// Records requests and answers with a canned status and body. Never touches the network.
@@ -270,15 +271,75 @@ func makeTodayModel(
     weather: FakeWeather = .init(),
     stylist: FakeStylist = .init(),
     calendar: FakeCalendar = .init(),
-    anchor: Item? = nil
+    anchor: Item? = nil,
+    search: TodayModel.Search? = nil
 ) -> TodayModel {
     TodayModel(
         generator: OutfitGenerator(),
         weatherService: weather,
         stylist: stylist,
         calendar: calendar,
-        anchor: anchor
+        anchor: anchor,
+        search: search
     )
+}
+
+/// The real outfit search, behind a gate: while holding, each search waits until the test releases it, so a test
+/// decides which of two overlapping searches finishes first.
+final class GatedSearch: Sendable {
+    private struct State {
+        var isHolding = false
+        var waiting: [CheckedContinuation<Void, Never>?] = []
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    var search: TodayModel.Search {
+        { closet, context, limit, anchor in
+            await self.gate()
+            return OutfitGenerator().suggest(from: closet, context: context, limit: limit, mustInclude: anchor)
+        }
+    }
+
+    func hold() {
+        state.withLock { $0.isHolding = true }
+    }
+
+    /// How many searches have reached the gate since `hold()`, released or not.
+    var arrived: Int {
+        state.withLock { $0.waiting.count }
+    }
+
+    /// Lets the search that arrived `index`-th (from 0) go on.
+    func release(_ index: Int) {
+        let continuation = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            defer { state.waiting[index] = nil }
+            return state.waiting[index]
+        }
+        continuation?.resume()
+    }
+
+    private func gate() async {
+        await withCheckedContinuation { continuation in
+            let passes = state.withLock { state -> Bool in
+                guard state.isHolding else { return true }
+                state.waiting.append(continuation)
+                return false
+            }
+            if passes {
+                continuation.resume()
+            }
+        }
+    }
+}
+
+/// Lets other tasks run until `condition` holds (a search reaching its gate, say).
+@MainActor
+func waitUntil(_ condition: () -> Bool) async {
+    for _ in 0 ..< 100_000 where !condition() {
+        await Task.yield()
+    }
+    #expect(condition(), "waited too long")
 }
 
 /// Answers each request with the body for its host (status 500 for unknown hosts), and records requests.

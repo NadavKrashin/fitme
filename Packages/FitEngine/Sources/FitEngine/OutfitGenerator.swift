@@ -28,19 +28,31 @@ public struct OutfitGenerator: Sendable {
         let mayWear = { (partial: Outfit) in
             extra.map { Finishing.mayStillSuit($0, partial, context: context) } ?? true
         }
-        let search = { (acceptingCold: Bool) in
+        let search = { (context: OutfitContext, acceptingCold: Bool, tasteGuidesSearch: Bool) in
             build(
                 from: closet,
                 context: context,
                 mustInclude: clothing,
                 beam: beamWidth,
                 acceptingCold: acceptingCold,
+                tasteGuidesSearch: tasteGuidesSearch,
                 keeping: mayWear
             )
             .filter { wears($0.outfit) }
         }
-        let candidates = search(false)
-        return Self.diversified(candidates.isEmpty ? Self.warmest(of: search(true)) : candidates, limit: limit)
+        // Stated taste steers the search, so outfits in loved colors are found in a closet too big to try in full.
+        // When that finds too few, the search made without it fills in: taste never costs the day an outfit.
+        var candidates = search(context, false, true)
+        if context.profile?.preferences.isEmpty == false, candidates.count < limit {
+            let known = Set(candidates.map(\.id))
+            candidates = (candidates + search(context, false, false).filter { !known.contains($0.id) })
+                .sorted(by: Self.ranking(on: context.date))
+        }
+        // With nothing warm enough, the warmest come first whatever was stated: taste is set aside for the day, so
+        // it can't pick a colder outfit for its color.
+        let offered = candidates.isEmpty
+            ? Self.warmest(of: search(context.withoutStatedTaste, true, false)) : candidates
+        return Self.diversified(offered, limit: limit)
             .map { $0.wearing(Finishing.finish($0.outfit, from: closet, context: context, including: extra)) }
     }
 
@@ -124,12 +136,17 @@ public struct OutfitGenerator: Sendable {
 
     /// `acceptingCold` keeps outfits whose only problem is being too cold for the day. `keeping` drops partial outfits
     /// as they're built, before the beam is cut.
+    ///
+    /// The outfits found are ordered by stated taste either way. `tasteGuidesSearch` also lets it choose which
+    /// partial outfits survive the beam; without it the same outfits are found whatever was stated, which is what
+    /// packing needs: a day covered before a color was avoided must still be covered after.
     func build(
         from pool: [Item],
         context: OutfitContext,
         mustInclude: Item?,
         beam: Int?,
         acceptingCold: Bool = false,
+        tasteGuidesSearch: Bool = false,
         keeping: (Outfit) -> Bool = { _ in true }
     ) -> [ScoredOutfit] {
         var eligible = pool.filter { Rules.isEligible($0, for: context) }
@@ -158,8 +175,9 @@ public struct OutfitGenerator: Sendable {
                 partials.append([top, bottom])
             }
         }
+        let searchContext = tasteGuidesSearch ? context : context.withoutStatedTaste
         func pruned(_ partials: [[Item]]) -> [[Item]] {
-            prune(partials, context: context, beam: beam, keeping: keeping)
+            prune(partials, context: searchContext, beam: beam, keeping: keeping)
         }
         partials = pruned(partials)
         partials = pruned(extend(partials, with: pool(.shoes), optional: false))
@@ -215,7 +233,7 @@ public struct OutfitGenerator: Sendable {
 
     /// Best score first, ties by ID. Stable, for packing, where the same inputs must give the same bag.
     static func ranking(_ a: ScoredOutfit, _ b: ScoredOutfit) -> Bool {
-        a.score != b.score ? a.score > b.score : a.id < b.id
+        a.rankScore != b.rankScore ? a.rankScore > b.rankScore : a.id < b.id
     }
 
     /// Best score first, ties shuffled by the day: outfits that score the same take turns from one day to the next,
@@ -223,7 +241,7 @@ public struct OutfitGenerator: Sendable {
     static func ranking(on date: Date) -> @Sendable (ScoredOutfit, ScoredOutfit) -> Bool {
         let day = Int((date.timeIntervalSince1970 / 86400).rounded(.down))
         return { a, b in
-            guard a.score == b.score else { return a.score > b.score }
+            guard a.rankScore == b.rankScore else { return a.rankScore > b.rankScore }
             let (keyA, keyB) = (tieBreakKey(a.id, day: day), tieBreakKey(b.id, day: day))
             return keyA != keyB ? keyA < keyB : a.id < b.id
         }
@@ -262,7 +280,7 @@ public struct OutfitGenerator: Sendable {
             let values = remaining.map { candidate in
                 let overlap = taken.map { jaccard(candidate.outfit, $0) }.max() ?? 0
                 let repeatsBase = taken.contains { $0.baseKey == candidate.outfit.baseKey }
-                return candidate.score - overlapPenalty * overlap - (repeatsBase ? sameBasePenalty : 0)
+                return candidate.rankScore - overlapPenalty * overlap - (repeatsBase ? sameBasePenalty : 0)
             }
             guard let best = values.indices.max(by: { values[$0] < values[$1] }) else { break }
             let top = remaining[best].breakdown

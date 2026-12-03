@@ -99,7 +99,7 @@ struct TemperatureFeelTests {
     @Test func theSettingIsNotLearnedTaste() {
         #expect(StyleProfile(temperatureFeel: .runsCold).isEmpty, "isEmpty is about what FitMe learned")
         var profile = StyleProfile(temperatureFeel: .runsCold)
-        profile.forgetLearned()
+        profile.forgetLearned(asOf: Fixtures.startDate)
         #expect(profile.temperatureFeel == .runsCold)
     }
 }

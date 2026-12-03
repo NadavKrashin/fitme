@@ -78,9 +78,10 @@ struct ClosetView: View {
                     ItemDetailView(record: record)
                 }
             }
-            .navigationDestination(for: Route.self) { route in
+            .navigationDestination(for: ClosetRoute.self) { route in
                 switch route {
                 case .insights: InsightsView()
+                case .style: StyleView()
                 }
             }
             .searchable(text: $filter.search, prompt: "Search items or brands")
@@ -154,14 +155,8 @@ struct ClosetView: View {
         .buttonStyle(.plain)
     }
 
-    /// Screens pushed from the closet besides item details (which are pushed by item id). Links must push values,
-    /// not views: an item pushed by value from a view pushed by destination pops that view instead.
-    private enum Route: Hashable {
-        case insights
-    }
-
     private var insightsLink: some View {
-        NavigationLink(value: Route.insights) {
+        NavigationLink(value: ClosetRoute.insights) {
             HStack(spacing: 14) {
                 Image(systemName: "lightbulb")
                     .font(.title3)
@@ -298,3 +293,10 @@ struct ClosetView: View {
         .modelContainer(PreviewData.container)
 }
 #endif
+
+/// Screens pushed in the Closet tab besides item details (which are pushed by item id). Links must push values, not
+/// views: an item pushed by value from a view pushed by destination pops that view instead.
+enum ClosetRoute: Hashable {
+    case insights
+    case style
+}

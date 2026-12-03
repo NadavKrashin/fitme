@@ -1,114 +1,203 @@
 # Your style: plan
 
-Status: **planned (2026-12-03), nothing built.** Nadav asked for a way to see and personalize what FitMe thinks he
-likes.
+Status: **version 1 is built (2026-12-03)**; what's verified and what isn't is in [HANDOFF.md](HANDOFF.md). Nadav
+asked for a way to see and personalize what FitMe thinks he likes, then left it to be finished while he was offline,
+so the open choices below were made with Codex and are his to revisit.
 
 ## Why
 
 - **Learning is slow and silent.** A new user gets generic suggestions for the first week, which is when they decide
   whether to keep the app. They can't say "I never wear yellow".
-- **What was learned can't be corrected.** Insights shows "You skip: beige with grey", which may come from one outfit
-  hidden for another reason. The only fix is "Forget what FitMe learned", which drops everything.
-- **Hidden outfits are gone for good.** An outfit hidden with ✕ is never suggested again, and there is no list of
+- **What was learned can't be corrected.** Insights showed "You skip: beige with grey", which may come from one
+  outfit hidden for another reason. The only fix was "Forget what FitMe learned", which drops everything.
+- **Hidden outfits were gone for good.** An outfit hidden with ✕ is never suggested again, and there was no list of
   them and no way back after the Undo toast.
 
 ## What the user gets
 
 A **Your style** screen, opened from Settings and from Insights (where it replaces the "Your taste" card with a
-two-line summary and a link). Three parts:
+summary and a link). Three parts:
 
 1. **What you told FitMe.** Set by hand, changeable any time:
-   - **Colors:** every color family as a swatch chip with three states: love, fine (the default), avoid.
-   - **Fit:** fitted, no preference, relaxed.
+   - **Colors:** every color family as a swatch chip with three states: love, no opinion (the default), avoid.
+     Each chip shows how many pieces in the closet it applies to, because the families are the app's own ("beige"
+     chinos can measure as khaki).
    - **Styles:** up to three of minimal, classic, street, sporty, preppy, edgy, boho, romantic, outdoor.
-   - The temperature setting stays in Settings; this screen links to it.
 2. **What FitMe learned.** From ♥, ✕ and "Wear this":
-   - Each liked and skipped color pairing, with up to two of the outfits it came from (saved, worn or hidden), and a
-     **Remove** on each pairing.
-   - "Forget what FitMe learned" stays, at the bottom.
-3. **Hidden outfits.** Every outfit hidden with ✕ that can still be made from the closet, as a small flat-lay, each
-   with **Bring back**.
+   - Each color pairing it ranks higher or lower, with a **Remove**, and up to two of your saved or worn outfits in
+     those colors. They are labelled as outfits *with these colors*, not as where the pairing came from: the
+     learning is a faded sum of many reactions and can't be traced to one.
+   - "Forget what FitMe learned" stays, at the bottom, and says what it keeps.
+3. **Hidden outfits.** Every outfit hidden with ✕ whose pieces are all still in the closet, as a small flat-lay,
+   each with **Bring back**.
 
-New users also see the first part once, as a skippable step in onboarding, so the first suggestions already lean
-their way.
+On Today, once there are suggestions and nothing is set yet, a card invites the user to set their colors. It opens
+Your style, and can be dismissed for good.
 
 ## Decisions
 
-1. **Stated preferences nudge; they never filter.** "Avoid beige" ranks beige outfits lower; it doesn't remove
-   them, or a small closet would run out of suggestions and trips would go undressed. The one hard rule stays the
-   existing one: a hidden outfit is never suggested.
+1. **What you say changes the order, not the grade and not what's allowed.** Stated taste moves an outfit up or down
+   the ranking (`ScoreBreakdown.ranked`) by up to `statedPoints` (6). It never changes `total`, so "Great match"
+   means what it meant, and a trip's requirement of a good-enough outfit (`PackingOptions.scoreThreshold`) admits
+   the same outfits. "Avoid beige" can therefore never leave a day undressed; it makes other outfits come first.
+   - A trip also *finds* the same outfits whatever was stated: its search keeps the partial outfits it would keep
+     with nothing stated, and taste only orders what it found.
+   - Taste still chooses among those outfits, and so among pieces, which can use up a limit another day needed (a
+     pair of shoes taken for its color where the trainers had to go). So when a bag packed with taste leaves a day
+     undressed, FitMe also packs it with nothing stated and keeps that bag if it dresses more days.
+   - Today's search is steered by taste, so outfits in loved colors are found in a closet too big to try in full.
+     When that finds fewer than it needs, the search made without taste fills in.
+   - On a day too cold for the closet, taste is set aside: the warmest outfits come first, exactly as with nothing
+     stated. Taste must not pick a colder outfit for its color.
 2. **Stated and learned are kept apart.** What the user said is not overwritten by what was learned, survives
-   "Forget what FitMe learned", and is shown separately, so it's always clear why FitMe thinks something.
-3. **No preferences, no change.** With nothing set, every score is exactly what it is today.
-4. **The color mood on Today (Neutral, Mixed, Colorful) stays.** It's about today; this is about always.
+   "Forget what FitMe learned", and is shown separately.
+3. **What you said outranks what was inferred, in the order.** A color you avoid gets no credit there from a
+   learned liking of a pairing that includes it. A learned dislike still counts, and so does what was learned about
+   exact pieces. The match itself (`total`) is judged as before, by decision 1.
+4. **No preferences, no change.** With nothing set, every score and the order are exactly what they were.
+5. **The color mood on Today (Neutral, Mixed, Colorful) stays.** It's about today; this is about always.
+6. **Bringing an outfit back restores it and clears the dislike of its own pairs of pieces.** The ✕ can't be undone
+   exactly (its nudge has faded and mixed with other reactions), but left in place it kept the outfit off the list
+   it was just brought back to, which a test caught. The pairs go back to "no opinion", and stay there if an older
+   reaction to one of them is taken back later (un-saving an outfit that shares the pair). What was learned about
+   the colors is left to fade.
+7. **Forgetting sticks.** After removing a pairing, or forgetting everything, taking back an *older* reaction
+   (un-saving an old ♥, removing an old wear) leaves it removed. Before this, that would have taught FitMe the
+   opposite.
 
 ## Engine
 
-- **`StylePreferences`** (new, `Codable`), held in `StyleProfile.preferences`:
-  `lovedColors` and `avoidedColors` (`Set<ColorFamily>`), `fit` (`fitted`, `relaxed` or nil), `styles`
-  (`Set<StyleTag>`). Like `temperatureFeel`, it is set by the user: it survives `forgetLearned()` and doesn't count
-  toward `isEmpty`.
-- **Scoring:** a new `ScoreBreakdown.preference`, 0...1 with 0.5 neutral, moves the total by up to
-  `ScoreWeights.statedPoints` (6; learned taste moves it by up to 8), added on top of the blend exactly as
-  `affinity` is. It is the weighted average of the parts the user set:
-  - **Color (0.5):** over the outfit's pieces, by main color family: +1 loved, −1 avoided, 0 otherwise; averaged.
-  - **Style (0.3):** over the tagged pieces: +1 when a piece carries a chosen style, 0 otherwise; averaged.
-  - **Fit (0.2):** over the top and bottom: fitted likes slim and regular and dislikes relaxed and oversized;
-    relaxed the reverse; averaged.
-- Trips, swaps and the closet analysis already score with the profile, so trips follow the preferences too. The
-  closet analysis ignores taste today and keeps ignoring it.
-- **Correcting what was learned:**
-  - `StyleProfile.forget(colorPairing:)` drops one color pairing. The item-pair opinions from the same reactions
-    stay; they belong to those exact pieces and fade on their own.
-  - Bringing back a hidden outfit removes it from `rejectedOutfitIDs` and takes back the ✕'s nudge. That needs the
-    date of the ✕, so a new `rejectedOn: [String: Date]` is kept from now on; for an outfit hidden before this, only
-    the ID is removed and the small nudge fades on its own.
-- **Examples for a pairing:** `StyleProfile.shows(_:in:)` says whether an outfit has two pieces in a pairing's two
-  color families (the rule the learning itself uses), so the app can pick examples from saved, worn and hidden
-  outfits.
+- **`StylePreferences`** (`Codable`), held in `StyleProfile.preferences`: `lovedColors`, `avoidedColors`
+  (`Set<ColorFamily>`) and `styles` (`Set<StyleTag>`). Like `temperatureFeel` it is the user's own: it survives
+  `forgetLearned(asOf:)` and doesn't count toward `isEmpty`.
+- **Ranking:** `ScoreBreakdown.preference` is 0...1 with 0.5 neutral; `ranked = total + (2 × preference − 1) ×
+  statedPoints`, less any learned liking of a color the user avoids (`affinityScore(heedingAvoidedColors:)`).
+  Outfits are ordered by `ScoredOutfit.rankScore` everywhere they are ordered (suggestions, variety, swaps,
+  packing's choice among eligible outfits); `score` is still what ratings and thresholds read.
+- **Search:** `OutfitGenerator.build(tasteGuidesSearch:)`. Off (packing, the closet analysis), the beam is cut as if
+  nothing were stated (`OutfitContext.withoutStatedTaste`); on (`suggest`), taste chooses which partial outfits
+  survive, and the taste-free search is merged in when that finds fewer than the limit. The warmest fallback for a
+  day too cold for the closet is searched and ordered without taste.
+- **Packing:** `PackingOptimizer.pack` packs again with nothing stated when the first bag leaves a day uncovered,
+  and returns whichever covers more.
+- **Shares:** each part has its own, so choosing styles doesn't weaken colors:
+  - **Color (0.7).** By each piece's main color, clothes and shoes. Loved colors count by how much of the outfit
+    they are, weighted by how much a piece shows (top, one-piece, coat 1; trousers 0.8; a layer 0.7; shoes 0.4),
+    up to half the share. An avoided color costs by its most visible piece and isn't diluted by the rest: an
+    avoided shirt costs the whole share, under a coat or not.
+  - **Style (0.3).** The share of the tagged pieces that carry a chosen style. Other styles take nothing away.
+- **Corrections** (`StyleProfile+Corrections.swift`): `forget(_:asOf:)` removes one color pairing and remembers when
+  (`colorPairingsForgottenAt`); `forgetLearned(asOf:)` remembers when everything was forgotten (`forgottenBefore`);
+  `bringBack(hiddenAs:asOf:)` goes by the id the outfit was hidden under (which lists its pieces as they were) and
+  remembers when it cleared each pair of pieces (`pairsForgottenAt`); `revert` skips what was forgotten or cleared
+  after the reaction was logged; `shows(_:in:)` says whether an outfit wears a pairing's two colors, by the rule
+  the learning uses. Each correction sets `correctedAt`; reactions and their undo don't.
+- **`StylePreferences` keeps its own limits** however it is made (chips, initializer, decoding): a color is loved or
+  avoided, never both, and at most three styles.
+- The closet analysis ignores taste, as before: Insights measures what the closet can make, so a suggested buy can
+  be in a color you avoid.
 
 ## App
 
-- **`Features/Style/`:** `StyleView` and an `@Observable` `StyleModel` (preferences, pairings with examples,
-  hidden outfits), writing through `FeedbackRecorder` (`setPreferences`, `forget(pairing:)`, `bringBack(outfit:)`).
-- **Insights:** "Your taste" becomes a summary ("3 colors you love, 2 you avoid · 4 learned pairings") and a link.
-- **Settings:** a "Your style" row above Temperature.
-- **Onboarding:** a `style` step after the weather step, with the colors and styles pickers and "Skip".
-- **Today:** suggestions refresh when preferences change.
-- **Stylist:** the brief gets one line ("Loves navy and olive, avoids yellow, prefers relaxed fits, leans minimal").
+- **`Features/Style/`:** `StyleView`, `StylePreferencesEditor`, and `StyleSummary` (the pure parts: counts per color,
+  outfits with a pairing's colors, hidden outfits that can still be made, the one-line summary).
+- **`FeedbackRecorder`:** `setPreferences`, `forget(_:)`, `bringBack(_:)`.
+- **Insights:** "Your taste" is a summary and a link. **Settings:** a "Your style" row.
+- **Today:** refreshes when preferences change or the user corrects what was learned (`TodayRefreshKey` holds
+  `correctedAt`), and not on a ♥, a ✕ or the Undo of one. After a correction it stops hiding outfits the profile no
+  longer rejects. A search that finishes after a newer one started is dropped, and so is a stylist answer from
+  before a refresh. The ✕ toast's Undo undoes that hide only: after a correction it does nothing, and tapped while
+  a search is under way it searches again, since the result on its way still has the outfit hidden. The invitation
+  card.
+- A profile that fails to decode is logged before the empty one is used.
 
 ## Stored data
 
-- `StyleProfile` is stored as JSON. `preferences` and `rejectedOn` are added with `decodeIfPresent` and defaults,
-  with a test that decodes a profile saved today.
+- `StyleProfile` is stored as JSON. `preferences`, `forgottenBefore`, `colorPairingsForgottenAt`,
+  `pairsForgottenAt` and `correctedAt` are added with `decodeIfPresent` and defaults, with a test that decodes a
+  profile saved before them.
 - Nothing else changes; saved outfits, wear history and hidden outfit IDs are read as they are.
 
-## Not in this version
+## Not in this version, and why
 
-A per-piece "never suggest" or "favorite"; learning fit and style from reactions; different preferences per
-occasion; how dressy you like to be; editing the opinion about one pair of pieces.
+- **Fit ("fitted or relaxed").** Most pieces are tagged "regular" (it is the default when the tagger or the user
+  says nothing), so the setting would change nothing visible. It needs fit to be tagged reliably first.
+- **A style step in onboarding.** Onboarding already has three steps before the first photo, and with an empty
+  closet there is nothing to show the effect on. The card on Today asks once there is.
+- **Telling the stylist.** Claude already picks among outfits ranked with the preferences. Sending stated taste to
+  it would also need the consent text to say so.
+- A per-piece "never suggest" or "favorite"; preferences per occasion; how dressy you like to be; editing the
+  opinion about one pair of pieces; extras and secondary colors in the color rule.
 
-## Milestones
+## From Codex's review of the plan (2026-12-03)
 
-1. **Engine:** `StylePreferences`, the `preference` score, forgetting a pairing, `rejectedOn` and bringing back.
-2. **Your style, part 1:** the screen with "What you told FitMe", its links from Settings and Insights, Today's
-   refresh, the stylist's line.
-3. **Parts 2 and 3:** learned pairings with examples and Remove; hidden outfits with Bring back.
-4. **Onboarding step.**
+Adopted: ranking separate from the score that grades and thresholds read; a fixed share per part, with missing
+evidence neutral; an avoided color counted by its most visible piece; stated avoidance over a learned liking;
+forgetting that later undo respects (this also fixes the same fault after "Forget what FitMe learned"); bring back
+as eligibility only; honest labels for the example outfits; piece counts on the color chips; fit, the onboarding
+step and the stylist line deferred; the reset confirmation says what it keeps.
 
-Each milestone ends with tests, a Codex review and a look in the Simulator.
+Not adopted: dropping styles along with fit (style tags are set by the tagger on most pieces and untagged pieces
+are neutral, so the control does something and can't hurt).
 
-## Checks
+## From Codex's review of the code (2026-12-03)
 
-- Engine: scores unchanged with no preferences; a loved color lifts and an avoided one lowers the same outfit; an
-  avoided color still appears when nothing else fits; the three parts weigh as stated; preferences survive
-  "forget"; forgetting one pairing leaves the others; bringing back with and without a date; old profiles decode.
-- App: the model's edits persist; examples come only from outfits that show the pairing; a hidden outfit whose
-  clothes were deleted isn't listed; onboarding can be skipped; Today refreshes.
-- Simulator: set colors and see Today change; remove a pairing; hide an outfit on Today and bring it back.
+Eleven findings, all confirmed against the code and fixed, each with a test that failed first:
+
+1. Avoiding a color FitMe had learned you like lowered the outfit's match score, not only its place. The score now
+   ignores it; the order heeds it.
+2. A trip's search was steered by taste, so a narrow search could lose the only outfit good enough for a day. It
+   now finds the same outfits whatever was stated (decision 1).
+3. An outfit hidden while Today's suggestions were loading came back when they arrived.
+4. An older search for suggestions, or a stylist answer, that arrived late replaced newer results.
+5. Undo on the "Hidden" toast, tapped after the outfit was brought back, added it twice and taught a liking.
+6. Un-saving an outfit after a bring back that cleared one of its pairs brought the dislike back.
+7. An Undo from before "Forget what FitMe learned" could unhide an outfit hidden again since.
+8. Removing a pairing, or forgetting with nothing hidden, didn't refresh Today.
+9. A hidden outfit whose piece changed category couldn't be brought back (its id had changed).
+10. Preferences built or decoded whole could hold a color as both loved and avoided, or four styles.
+11. The screen looked each photo up by scanning the whole closet.
+
+A second pass on those fixes found seven more, also all confirmed and fixed:
+
+1. Taste could still cost a trip a day through the pieces it chose (found on a casual, work and sport trip with
+   room for two pairs of shoes). The bag packed with nothing stated now stands when it dresses more days.
+2. The Undo of an ordinary ✕ re-ran Today's suggestions and dropped the stylist's picks, because any fall in the
+   number of hidden outfits counted as a bring back. Corrections are now dated (`correctedAt`) and only they
+   refresh.
+3. An old Undo could undo a newer hide of the same outfit.
+4. Bringing back an outfit with a re-filed piece left the dislike of that piece's pairs in place.
+5. On a day too cold for the closet, a taste could give colder or fewer outfits than no taste.
+6. A style that isn't a choice (swimwear) could be toggled on and then lost on save.
+7. The test for overlapping searches depended on timing.
+
+A third pass found three, fixed the same way:
+
+1. Undo tapped while Today was searching again (after a change of occasion or color mood) restored the outfit, and
+   the search's result then removed it. This one is older than Your style.
+2. On a day too cold for the closet, taste could still put a slightly colder outfit first. Taste is now set aside
+   on such a day.
+3. The test for overlapping searches could pass without having seen the race. It now repeats until it has.
+
+A fourth and last pass found two, fixed the same way:
+
+1. After that Undo, the search already under way could still arrive and be shown for a moment before the new one.
+   It is now counted out at the moment of the Undo.
+2. The test for overlapping searches still left the order they finish in to the scheduler. `TodayModel` now takes
+   its search as a parameter (`TodayModel.Search`), and the tests hold searches at a gate (`GatedSearch` in
+   `Fakes.swift`) and release them in the order the race needs.
+
+These last two fixes were not sent back to Codex.
 
 ## Open questions for Nadav
 
-1. **Onboarding:** add the style step for new users (one more screen, skippable)? Recommended: yes.
-2. **Strength:** stated preferences move a score by up to 6 points and learned taste by up to 8. Should what you say
-   count more than what FitMe learns? Recommended: start as planned and judge on real suggestions.
+1. **Strength.** A stated preference moves an outfit by up to 6 points in the order; learned taste moves the score
+   by up to 8. Judge on real suggestions whether "avoid" should be stronger.
+2. **Fit.** Worth doing once pieces carry a real fit; should the tagger and the item editor push for it?
+3. **Styles.** Kept against Codex's advice to defer them. If they feel like noise, they are one section to remove.
+4. **The Today card.** Is one dismissible invitation the right amount of asking, or should onboarding ask too?
+5. **One ✕ can teach a color pairing.** Seen in the Simulator: hiding one four-piece outfit (denim jacket, striped
+   tee, light jeans, white sneakers) was enough for "Denim blue with white" to appear under "Ranked lower", because
+   four of its six pairs of pieces are that pairing and each counts. The learning was meant to need a pattern
+   across several reactions. This is how it worked before Your style; the screen now shows it and lets you remove
+   it. Counting a pairing once per outfit would fix it and is a change to the learning, so it is yours to decide.

@@ -5,6 +5,30 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: What you say reorders outfits; it never grades them or rules one out
+
+- **Decision:**
+  - Taste stated on Your style (colors loved and avoided, up to three styles) moves an outfit in the order by up to
+    6 points (`ScoreBreakdown.ranked`). The match score (`total`), the rating shown and a trip's requirement of a
+    good-enough outfit are what they were.
+  - A trip finds the same outfits whatever was stated, and if taste's choice of pieces still leaves a day
+    undressed, the bag packed with nothing stated stands when it dresses more.
+  - Stated taste is stored apart from learned taste and survives "Forget what FitMe learned". Where they disagree,
+    what was said wins, in the order only.
+  - Corrections stick: removing a pairing, bringing an outfit back and forgetting everything are dated, and taking
+    back an older reaction afterwards changes nothing they cleared.
+  - Styles are kept (Codex advised deferring them with fit). Fit, a step in onboarding and telling the stylist are
+    deferred.
+- **Why:**
+  - A filter would leave a small closet with nothing to wear on some days, and a changed score would make "Great
+    match" mean something different per user and change which days a trip can dress.
+  - Learned taste is a faded sum of reactions, so one reaction can't be subtracted from it later; a date per
+    correction is what makes an older undo harmless.
+  - Style tags are set by the tagger on most pieces and untagged pieces are neutral, so the control does something
+    and can't hurt. Fit is "regular" on most pieces, so a fit setting would change nothing visible.
+- **Reviewed by Codex (gpt-6.2-sol)** as a plan and three times as code; what it found and what changed is in
+  [STYLE_PLAN.md](STYLE_PLAN.md).
+
 ### 2026-12-03: Suggested staples ship with photos
 
 - **Context:** "Best next buy" showed a colored tile with a glyph for a piece the user doesn't own. Nadav read the

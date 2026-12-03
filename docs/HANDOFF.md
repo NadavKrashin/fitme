@@ -718,10 +718,64 @@ Nadav sent two screenshots of Insights on FitMe β. Fixed:
   - **Verified:** lint; 246 engine and 235 app tests; `make verify-release`; the card and examples rendered to an
     image from a thinned demo closet. **Not opened in the Simulator**, because the full demo closet has nothing to
     suggest, so the tap and the sheet itself are unchecked on a device.
-- **Your style, planned and not started:** a screen to see and personalize what FitMe thinks Nadav likes. The plan
-  is [STYLE_PLAN.md](STYLE_PLAN.md); he asked for the plan (2026-12-03). Build it only on his go-ahead.
+- **Your style** was planned here and then built the same day: see the next section.
+
+## Your style (2026-12-03)
+
+Nadav asked for a way to see and personalize what FitMe thinks he likes, said "Yes plan it", then asked for
+everything to be finished while he was on a flight with no internet, consulting Codex where unsure. So this was
+built without his review, and its open choices are his to revisit: the five questions at the end of
+[STYLE_PLAN.md](STYLE_PLAN.md).
+
+- **What it is:** Settings → Your style (also Closet → Insights → Your taste, and a one-time card on Today).
+  - *What you told FitMe:* each color as a chip (tap once to love, twice to avoid, again to clear) with the number
+    of pieces it applies to, and up to three styles.
+  - *What FitMe learned:* each color pairing it ranks higher or lower, with a Remove and up to two of your saved or
+    worn outfits in those colors; "Forget what FitMe learned" lives here now.
+  - *Hidden outfits:* every outfit hidden with ✕ that can still be made, with Bring back.
+- **The rule:** what you say changes the order of outfits, never their match score and never which are allowed.
+  The plan has the decisions and why.
+- **Codex (gpt-6.2-sol) reviewed it five times:** the plan, then the code four times. The code reviews found 11
+  problems, then 7 in the fixes, then 3, then 2; all 23 were confirmed against the code and fixed, and the plan
+  lists them. The last two fixes were not sent back for a sixth look.
+  - Thirteen of the fixes have a test that was seen failing first: the score, the search, the trip, the cold day
+    (twice), the three Today races, the three Undo cases, the two older-reaction cases.
+  - The rest needed new API, so their tests were written with the fix: the stored hidden id, the limits on
+    preferences, dated corrections, the swimwear toggle.
+  - Two have no test of their own: the lookup of photos, and counting the old search out at the moment of an Undo
+    (its test passes with or without that line; the reasoning is in the code comment).
+- **Verified:**
+  - `make lint`; 276 engine tests; 253 app tests (iPhone 18 Pro Max simulator); 34 proxy tests;
+    `make verify-release`.
+  - In the Simulator (iPhone 18 Pro, demo closet): the Today card opens the screen; marking Black avoided and Navy
+    loved re-ran Today and the card went away; the Settings row and the Insights link open it; the forget dialog
+    opens from its button (not confirmed); ✕ on Today listed the outfit under Hidden outfits; Remove took a
+    learned pairing away; Bring back returned the outfit to Today without a relaunch; the choices survived a
+    relaunch. With the second round of fixes in: ✕ then Undo on Today left the list where it was.
+- **Not verified:**
+  - Nothing of it on a phone. No one has judged whether the order it gives feels right: 6 points may be too
+    gentle or too strong (question 1 in the plan).
+  - Most of the Simulator check was made on earlier builds: the card, the chips, the Settings row and the forget
+    dialog before any review fix; Remove, Bring back, the Insights link and the relaunch after the first round;
+    ✕ then Undo after the second. The third round (Undo while a search runs, the cold day) is covered by tests
+    only, and so are the trip fallback and the old-Undo guard.
+  - "Forget what FitMe learned" was opened and cancelled, not confirmed, in the Simulator.
+  - The view wiring for corrections (`onChange(of: correctedAt)` in `TodayView`) can't be unit tested; the key it
+    depends on is. The fourth round (the injectable search) changed how Today searches and was not run in the
+    Simulator afterwards; the app tests run the real search through it.
+  - CI for these commits: not seen. Runs on `main` were waiting for a macOS runner (the run for `201f77e` passed
+    lint and tests and then failed to get a runner for its deploy; the one for `0da5a72` was still queued after 45
+    minutes). If a staging build is missing from TestFlight, rerun the latest with `gh run rerun <id> --failed`.
+- **Seen on the way, not changed:** one ✕ on a four-piece outfit was enough for "Denim blue with white" to show
+  as ranked lower, because four of its six pairs are that pairing. The learning counts a color pairing once per
+  pair of pieces, not once per outfit. It worked this way before; Your style makes it visible and removable.
+  Question 5 in the plan.
 
 ## Next steps, in order
+
+0. **Try Your style on FitMe β:** set two or three colors you love and one you avoid, and judge Today's order. React
+   to a few days of suggestions and look at what it says it learned. Then answer the five questions at the end of
+   [STYLE_PLAN.md](STYLE_PLAN.md).
 
 0. **Try the new extras on FitMe β:** photograph a bag, a belt, a hat and a scarf, check the category and warmth the
    tagger gives them, and judge the picks on Today and in a trip. Then decide on step 2 (jewelry and watches).
