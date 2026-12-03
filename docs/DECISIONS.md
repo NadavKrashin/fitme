@@ -5,6 +5,15 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: FitMe Social is on hold until FitMe has users
+
+- **Decision (Nadav):** keep [SOCIAL_PLAN.md](SOCIAL_PLAN.md) for later and build none of it now. Meanwhile, make
+  the current app better and get its first users. Supersedes the timing in the entry below, not its content.
+- **Why:** FitMe has no users yet, and a network has nothing to offer without them. When it restarts, S1 (Make it
+  mine, sending a fit to a friend) comes first: it needs no server, and a sent fit is also an invitation.
+
+---
+
 ### 2026-12-03: FitMe Social is the next epic, built as a real network
 
 - **Decision (Nadav):** build a social network for fits: accounts, a backend, a feed and moderation. A profile is

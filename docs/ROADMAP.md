@@ -152,10 +152,11 @@ Nadav chose a public App Store launch, with Claude paid by him within per-user l
 [LAUNCH_PLAN.md](LAUNCH_PLAN.md): Claude through a proxy, privacy and consent, a first run for strangers, store
 presence, an external TestFlight beta, then 1.0.
 
-## Phase 7: FitMe Social (planned 2026-12-03)
+## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:
-[SOCIAL_PLAN.md](SOCIAL_PLAN.md). Nothing is built yet.
+[SOCIAL_PLAN.md](SOCIAL_PLAN.md). Nothing is built yet. **On hold** until FitMe has users; the current app and its
+first users come first.
 
 - [ ] S1: Make it mine (`LookMatcher`, bundled looks, no server)
 - [ ] S2: Accounts and audience (Sign in with Apple, public / private profiles, follow, block)

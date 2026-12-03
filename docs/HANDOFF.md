@@ -654,7 +654,8 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
 - Answered so far: no comments for now; a few seed looks but not a requirement (S1 sends looks friend to friend as
   files instead); a backup moderator is only needed before public profiles (S4), with auto-hide on report and an
   automatic publishing pause covering the invite-only stage.
-- **Next:** S1 (Make it mine) can start when Nadav says so. Five questions remain open (section 9).
+- **On hold (Nadav, 2026-12-03):** FitMe has no users yet, so the network waits. Don't start S1 unless he asks.
+  The priority is making the current app better and getting its first users.
 
 ## Next steps, in order
 

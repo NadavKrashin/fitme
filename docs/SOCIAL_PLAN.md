@@ -1,7 +1,11 @@
 # FitMe Social: plan
 
 _2026-12-03. Drafted by Claude; reviewed twice by Codex (`gpt-6.2-sol`): once on the idea, once on this plan.
-Status: **plan, nothing built**._
+Status: **on hold, nothing built**._
+
+> **On hold since 2026-12-03 (Nadav).** FitMe has no users yet, so the network waits. First: make the current app
+> better and get its first users. Come back to this plan when people are using FitMe; S1 (Make it mine, sending a
+> fit to a friend) is the natural place to restart, because it needs no server and brings people in.
 
 A social network for fits: people share outfits, pieces and trip capsules built from their real closets, and anyone
 who likes one can **make it from their own closet** or **grab the pieces** they're missing. Everything FitMe does
