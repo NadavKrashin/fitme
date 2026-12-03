@@ -25,14 +25,15 @@ struct FitLeaningTests {
 
     // MARK: The leaning
 
-    @Test func aLeaningIsChosenAndClearedWithATap() {
+    /// One of three is chosen: fitted, relaxed or no preference.
+    @Test func aLeaningIsStatedOrLeftOpen() {
         var preferences = StylePreferences()
         #expect(preferences.fit == nil && preferences.isEmpty)
-        preferences.toggle(.relaxed)
+        preferences.fit = .relaxed
         #expect(preferences.fit == .relaxed && !preferences.isEmpty)
-        preferences.toggle(.fitted)
+        preferences.fit = .fitted
         #expect(preferences.fit == .fitted)
-        preferences.toggle(.fitted)
+        preferences.fit = nil
         #expect(preferences.fit == nil && preferences.isEmpty)
     }
 

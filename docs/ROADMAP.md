@@ -177,6 +177,8 @@ tried on a phone.
 - [x] Real fit: the tagger is told what each fit looks like, and the item editor shows Fit as four buttons
 - [x] Fit in Your style ("fitted or relaxed"), with a list for setting each piece's fit (2026-12-03)
 - [ ] Fit on a real closet: set the fit of your own pieces and judge the order
+- [x] The editor redone after Nadav's beta ("don't like all those buttons", 2026-12-04): a color palette, styles
+      behind one row with what each means, fit as one choice of three, no counts
 - [x] Nadav's answers to the open questions in the plan (2026-12-03; "strength" is still open)
 
 ## UX review (2026-12-03)

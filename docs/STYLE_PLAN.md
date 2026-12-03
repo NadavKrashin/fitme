@@ -327,3 +327,19 @@ A second pass confirmed those and found four more in `PieceFits`, fixed and not 
 afresh on each visit; a pending tap for a piece since filed as shoes is dropped; every failed save is said, not
 only the first; and the warning clears when nothing is pending. The failed-save path itself has no test.
 
+## The editor, redone (2026-12-04)
+
+Nadav on the beta: "I dont think this part is very ux. Dont like all those buttons, and what does the 5/10 mean on
+the fitted relaxed. Think through this again." The sections above describe the chips as first built; this is what
+replaced them. The engine is unchanged except that `StylePreferences.fit` is set directly (`toggle(_:)` for the
+leaning is gone).
+
+- **Colors:** a grid of swatches under a Love / Avoid switch, no counts. `StyleSummary.closetColors` (was
+  `pieceCounts`) splits the palette: the closet's colors, then the rest behind "Colors not in your closet yet".
+  In onboarding there is no closet, so all twenty show.
+- **Styles:** one row (`StylePreferencesEditor.stylesLine`) opening `StyleChoicesView`, a list with
+  `StyleTag.meaning` under each name. At three, the others are dimmed and the list says to take one off.
+- **Fit:** Fitted / No preference / Relaxed. The counts left the buttons; `StyleSummary.regularLine` says how many
+  pieces are still Regular, under the link to the fit list.
+- The design was put to Codex with Nadav's screenshots before building; what it changed and what wasn't adopted
+  is in [DECISIONS.md](DECISIONS.md).

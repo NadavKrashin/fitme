@@ -14,7 +14,8 @@ struct FitStyleTests {
         Item(id: id, name: name ?? id, category: category, colors: [], formality: 2, warmth: 2, fit: fit)
     }
 
-    /// The fit chips count clothes by how they're tagged; shoes and accessories have no fit.
+    /// Clothes are counted by how they're tagged, for the line under "Set the fit of your pieces"; shoes and
+    /// accessories have no fit.
     @Test func fitCountsAreOfClothesOnly() {
         let pieces = [
             clothes("a", .top, .slim), clothes("b", .top, .regular), clothes("c", .bottom, .relaxed),
@@ -25,8 +26,9 @@ struct FitStyleTests {
         #expect(counts == StyleSummary.FitCounts(fitted: 1, regular: 1, relaxed: 2))
         #expect(counts.total == 4)
         #expect(counts.count(for: .relaxed) == 2)
-        #expect(StylePreferencesEditor.title(of: .relaxed, counts: counts) == "Relaxed · 2")
-        #expect(StylePreferencesEditor.title(of: .fitted, counts: nil) == "Fitted")
+        #expect(StyleSummary.regularLine(counts) == "1 of 4 are still marked Regular, the default")
+        #expect(StyleSummary.regularLine(.init(regular: 7)) == "All 7 are marked Regular, the default")
+        #expect(StyleSummary.regularLine(.init(fitted: 2, relaxed: 1)) == "Every piece has its fit set")
     }
 
     /// With no piece tagged the way the user likes, nothing can move up, and the screen says so instead of looking
@@ -67,7 +69,7 @@ struct FitStyleTests {
     }
 
     /// Colors are marked on the list in plain sight: a tap adds a color to it or takes it off, and a color on the
-    /// other list moves over.
+    /// other list moves over. The line above the palette and VoiceOver's hint say what the next tap does.
     @Test func aTapMarksAColorOnTheChosenList() {
         #expect(StylePreferencesEditor.opinion(after: .loved, on: .fine) == .loved)
         #expect(StylePreferencesEditor.opinion(after: .loved, on: .loved) == .fine)
@@ -75,8 +77,34 @@ struct FitStyleTests {
         #expect(StylePreferencesEditor.opinion(after: .avoided, on: .fine) == .avoided)
         #expect(StylePreferencesEditor.opinion(after: .avoided, on: .avoided) == .fine)
         #expect(StylePreferencesEditor.opinion(after: .avoided, on: .loved) == .avoided)
-        #expect(StylePreferencesEditor.colorNote(.loved, showsCounts: false).hasPrefix("Tap the colors you love"))
-        #expect(StylePreferencesEditor.colorNote(.avoided, showsCounts: true).contains("how many of your pieces"))
+        #expect(StylePreferencesEditor.colorNote(.loved) == "Tap a color you love. Tap it again to clear it.")
+        #expect(StylePreferencesEditor.colorNote(.avoided) == "Tap a color you avoid. Tap it again to clear it.")
+        #expect(StylePreferencesEditor.tapHint(marking: .loved, on: .fine) == "Marks it as a color you love")
+        #expect(StylePreferencesEditor.tapHint(marking: .avoided, on: .loved) == "Marks it as a color you avoid")
+        #expect(StylePreferencesEditor.tapHint(marking: .avoided, on: .avoided) == "Clears it")
+    }
+
+    /// Styles are one row that says what's chosen, in the order they're offered, and opens the list.
+    @Test func theStylesRowSaysWhatIsChosen() {
+        #expect(StylePreferencesEditor.stylesLine([]) == "Choose up to 3")
+        #expect(StylePreferencesEditor.stylesLine([.classic]) == "Classic")
+        #expect(StylePreferencesEditor.stylesLine([.outdoor, .classic, .minimal]) == "Minimal, Classic, Outdoor")
+    }
+
+    /// In the list every style says what it means in a few plain words, and a fourth can't be picked until one of
+    /// the three is taken off.
+    @Test func everyStyleSaysWhatItMeansAndAFourthCantBePicked() {
+        let meanings = StylePreferences.styleChoices.map(\.meaning)
+        #expect(meanings.allSatisfy { !$0.isEmpty && $0.count <= 45 })
+        #expect(Set(meanings).count == meanings.count)
+
+        var preferences = StylePreferences(styles: [.minimal, .classic])
+        #expect(StyleChoicesView.canTap(.street, in: preferences))
+        preferences.toggle(.street)
+        #expect(!StyleChoicesView.canTap(.sporty, in: preferences))
+        #expect(StyleChoicesView.canTap(.street, in: preferences), "a chosen one can always be taken off")
+        #expect(StyleChoicesView.note(for: preferences) == "Take one off to choose another.")
+        #expect(StyleChoicesView.note(for: StylePreferences()) == "Choose up to 3 you lean to.")
     }
 
     @Test func theSummaryLineNamesTheFit() {

@@ -29,7 +29,8 @@ public struct StylePreferences: Codable, Equatable, Sendable {
     public private(set) var lovedColors: Set<ColorFamily>
     public private(set) var avoidedColors: Set<ColorFamily>
     public private(set) var styles: Set<StyleTag>
-    public private(set) var fit: FitLeaning?
+    /// Fitted, relaxed, or nil for no preference. Any of the three can follow any other, so it is set directly.
+    public var fit: FitLeaning?
 
     /// Holds what `set` and `toggle` hold, also for preferences built or decoded whole: a color given as both loved
     /// and avoided is loved (what its chip shows), and styles beyond `maxStyles` are dropped, last in `styleChoices`
@@ -69,11 +70,6 @@ public struct StylePreferences: Codable, Equatable, Sendable {
         } else if styles.count < Self.maxStyles, Self.styleChoices.contains(style) {
             styles.insert(style)
         }
-    }
-
-    /// Chooses the leaning, or clears it when it's the one already chosen.
-    public mutating func toggle(_ leaning: FitLeaning) {
-        fit = fit == leaning ? nil : leaning
     }
 
     public var isEmpty: Bool {

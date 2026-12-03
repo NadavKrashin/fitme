@@ -1,13 +1,13 @@
 import FitEngine
 import Foundation
+import SwiftUI
 
 /// What Your style shows about a profile and a closet, worked out apart from the screen so it can be tested.
 enum StyleSummary {
-    /// How many pieces of clothing (and shoes) have each color as their main one: the pieces a color choice applies
-    /// to. The families are the app's own, so "beige" chinos may count under khaki.
-    static func pieceCounts(in closet: [Item]) -> [ColorFamily: Int] {
-        closet.filter(\.category.isCore).compactMap { $0.primaryColor?.family }
-            .reduce(into: [:]) { counts, family in counts[family, default: 0] += 1 }
+    /// The colors the closet's clothes and shoes come in, by each piece's main color: the colors a choice can do
+    /// something about today. The families are the app's own, so "beige" chinos may count under khaki.
+    static func closetColors(in closet: [Item]) -> Set<ColorFamily> {
+        Set(closet.filter(\.category.isCore).compactMap { $0.primaryColor?.family })
     }
 
     /// How the closet's clothes are cut, as tagged: the pieces a fit leaning has to work with. "Regular" is also
@@ -41,6 +41,16 @@ enum StyleSummary {
             } else {
                 counts.regular += 1
             }
+        }
+    }
+
+    /// Under "Set the fit of your pieces": how many still say Regular, which is also what a piece says when nobody
+    /// set its fit.
+    static func regularLine(_ counts: FitCounts) -> String {
+        switch counts.regular {
+        case 0: "Every piece has its fit set"
+        case counts.total: "All \(counts.total) are marked Regular, the default"
+        default: "\(counts.regular) of \(counts.total) are still marked Regular, the default"
         }
     }
 
@@ -150,5 +160,13 @@ enum StyleSummary {
     /// "1 color", "3 colors".
     private static func counted(_ count: Int, _ singular: String) -> String {
         "\(count) \(singular)\(count == 1 ? "" : "s")"
+    }
+}
+
+extension FeedbackRecorder {
+    /// The stated taste, for the editor. It reads what is stored each time it is asked, so several edits made
+    /// through one copy of it (taps in the styles list, before the screen behind it has redrawn) all land.
+    var statedTaste: Binding<StylePreferences> {
+        Binding(get: { profile().preferences }, set: { setPreferences($0) })
     }
 }

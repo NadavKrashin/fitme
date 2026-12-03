@@ -36,6 +36,21 @@ struct FeedbackRecorderTests {
         #expect(recorder.profile().isEmpty)
     }
 
+    /// The editor and its styles list hold one binding while several taps are made. Each edit has to start from
+    /// what is stored, not from what was on screen when the binding was made, or the second tap undoes the first.
+    @Test func twoEditsThroughOneBindingBothLand() {
+        let recorder = FeedbackRecorder(context: container.mainContext)
+        let taste = recorder.statedTaste
+
+        taste.wrappedValue.toggle(.minimal)
+        taste.wrappedValue.toggle(.classic)
+        taste.wrappedValue.set(.loved, for: .navy)
+        taste.wrappedValue.fit = .relaxed
+
+        #expect(recorder.profile().preferences
+            == StylePreferences(lovedColors: [.navy], styles: [.minimal, .classic], fit: .relaxed))
+    }
+
     @Test func woreItUpdatesWearHistory() throws {
         let worn = try outfit(["t07", "b04", "s03"])
         for item in worn.items {

@@ -20,15 +20,28 @@ struct StyleTests {
 
     // MARK: What the screen shows
 
-    /// The number on a color chip: clothes and shoes whose main color is that family, by the app's own families.
-    @Test func aColorChipCountsThePiecesItAppliesTo() {
-        let counts = StyleSummary.pieceCounts(in: closet)
+    /// The palette shows the colors of the user's own clothes first: a choice about a color nobody owns changes
+    /// nothing yet. Clothes and shoes count, by their main color and the app's own families.
+    @Test func thePaletteLeadsWithTheClosetsColors() {
+        let owned = StyleSummary.closetColors(in: closet)
         let clothes = closet.filter(\.category.isCore)
 
-        #expect(counts.values.reduce(0, +) == clothes.count)
-        #expect(counts[.navy] == clothes.count { $0.primaryColor?.family == .navy })
-        #expect((counts[.navy] ?? 0) > 0)
-        #expect(counts[.purple] == nil)
+        #expect(owned == Set(clothes.compactMap { $0.primaryColor?.family }))
+        #expect(owned.contains(.navy))
+        #expect(!owned.contains(.purple))
+
+        let palette = StylePreferencesEditor.palette(closetColors: owned)
+        #expect(palette.mine == ColorFamily.allCases.filter(owned.contains))
+        #expect(palette.others == ColorFamily.allCases.filter { !owned.contains($0) })
+        #expect(palette.others.contains(.purple))
+
+        // The rest wait behind one line, unless one of them is marked: a choice is never out of sight.
+        #expect(!StylePreferencesEditor.hasOpinion(on: palette.others, in: StylePreferences(lovedColors: [.navy])))
+        #expect(StylePreferencesEditor.hasOpinion(on: palette.others, in: StylePreferences(avoidedColors: [.purple])))
+
+        let noCloset = StylePreferencesEditor.palette(closetColors: [])
+        #expect(noCloset.mine == ColorFamily.allCases, "before there are clothes, every color is offered alike")
+        #expect(noCloset.others.isEmpty)
     }
 
     @Test func examplesAreTheUsersOutfitsInAPairingsColorsEachOnce() throws {

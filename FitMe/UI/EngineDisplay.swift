@@ -216,6 +216,22 @@ extension StyleTag {
     var title: String {
         rawValue.capitalized
     }
+
+    /// What the style looks like, in a few plain words, for someone choosing the ones they lean to.
+    var meaning: String {
+        switch self {
+        case .minimal: "Simple pieces and few colors"
+        case .classic: "Timeless cuts and familiar shapes"
+        case .street: "Loose layers, sneakers and graphics"
+        case .sporty: "Athletic pieces and easy layers"
+        case .preppy: "Collars, chinos and neat knits"
+        case .boho: "Loose shapes and earthy prints"
+        case .edgy: "Sharp shapes and bold details"
+        case .romantic: "Soft fabrics and delicate details"
+        case .outdoor: "Practical layers and sturdy shoes"
+        case .swim: "Made for the water"
+        }
+    }
 }
 
 extension ColorOpinion {

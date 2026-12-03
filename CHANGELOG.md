@@ -5,6 +5,11 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Your style, and the same question when you first open FitMe, is calmer to look at:
+  - Colors are a palette of swatches instead of twenty labelled buttons, with no numbers on them. Colors that aren't
+    in your closet wait behind one line.
+  - Styles are one row; it opens a list that says what each style means ("Preppy: collars, chinos and neat knits").
+  - Fit is one choice of three, **Fitted / No preference / Relaxed**, with no counts.
 - A new app icon: a bold hanger on warm orange, its hook a ring so it is also a head over shoulders. It replaces
   the thin hanger on a dark background, has its own look for dark and tinted home screens, and greets you on the
   welcome screen.

@@ -5,6 +5,33 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: Stated taste is three questions with one control each, and no counts
+
+- **Context:** Nadav, from his phone: "I dont think this part is very ux. Dont like all those buttons, and what
+  does the 5/10 mean on the fitted relaxed." The editor was 31 chips: 20 colors with a piece count each, 9 styles,
+  and "Fitted · 5 / Relaxed · 10".
+- **Decision:**
+  - **Colors** are a grid of swatches with their names under them, under a Love / Avoid switch. One tap marks a
+    color on the chosen list; a loved swatch is ringed with a heart, an avoided one struck through with a "no"
+    sign and its name struck. With a closet, the colors nobody in it wears fold behind "Colors not in your closet
+    yet", and open by themselves when one of them is marked.
+  - **Styles** are one row that says what's chosen and opens a list, each style with a line on what it means.
+  - **Fit** is a segmented choice of three: Fitted, No preference, Relaxed. `StylePreferences.fit` is set directly.
+  - **No counts on any control.** The only number left is in a sentence, under "Set the fit of your pieces":
+    "30 of 42 are still marked Regular, the default".
+- **Why:**
+  - Chips with borders, numbers and icons read as thirty-one things to work through. A palette reads as one.
+  - The counts answered "does this choice have anything to act on?", a question nobody had asked, in a form that
+    needed its own explanation. Folding away the colors that aren't in the closet answers it in words.
+  - Bare style names ("Boho", "Edgy") ask the user to already know. A list has room to say.
+- **The binding reads what is stored.** `FeedbackRecorder.statedTaste` fetches the saved preferences each time
+  it is asked, and both hosts use it. A binding that captured the value on screen let a second quick tap in the
+  styles list start from the old set and undo the first (Codex's review).
+- **Considered and not done** (with Codex, gpt-6.2-sol): a menu on each swatch (Love / Avoid / Clear) instead of
+  the switch. Two taps per color, and the switch already says what the next tap does; the earlier finding was
+  against hidden tap cycles, not against a visible mode. Also not done: showing only what's chosen behind an Add
+  button (people should see the palette), and using the user's own clothes as style examples (a new user has none).
+
 ### 2026-12-04: The app icon is the hanger with a head, by Nadav's choice
 
 - **Supersedes** the mark in the entry below (the checked tee). The rest of that entry stands: the orange field,

@@ -120,10 +120,7 @@ struct OnboardingView: View {
             message: "FitMe puts the outfits you'd pick first. You can change this any time in Settings, under "
                 + "Your style."
         ) {
-            StylePreferencesEditor(preferences: Binding(
-                get: { preferences },
-                set: { FeedbackRecorder(context: modelContext).setPreferences($0) }
-            ))
+            StylePreferencesEditor(preferences: FeedbackRecorder(context: modelContext).statedTaste)
         } actions: {
             Button(preferences.isEmpty ? "Skip for now" : "Continue") { onboarding.advance() }
                 .buttonStyle(.pill(preferences.isEmpty ? .quiet : .primary))

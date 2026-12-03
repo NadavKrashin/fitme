@@ -925,6 +925,34 @@ Nadav: "Work on the app logo, make it more pop and modern. Consult with codex if
     its default look. The dark and tinted files were only looked at as images.
   - That App Store Connect accepts the new icon set. The staging upload from this push is the first test.
 
+## Your style's editor, redone (2026-12-04)
+
+Nadav, from FitMe β with two screenshots: "I dont think this part is very ux. Dont like all those buttons, and what
+does the 5/10 mean on the fitted relaxed. Think through this again."
+
+- **What changed** (Your style → "What you told FitMe", and the same editor in onboarding):
+  - Colors: a palette of swatches under a Love / Avoid switch, no counts. Colors that aren't in the closet fold
+    behind "Colors not in your closet yet".
+  - Styles: one row that opens a list, each style with a line on what it means; up to three.
+  - Fit: Fitted / No preference / Relaxed. The numbers are gone from the buttons. Under "Set the fit of your
+    pieces" it says "30 of 42 are still marked Regular, the default".
+  - The reasons are in [DECISIONS.md](DECISIONS.md); the code map is at the end of [STYLE_PLAN.md](STYLE_PLAN.md).
+- **With Codex (gpt-6.2-sol):** it saw Nadav's screenshots and the proposal before anything was built, and kept
+  the Love / Avoid switch where the proposal had a menu on every swatch. Its code review had four findings, all
+  fixed: a second quick tap in the styles list could undo the first (the binding now reads what is stored); the
+  fold line couldn't fold while a color under it was marked (it is a plain heading then); the fit choice didn't
+  grow at the largest text sizes (it is a menu there); and the styles row had no steady VoiceOver label.
+- **Verified:** `make lint test` and `make verify-release` pass. In the Simulator (iPhone 18 Pro): light and dark,
+  loving and avoiding colors, the styles list up to its limit of three, the fit choice, the onboarding step with
+  an empty closet (all twenty colors), and the largest accessibility text size.
+- **Not verified:**
+  - Nothing on a phone, and not with VoiceOver on.
+  - The fixes from Codex's code review weren't sent back for a second pass. They were looked at in the Simulator
+    (the largest text size, and the fold line turning into a heading once Pink was loved), not with VoiceOver.
+  - The tests were written with the code, not seen failing first.
+  - Whether Nadav finds it better. If the palette still feels like too much, the next step would be showing only
+    what's chosen, with one "Add a color" row.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**
@@ -932,6 +960,8 @@ Nadav: "Work on the app logo, make it more pop and modern. Consult with codex if
      fit in Your style is being built from the plan there.
 
 0. **Try on FitMe β:**
+   - Open Settings → Your style: is "What you told FitMe" clear now, and are the colors, the styles list and the
+     fit choice each obvious at a glance?
    - Look at the new icon on your home screen, in light, dark and tinted (long-press the home screen → Edit →
      Customize).
    - Delete and reinstall to see onboarding ask for taste; then judge Today's order with two or three colors loved

@@ -61,9 +61,8 @@ struct StyleView: View {
         SectionTitle(text: "What you told FitMe")
         VStack(alignment: .leading, spacing: 16) {
             StylePreferencesEditor(
-                preferences: Binding(get: { profile.preferences }, set: { recorder.setPreferences($0) }),
-                pieceCounts: StyleSummary.pieceCounts(in: closet),
-                fitCounts: fits
+                preferences: recorder.statedTaste,
+                closetColors: StyleSummary.closetColors(in: closet)
             )
             if let hint = StyleSummary.fitHint(profile.preferences.fit, counts: fits) {
                 Text(hint)
@@ -79,7 +78,7 @@ struct StyleView: View {
                             Text("Set the fit of your pieces")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Theme.terracotta)
-                            Text("\(fits.regular) of \(fits.total) pieces are marked Regular")
+                            Text(StyleSummary.regularLine(fits))
                                 .font(.footnote)
                                 .foregroundStyle(Theme.inkMuted)
                         }
@@ -90,8 +89,8 @@ struct StyleView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("These move outfits up or down the list. A color you avoid can still appear when your closet has "
-                + "little else for the day.")
+            Text("These change the order of suggestions. A color you avoid can still appear when little else suits "
+                + "the day.")
                 .font(.footnote)
                 .foregroundStyle(Theme.inkMuted)
         }
