@@ -13,6 +13,11 @@ public enum ItemCategory: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// Clothing has a fit (how it's cut to sit on the body); shoes and accessories have none to judge.
+    public var hasFit: Bool {
+        isCore && self != .shoes
+    }
+
     /// Accessories chosen to finish an outfit once its clothes are (`Finishing`).
     public var isExtra: Bool {
         switch self {

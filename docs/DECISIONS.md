@@ -5,6 +5,23 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: Taste is asked in onboarding; fit is made real before it becomes a preference
+
+- **Decision (Nadav's, answering the open questions of Your style):**
+  - A new user is asked for the colors they love and avoid, and their styles, in an onboarding step before the
+    first photos. It can be skipped. The one-time card on Today is removed.
+  - The tagger and the item editor push for a real fit; a "fitted or relaxed" preference waits until pieces carry
+    one.
+  - One ✕ teaching a color pairing stays as it is.
+- **Why:**
+  - He wants the app to feel personal from the first screen, not after the first suggestions. This supersedes "an
+    invitation on Today instead of a step in onboarding" in the entry below.
+  - "Regular" is both a cut and what a piece gets when nobody looked, so a preference built on it would do nothing.
+    The rubric now says what each fit looks like in a photo and keeps "regular" for a plainly standard cut, without
+    telling the model to guess, since a wrong loose-on-loose costs an outfit more than an honest "regular".
+- **Consequence:** someone who finished onboarding before this is never asked; Your style is in Settings. Shoes no
+  longer have a fit (`ItemCategory.hasFit`).
+
 ### 2026-12-03: What you say reorders outfits; it never grades them or rules one out
 
 - **Decision:**

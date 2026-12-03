@@ -65,9 +65,6 @@ private struct OutfitPlanner: View {
     @Query private var savedOutfits: [SavedOutfit]
     @Query(sort: \WearEntry.wornOn, order: .reverse) private var wears: [WearEntry]
     @State private var selection: OutfitSelection?
-    @State private var isShowingStyle = false
-    /// The invitation to set colors is offered until it's taken or turned down, once.
-    @AppStorage("styleInvitationDismissed") private var isStyleInvitationDismissed = false
 
     private var closet: [Item] {
         records.map(\.item)
@@ -120,11 +117,6 @@ private struct OutfitPlanner: View {
                             .foregroundStyle(Theme.terracotta)
                             .card()
                     }
-                    if isToday, profile.preferences.isEmpty, !isStyleInvitationDismissed {
-                        StyleInvitationCard(onOpen: { isShowingStyle = true }, onDismiss: {
-                            isStyleInvitationDismissed = true
-                        })
-                    }
                     ForEach(model.suggestions) { suggestion in
                         card(for: suggestion, image: image, isSaved: savedIDs.contains(suggestion.id))
                             .transition(.asymmetric(
@@ -164,16 +156,6 @@ private struct OutfitPlanner: View {
         // back is no longer hidden here either. A ✕ or its Undo isn't a correction: the list stays put.
         .onChange(of: profile.correctedAt) {
             model.forgetDismissals(notIn: profile.rejectedOutfitIDs)
-        }
-        .sheet(isPresented: $isShowingStyle) {
-            NavigationStack {
-                StyleView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { isShowingStyle = false }
-                        }
-                    }
-            }
         }
     }
 

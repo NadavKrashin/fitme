@@ -24,13 +24,14 @@ struct UserDefaultsOnboarding: OnboardingStoring {
     }
 }
 
-/// A first run in four steps: what FitMe does, the AI question, the weather (location asked only on a tap), and the
-/// first clothes. Each permission is asked when its reason is on screen, never all at once on launch.
+/// A first run in five steps: what FitMe does, the AI question, the weather (location asked only on a tap), the
+/// colors and styles the person likes (Your style, which can be skipped), and the first clothes. Each permission is
+/// asked when its reason is on screen, never all at once on launch.
 @MainActor
 @Observable
 final class OnboardingModel {
     enum Step: Int, CaseIterable {
-        case welcome, ai, weather, closet
+        case welcome, ai, weather, style, closet
     }
 
     private(set) var isDone: Bool

@@ -142,7 +142,13 @@ struct ClaudeTaggingService: TaggingService {
     for a beanie or other knitted or lined hat and a wool or cashmere scarf. Formality is 1 for a gym bag or sports \
     cap, 2 for a canvas tote, backpack, baseball cap, beanie or woven belt, 3 for a leather everyday bag or belt, 4 \
     for a structured work bag, a dress belt or a clutch, 5 for an evening bag.
-    - fit: slim, regular, relaxed, or oversized, judged from the cut; regular for anything that isn't clothing.
+    - fit: how the piece is cut to sit on the body, read from its shape (how wide the body and sleeves are for \
+    their length, a tapered or a wide leg, where the shoulder seam falls): slim (cut close: skinny or slim jeans and \
+    chinos, fitted tees and shirts, tailored trousers, leggings, bodycon dresses), regular (a standard straight cut, \
+    neither close nor roomy), relaxed (cut with room: wide-leg or loose trousers, joggers, boxy or loose tees and \
+    shirts, flowing dresses and skirts), oversized (meant to hang away from the body: dropped shoulders, extra width \
+    or length). Look for those cues first; regular is a cut, not a fallback. Always regular for shoes and anything \
+    that isn't clothing.
     - isStatement: true only if it draws the eye on its own (bold color, loud print, unusual shape).
     - styleTags: zero to three that clearly apply: minimal (plain, clean lines, no logos or prints, mostly \
     neutral), classic (timeless staples: oxford shirts, chinos, blazers, loafers, cable knits, crewneck sweaters), \

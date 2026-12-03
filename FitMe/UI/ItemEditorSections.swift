@@ -33,10 +33,8 @@ struct ItemEditorSections: View {
                 Picker("Pattern", selection: $item.pattern) {
                     ForEach(ItemPattern.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                if item.category.isCore {
-                    Picker("Fit", selection: $item.fit) {
-                        ForEach(Fit.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
+                if item.category.hasFit {
+                    fit
                 }
                 Toggle("Statement piece", isOn: $item.isStatement)
                 if !item.colors.isEmpty {
@@ -80,6 +78,21 @@ struct ItemEditorSections: View {
         }
         .editorialRow()
         .tint(Theme.terracotta)
+    }
+
+    /// In the open and one tap to change, not a menu: "Regular" is also what a piece gets when nobody looked, and a
+    /// photo of a piece lying flat doesn't always show its cut.
+    private var fit: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Fit")
+            Picker("Fit", selection: $item.fit) {
+                ForEach(Fit.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Text("How it's cut to sit on you. FitMe balances a loose piece with a fitted one.")
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
+        }
     }
 
     private var subcategory: Binding<String> {

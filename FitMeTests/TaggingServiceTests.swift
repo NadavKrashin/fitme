@@ -72,6 +72,19 @@ struct TaggingServiceTests {
         #expect(rubric.contains("3 to 5 for a beanie"))
     }
 
+    /// "Regular" is also what a piece gets when nobody looked, so the rubric says what each fit looks like in a
+    /// photo and keeps regular for a cut that is plainly standard.
+    @Test func fitRubricSaysWhatEachFitLooksLike() throws {
+        let rubric = ClaudeTaggingService.systemPrompt
+        let start = try #require(rubric.range(of: "- fit: "))
+        let line = rubric[start.upperBound...].prefix { $0 != "\n" }
+        for fit in Fit.allCases {
+            #expect(line.contains("\(fit.rawValue) ("), "\(fit.rawValue) should be described: \(line)")
+        }
+        #expect(line.contains("regular is a cut, not a fallback"))
+        #expect(line.contains("shoes"))
+    }
+
     @Test func styleRubricDefinesEveryTag() throws {
         let rubric = ClaudeTaggingService.systemPrompt
         let start = try #require(rubric.range(of: "- styleTags: "))

@@ -13,7 +13,11 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - Outfits you hid with ✕ are listed under Your style, each with **Bring back**.
 - "Forget what FitMe learned" moved to Your style and says what it keeps. After it, or after removing a pairing,
   un-saving an older outfit no longer teaches FitMe the opposite.
-- Today invites you once to set your colors, above the suggestions.
+- A new step when you first open FitMe asks which colors you love and avoid and which styles you lean to. You can
+  skip it, and change it later under Your style.
+- Editing an item: Fit is four buttons in plain sight instead of a menu, with a line on what it's for. New photos
+  are tagged with a closer look at the cut (slim, regular, relaxed, oversized), and shoes no longer say "Regular
+  fit".
 - Today: an outfit you hide while suggestions are loading stays hidden, and a stylist answer that arrives after the
   suggestions changed is no longer shown.
 - Insights → Best next buy: each suggestion is now a photo of the piece instead of an icon, with photos of your own

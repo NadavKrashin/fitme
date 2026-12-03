@@ -169,9 +169,10 @@ tried on a phone.
 - [x] 1. Engine: stated colors and styles that reorder outfits, forgetting one pairing, bringing a hidden outfit back
 - [x] 2. The Your style screen: what you told FitMe (Settings, Insights, and a card on Today)
 - [x] 3. What FitMe learned (with your outfits in those colors) and hidden outfits
-- [x] 4. An invitation on Today instead of a step in onboarding (see the plan for why)
-- [ ] Fit ("fitted or relaxed"): waits for pieces to carry a real fit
-- [ ] Nadav's answers to the five open questions in the plan
+- [x] 4. Asking for taste: a step in onboarding (first a card on Today; Nadav chose onboarding, 2026-12-03)
+- [x] Real fit: the tagger is told what each fit looks like, and the item editor shows Fit as four buttons
+- [ ] Fit in Your style ("fitted or relaxed"), once pieces carry a real fit
+- [x] Nadav's answers to the open questions in the plan (2026-12-03; "strength" is still open)
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

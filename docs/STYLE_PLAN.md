@@ -31,8 +31,9 @@ summary and a link). Three parts:
 3. **Hidden outfits.** Every outfit hidden with ✕ whose pieces are all still in the closet, as a small flat-lay,
    each with **Bring back**.
 
-On Today, once there are suggestions and nothing is set yet, a card invites the user to set their colors. It opens
-Your style, and can be dismissed for good.
+A new user is asked for their colors and styles in onboarding, in a step before the first photos that can be
+skipped. (Version 1 asked with a card on Today instead; Nadav chose the onboarding step on 2026-12-03 and the card
+was removed. Someone who finished onboarding before this isn't asked again; the screen is in Settings.)
 
 ## Decisions
 
@@ -107,8 +108,9 @@ Your style, and can be dismissed for good.
   `correctedAt`), and not on a ♥, a ✕ or the Undo of one. After a correction it stops hiding outfits the profile no
   longer rejects. A search that finishes after a newer one started is dropped, and so is a stylist answer from
   before a refresh. The ✕ toast's Undo undoes that hide only: after a correction it does nothing, and tapped while
-  a search is under way it searches again, since the result on its way still has the outfit hidden. The invitation
-  card.
+  a search is under way it searches again, since the result on its way still has the outfit hidden.
+- **Onboarding:** a `style` step between the weather and the first photos, with the same editor as Your style;
+  each tap is saved as it's made.
 - A profile that fails to decode is logged before the empty one is used.
 
 ## Stored data
@@ -121,9 +123,10 @@ Your style, and can be dismissed for good.
 ## Not in this version, and why
 
 - **Fit ("fitted or relaxed").** Most pieces are tagged "regular" (it is the default when the tagger or the user
-  says nothing), so the setting would change nothing visible. It needs fit to be tagged reliably first.
-- **A style step in onboarding.** Onboarding already has three steps before the first photo, and with an empty
-  closet there is nothing to show the effect on. The card on Today asks once there is.
+  says nothing), so the setting would change nothing visible. It needs fit to be tagged reliably first. That part
+  is done (2026-12-03, Nadav's answer to question 2): the tagger's rubric says what each fit looks like in a photo,
+  and the item editor shows Fit as four buttons with a line on what it's for. Pieces already in a closet keep the
+  fit they have until they're edited, so the setting itself still waits.
 - **Telling the stylist.** Claude already picks among outfits ranked with the preferences. Sending stated taste to
   it would also need the consent text to say so.
 - A per-piece "never suggest" or "favorite"; preferences per occasion; how dressy you like to be; editing the
@@ -189,15 +192,13 @@ A fourth and last pass found two, fixed the same way:
 
 These last two fixes were not sent back to Codex.
 
-## Open questions for Nadav
+## Nadav's answers (2026-12-03)
 
-1. **Strength.** A stated preference moves an outfit by up to 6 points in the order; learned taste moves the score
-   by up to 8. Judge on real suggestions whether "avoid" should be stronger.
-2. **Fit.** Worth doing once pieces carry a real fit; should the tagger and the item editor push for it?
-3. **Styles.** Kept against Codex's advice to defer them. If they feel like noise, they are one section to remove.
-4. **The Today card.** Is one dismissible invitation the right amount of asking, or should onboarding ask too?
-5. **One ✕ can teach a color pairing.** Seen in the Simulator: hiding one four-piece outfit (denim jacket, striped
-   tee, light jeans, white sneakers) was enough for "Denim blue with white" to appear under "Ranked lower", because
-   four of its six pairs of pieces are that pairing and each counts. The learning was meant to need a pattern
-   across several reactions. This is how it worked before Your style; the screen now shows it and lets you remove
-   it. Counting a pairing once per outfit would fix it and is a change to the learning, so it is yours to decide.
+1. **Strength** (6 points for what you say, 8 for what was learned): not answered; he didn't follow the question.
+   It's asked again in plain words in HANDOFF.
+2. **Fit:** yes, the tagger and the item editor should push for a real fit. Done (see "Not in this version").
+3. **Styles:** no answer; they stay.
+4. **Asking for taste:** it should be a step in onboarding. Done; the Today card is removed.
+5. **One ✕ can teach a color pairing** (hiding one four-piece outfit was enough for "Denim blue with white" to
+   appear under "Ranked lower", because four of its six pairs of pieces are that pairing and each counts): he sees
+   no problem with it. Left as it is.

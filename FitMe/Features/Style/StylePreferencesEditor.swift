@@ -4,15 +4,15 @@ import SwiftUI
 /// The taste someone states themselves: colors they love or avoid, and the styles they lean to.
 struct StylePreferencesEditor: View {
     @Binding var preferences: StylePreferences
-    /// How many pieces in the closet each color applies to, shown on its chip.
+    /// How many pieces in the closet each color applies to, shown on its chip. Empty before there's a closet.
     var pieceCounts: [ColorFamily: Int] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             group(
                 "Colors",
-                note: "Tap a color once if you love it, twice to avoid it, and again to clear. The number "
-                    + "is how many of your pieces it applies to."
+                note: "Tap a color once if you love it, twice to avoid it, and again to clear."
+                    + (pieceCounts.isEmpty ? "" : " The number is how many of your pieces it applies to.")
             ) {
                 FlowLayout(spacing: 8) {
                     ForEach(ColorFamily.allCases, id: \.self) { family in

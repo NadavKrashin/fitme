@@ -33,6 +33,11 @@ struct ItemTests {
         #expect(original.hasSameDetails(as: original))
     }
 
+    /// Fit is how a piece of clothing is cut; shoes and accessories have none to judge.
+    @Test func onlyClothesHaveAFit() {
+        #expect(ItemCategory.allCases.filter(\.hasFit) == [.outerwear, .midLayer, .top, .onePiece, .bottom])
+    }
+
     @Test func everyFieldIsCompared() {
         // A new stored property needs a line in `hasSameDetails` and in `edits` above.
         #expect(Mirror(reflecting: Fixtures.item("t01")).children.count == Self.edits.count + 1)

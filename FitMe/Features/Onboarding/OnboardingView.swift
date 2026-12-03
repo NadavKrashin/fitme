@@ -1,8 +1,12 @@
+import FitEngine
+import SwiftData
 import SwiftUI
 
-/// The first run: what FitMe does, the AI question, the weather, and the first clothes.
+/// The first run: what FitMe does, the AI question, the weather, the person's taste, and the first clothes.
 struct OnboardingView: View {
     @Environment(\.dependencies) private var dependencies
+    @Environment(\.modelContext) private var modelContext
+    @Query private var profiles: [StyleProfileRecord]
     @Environment(OnboardingModel.self) private var onboarding
     @Environment(AIConsentModel.self) private var consent
     @Environment(AppNavigation.self) private var navigation
@@ -19,6 +23,7 @@ struct OnboardingView: View {
                     onboarding.advance()
                 }
             case .weather: weather
+            case .style: style
             case .closet: closet
             }
         }
@@ -33,25 +38,12 @@ struct OnboardingView: View {
         page(
             symbol: "hanger",
             title: "Welcome to FitMe",
-            message: "Your clothes, in one place, and the outfits they make.",
-            points: [
-                Point(
-                    symbol: "camera",
-                    title: "Photograph your closet",
-                    detail: "Item after item; each one is cut out and tagged."
-                ),
-                Point(
-                    symbol: "sun.max",
-                    title: "Dress for the day",
-                    detail: "Outfits for the weather, the occasion and your taste."
-                ),
-                Point(
-                    symbol: "suitcase",
-                    title: "Pack less",
-                    detail: "The fewest pieces that dress every day of a trip."
-                ),
-            ]
+            message: "Your clothes, in one place, and the outfits they make."
         ) {
+            point("camera", "Photograph your closet", "Item after item; each one is cut out and tagged.")
+            point("sun.max", "Dress for the day", "Outfits for the weather, the occasion and your taste.")
+            point("suitcase", "Pack less", "The fewest pieces that dress every day of a trip.")
+        } actions: {
             Button("Get started") { onboarding.advance() }
                 .buttonStyle(.pill(.primary))
         }
@@ -62,8 +54,7 @@ struct OnboardingView: View {
             symbol: "cloud.sun",
             title: "Dressed for the weather",
             message: "FitMe uses your approximate location, rounded to about 1 km, to get today's weather. Without "
-                + "it, you set the temperature yourself.",
-            points: []
+                + "it, you set the temperature yourself."
         ) {
             Button {
                 isLocating = true
@@ -88,6 +79,25 @@ struct OnboardingView: View {
         }
     }
 
+    /// Each tap is saved as it's made (as on Your style), so leaving this step keeps what was chosen.
+    private var style: some View {
+        let preferences = profiles.first?.profile.preferences ?? StylePreferences()
+        return page(
+            symbol: "paintpalette",
+            title: "What do you like to wear?",
+            message: "FitMe puts the outfits you'd pick first. You can change this any time in Settings, under "
+                + "Your style."
+        ) {
+            StylePreferencesEditor(preferences: Binding(
+                get: { preferences },
+                set: { FeedbackRecorder(context: modelContext).setPreferences($0) }
+            ))
+        } actions: {
+            Button(preferences.isEmpty ? "Skip for now" : "Continue") { onboarding.advance() }
+                .buttonStyle(.pill(preferences.isEmpty ? .quiet : .primary))
+        }
+    }
+
     private var closet: some View {
         page(
             symbol: "camera",
@@ -96,8 +106,7 @@ struct OnboardingView: View {
                 ? "Photograph your clothes one after another, or choose photos you already have. Each one is cut out "
                 + "and tagged for you to check. Plain backgrounds work best."
                 : "Photograph your clothes one after another, or choose photos you already have. Each one is cut out "
-                + "for you to tag. Plain backgrounds work best.",
-            points: []
+                + "for you to tag. Plain backgrounds work best."
         ) {
             Button("Take photos") { start(.camera) }
                 .buttonStyle(.pill(.primary))
@@ -116,17 +125,37 @@ struct OnboardingView: View {
 
     // MARK: Layout
 
-    private struct Point {
-        let symbol: String
-        let title: String
-        let detail: String
+    /// One thing FitMe does, on the welcome page.
+    private func point(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(Theme.terracotta)
+                .frame(width: iconWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline).foregroundStyle(Theme.ink)
+                Text(detail).font(.subheadline).foregroundStyle(Theme.inkMuted)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func page(
         symbol: String,
         title: String,
         message: String,
-        points: [Point],
+        @ViewBuilder actions: () -> some View
+    ) -> some View {
+        page(symbol: symbol, title: title, message: message, content: { EmptyView() }, actions: actions)
+    }
+
+    /// `content` goes under the message, for a page that shows or asks for more.
+    private func page(
+        symbol: String,
+        title: String,
+        message: String,
+        @ViewBuilder content: () -> some View,
         @ViewBuilder actions: () -> some View
     ) -> some View {
         ScrollView {
@@ -141,20 +170,7 @@ struct OnboardingView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(message)
                     .foregroundStyle(Theme.inkMuted)
-                ForEach(points, id: \.title) { point in
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: point.symbol)
-                            .font(.title3)
-                            .foregroundStyle(Theme.terracotta)
-                            .frame(width: iconWidth)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(point.title).font(.headline).foregroundStyle(Theme.ink)
-                            Text(point.detail).font(.subheadline).foregroundStyle(Theme.inkMuted)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+                content()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.gutter)

@@ -64,6 +64,14 @@ struct OutfitExtrasTests {
         #expect(try OutfitDetailView.details(of: item("b04")).hasSuffix("fit"))
     }
 
+    /// Fit is how clothing is cut. Shoes have none, and "Regular fit" on a pair of sneakers says nothing.
+    @Test func shoesHaveNoFitToDescribe() throws {
+        let shoes = try item("s03")
+        #expect(shoes.category == .shoes)
+        #expect(try !OutfitDetailView.details(of: shoes).contains("fit"))
+        #expect(!ClaudeStylist.describe(shoes).contains("fit"))
+    }
+
     @Test func wearingAnOutfitCountsAWearForItsBagAndTakingItBackUndoesThat() throws {
         let outfit = try demo("t07", "b04", "s03", "x02")
         for item in outfit.allItems {

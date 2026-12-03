@@ -1,7 +1,7 @@
 # Accessories: plan
 
 Status: **step 1 is built (2026-12-03)**; what's verified and what isn't is in [HANDOFF.md](HANDOFF.md). Step 2
-(jewelry and watches) is not started.
+(watches and jewelry) is planned below.
 
 ## Why
 
@@ -169,6 +169,129 @@ pick changed a different card; a muted accent passed in the Neutral mood; a two-
 three accents; a trip day whose clothes were deleted still counted as an outfit because its bag survived; and a
 test depended on the phone's language. A third pass found two more in how a stylist pick stays in step with its
 suggestion; both are fixed (the two bullets under Stylist above).
+
+## Step 2 design: watches and jewelry
+
+Status: **planned (2026-12-03)**, reviewed by Codex before building (its notes are at the end of this section).
+Nadav asked for it next. Sunglasses, gloves and ties stay in `accessory`; nobody asked for them and each needs its
+own rule (sun, cold hands, a collar).
+
+### What makes these different from step 1
+
+- **A photo can't measure their color.** Polished steel or gold measures as whatever it reflects, so the color
+  clusters of a watch or a chain can't be trusted the way a bag's can.
+- **People own few and wear the same one most days.** With one watch, the right behaviour is to show it whenever it
+  isn't wrong (not at the gym unless it's a sports watch), not to hold it back for a perfect match.
+- **They're small.** They never set an outfit's palette, so they don't count as a color worn when a bag or scarf is
+  judged.
+
+### Decisions
+
+1. **Two new categories: `watch` and `jewelry`.** Both are extras (`isExtra`). FitMe suggests at most one watch and
+   at most one piece of jewelry for an outfit, like every other kind; necklace, bracelet, ring and earrings are the
+   piece's type (`subcategory`), and a pair of earrings is one piece. This is a rule of suggesting and editing, not
+   of storage. Its cost is real for someone who wears studs and a ring every day; it's listed under "Not in step 2".
+2. **A new field, `Item.metal: MetalTone?`**: what the metal looks like, not what it's made of. `gold` (yellow gold,
+   brass), `silver` (silver, steel, white gold, platinum), `rose` (rose gold, copper), `mixed` (two-tone) and `none`
+   (no metal showing: beads, cord, a rubber sports watch). Nil when it isn't known: every piece from before this,
+   and a piece the tagger couldn't tell. The tagger sets it; the item editor shows it for watches and jewelry.
+3. **Scoring and identity don't change**, as in step 1: watch and jewelry are extras, chosen after the outfits are
+   ranked, outside `Outfit.id`.
+4. **Chosen last**: `Finishing.order` becomes scarf, hat, bag, belt, watch, jewelry.
+
+### Rules
+
+| Kind | Worn when |
+|---|---|
+| Both | Everything that holds for all extras in step 1: available, formality within the occasion's range ±1 and the dress code, within a step and a half of the clothes, no `sporty` or `outdoor` gear on dressed-up occasions, pattern and statement budgets, style mix. |
+| Watch | A run or the gym: only a `sporty` one. A hike or the beach: `sporty` or `outdoor`. A `sporty` watch (a fitness tracker, a rubber sports watch) elsewhere only for casual and travel. |
+| Jewelry | Not suggested for sport, a hike or the beach. That's a cautious default, not a verdict on studs or a ring; it can't be added there either (see "Not in step 2"). |
+
+The beach means dry wear: FitMe doesn't judge whether a watch can go in the water. And the table isn't the whole
+test: an everyday steel watch (formality 3) is inside the beach's range but two steps from swim shorts, so the
+"within a step and a half of the clothes" rule still leaves it out.
+
+**Color.** A watch or a piece of jewelry never brings a clash:
+
+- **Metal or unknown** (`metal` is a tone, or nil): its measured colors aren't read at all. It goes with any
+  clothes, as a neutral does (0.95).
+- **Known to show no metal** (`metal == .none`): judged by its colors like a bag (`colorFit`), Neutral mood
+  included.
+- **Metals worn together are a preference, never a reason to leave a piece out.** Against the other metal piece
+  worn (the watch when jewelry is judged, and the jewelry when a watch is): the same tone 1, gold with rose, or
+  mixed with anything, 0.97, gold or rose with silver 0.9; this multiplies the color above. It's symmetric, so the
+  same pair gets the same answer whichever is chosen first ("Outfits with this ring", a watch swap).
+
+**What counts as worn:** a watch or piece of jewelry is never among the colors worn when another extra is judged
+(`colorFit`'s pairing and its three-accent count), whatever its metal and in whatever order the pieces are chosen.
+Its pattern and statement still count toward the budgets, and the tagger is told that reflections, a dial's logo
+and ordinary links are neither a bold pattern nor a statement.
+
+**Ranking** among those that pass is step 1's blend (color, dress code, style), ties to the lower ID.
+
+### Packing
+
+- Watch and jewelry join the kind-by-kind pass after the belt, unchanged: beyond what the user is bringing, none,
+  one or two of a kind, by most slots finished, then fewest pieces, then cost, then fit. Costs (watch 0.2, jewelry
+  0.1) only break ties; a second watch is packed only when it finishes a day the first can't.
+- The limits are limits on what FitMe adds: pieces the user brings always stay (and can take the bag past
+  `maxItems`), a bag edited by hand is never pruned, and with the bag at `maxItems` no watch or jewelry is added.
+- The pass stays greedy across kinds: a watch chosen first can use the last place under a limit, or the one
+  statement, that a piece of jewelry would have had.
+
+### App
+
+- **Tagging**: the prompt names the two categories (jewelry and watches leave `accessory`) and asks for `metal`,
+  answering "unknown" when it can't tell (stored as nil). Formality: 1 a fitness tracker or rubber sports watch; 2 a
+  field or dive watch, beads, cord or leather jewelry; 3 an everyday steel or leather-strap watch, a plain chain,
+  studs, a signet ring; 4 a slim dress watch, pearls, fine jewelry; 5 evening jewelry. Style: a fitness tracker or
+  rubber sports watch is `sporty`, a field watch on a canvas strap `outdoor`. Warmth 1, fit regular.
+- **Item editor**: a Metal picker for watches and jewelry ("Not sure" is nil).
+- **Closet, filters, pickers**: sections "Watches" and "Jewelry" from `ItemCategory.allCases`; symbols for both.
+- **Outfit card**: the caption names at most three extras, in the order they're listed in the outfit's detail,
+  then "and N more". The collage sizes its extras column for the number of extras, so six fit the height of the
+  card.
+- **Outfit detail**: rows, swap, "Without it" and "Add" work per kind as they do for a bag.
+- **Stylist**: Today's stylist still sees the clothes only. The trip reviewer sees everything packed: a metal piece
+  is described by its metal tone instead of measured colors, and the prompt says extras finish an outfit and never
+  fix a day without one.
+- **Demo closet**: two watches (steel, brown leather strap) and two pieces of jewelry (a silver chain, a gold
+  bracelet), without photos until Nadav approves the image credits.
+
+### Stored data
+
+- `ItemRecord.category` gains two cases, and `ItemRecord.metal` is a new optional property, nil for every existing
+  row. `Item` and the capture draft's `ItemTags` decode without it.
+- Stored outfits keep what was saved or worn and are never finished again on read, as in step 1.
+- A watch or necklace filed under Other accessories before this stays unstyled until its category is edited.
+
+### Not in step 2
+
+- More than one piece of jewelry in an outfit (earrings with a necklace), and adding jewelry or a watch the rules
+  leave out (a ring at the beach).
+- Matching a leather strap to the shoes. A watch's measured color may be its dial or case, so the strap's leather
+  can't be read reliably without another field.
+- Choosing gold or silver by the clothes' colors. Whether black, white and grey "lean cool" is doubtful, and green
+  and pink go either way; with no reliable rule it's left out.
+- Necklines; a belt buckle's or a bag's hardware; skin tone; sunglasses, gloves, ties; learning which watch you
+  like.
+
+### Not checkable here
+
+Whether the camera cut-out keeps a thin chain or a watch on a real phone, and how well the tagger tells metal tones
+apart. Both need Nadav's phone.
+
+### From Codex's review of this plan (2026-12-03)
+
+Adopted: metals worn together as a small symmetric preference instead of a veto (the veto gave different answers
+depending on which piece was chosen first); watches and jewelry kept out of the colors worn in every path, not only
+by choosing them last; an explicit `none` beside nil, and unknown metal treated as neutral instead of falling back
+to the measured colors the field exists to avoid; the tagger told what isn't a pattern or a statement; the beach
+rule without water resistance; the collage sized by the number of extras and the caption's three named in a stated
+order; the packing limits written as limits on what FitMe adds; the trip reviewer told about metal and that extras
+aren't fixes; one jewelry category, with the limit stated as a rule of suggesting.
+
+Dropped on its advice: the leather-strap rule and the warm/cool table (both under "Not in step 2").
 
 ## Checks
 

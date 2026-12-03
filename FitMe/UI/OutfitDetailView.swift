@@ -237,14 +237,14 @@ struct OutfitDetailView: View {
     }
 
     /// "Beige and white · Casual · Light · Relaxed fit" for clothes; a bag or belt has no warmth or fit to speak of,
-    /// and a hat or scarf only warmth.
+    /// and shoes, a hat or a scarf only warmth.
     static func details(of item: Item) -> String {
         let colors = item.significantColors.map(\.name).joined(separator: " and ")
         var details = [colors.capitalizingFirstLetter, ScaleLabels.formality(item.formality)]
         if item.category.isCore || item.category == .hat || item.category == .scarf {
             details.append(ScaleLabels.warmth(item.warmth))
         }
-        if item.category.isCore {
+        if item.category.hasFit {
             details.append("\(item.fit.title) fit")
         }
         return details.filter { !$0.isEmpty }.joined(separator: " · ")

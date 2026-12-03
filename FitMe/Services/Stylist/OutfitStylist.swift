@@ -92,7 +92,7 @@ struct ClaudeStylist: OutfitStylist {
     static func describe(_ item: Item) -> String {
         let colors = item.significantColors.map { "\($0.name) \($0.hex)" }.joined(separator: " and ")
         var details = [colors, item.pattern.title.lowercased()]
-        if item.category.isCore {
+        if item.category.hasFit {
             details.append("\(item.fit.rawValue) fit")
         }
         if let fabric = item.fabric {
