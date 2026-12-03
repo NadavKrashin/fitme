@@ -191,8 +191,9 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
 
 ## App icon (2026-12-04)
 
-- [x] A new icon with more pop: a checked tee on warm orange, with dark and tinted appearances; staging on blue
-      with a β; the logo on the welcome screen
+- [x] A new icon with more pop: a bold hanger with a head for a hook, on warm orange, with dark and tinted
+      appearances; staging solid on blue with a β; the logo on the welcome screen (first a checked tee; Nadav
+      chose the hanger the same day)
 - [ ] Nadav looks at it on his own home screen (FitMe β), in light, dark and tinted
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)

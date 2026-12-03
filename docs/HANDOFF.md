@@ -904,15 +904,19 @@ and what is proposed are in [UX_REVIEW.md](UX_REVIEW.md).
 
 Nadav: "Work on the app logo, make it more pop and modern. Consult with codex if needed."
 
-- **What changed:** the icon is a cream T-shirt with a check cut through it, on a warm orange gradient. It replaces
-  Apple's thin `hanger` symbol on navy-brown. The why and the runner-up are in [DECISIONS.md](DECISIONS.md).
+- **What changed:** the icon is a bold cream hanger on a warm orange gradient, and its hook closes into a ring, so
+  it also reads as a head over shoulders. It replaces Apple's thin `hanger` symbol on navy-brown.
   - Dark and tinted appearances are new (`icon-1024-dark.png`, `icon-1024-tinted.png` in each `.appiconset`).
-  - FitMe β is the tee on blue with a β where the check is.
+  - FitMe β is a solid hanger on blue with a β cut through it.
   - The welcome screen shows the logo (`Logo.imageset`; size and corner in `Theme`).
   - `make icons` redraws all of it from `scripts/make-app-icons.swift`. Change the script, never the PNGs.
-- **With Codex (gpt-6.2-sol):** it proposed five directions, judged three contact sheets of eighteen candidates, and
-  reviewed the code. Its two findings were both fixed: the beta icon was identical to production when tinted
-  (hence the β), and the logo's corner radius was hard-coded in the view.
+- **How it got here:** eighteen candidates, with Codex (gpt-6.2-sol) proposing directions and judging contact
+  sheets. Codex and Claude picked a T-shirt with a check, and that shipped first (`7833c76`). Shown both, Nadav
+  chose the hanger. Both entries are in [DECISIONS.md](DECISIONS.md).
+- **Codex's code reviews:** three findings, all fixed. The beta icon was identical to production when tinted (now
+  a solid body with a β); the logo's corner radius was hard-coded in the view; and nothing guarded the first fix,
+  so the generator now refuses to write icons when the two tinted ones differ in under 2% of their pixels (they
+  differ in 3.5%; the refusal was seen by feeding it the same icon twice).
 - **Verified:** `make lint test` and `make verify-release` pass. In the Simulator (iPhone 18 Pro), a Debug and a
   Release build side by side show the blue and the orange icon on the home screen, and a fresh install shows the
   logo on the welcome screen.
@@ -920,7 +924,6 @@ Nadav: "Work on the app logo, make it more pop and modern. Consult with codex if
   - Nothing on a phone, and not the dark or tinted home screen anywhere: the Simulator's home screen was left in
     its default look. The dark and tinted files were only looked at as images.
   - That App Store Connect accepts the new icon set. The staging upload from this push is the first test.
-  - Whether Nadav likes it. It is a matter of taste, and the old icon comes back with a `git revert`.
 
 ## Next steps, in order
 
@@ -930,7 +933,7 @@ Nadav: "Work on the app logo, make it more pop and modern. Consult with codex if
 
 0. **Try on FitMe β:**
    - Look at the new icon on your home screen, in light, dark and tinted (long-press the home screen → Edit →
-     Customize). Say if you'd rather have another direction; the runner-up was a bold hanger whose hook is a head.
+     Customize).
    - Delete and reinstall to see onboarding ask for taste; then judge Today's order with two or three colors loved
      and one avoided.
    - Photograph a watch and a chain or ring: does the cut-out keep them, and are the category, metal and dress

@@ -2,9 +2,9 @@
 // Renders the app icons into the asset catalog: production and staging, each in the light, dark and tinted
 // appearances iOS asks for, plus the logo the welcome screen shows.
 //
-// The mark is a T-shirt with a check cut through it: your clothes, and an outfit picked for you. Staging has a β
-// in place of the check, on blue. It is drawn here as vector paths; nothing is imported, and no SF Symbol is used
-// (Apple's license keeps those out of app icons).
+// The mark is a hanger whose hook closes into a ring, so it also reads as a head over shoulders: your clothes, and
+// you. Staging's hanger is solid with a β cut through it, on blue. Everything is drawn here as vector paths;
+// nothing is imported, and no SF Symbol is used (Apple's license keeps those out of app icons).
 //
 // Usage: swift scripts/make-app-icons.swift
 import AppKit
@@ -102,45 +102,56 @@ func outline(_ corners: [(x: CGFloat, y: CGFloat, radius: CGFloat)]) -> CGPath {
     return path
 }
 
-/// What is cut through the tee: a check on the real app, a β on the test build. The two icons then differ in shape
-/// and not only in color, which a tinted home screen takes away.
-enum Cut {
-    case check, beta
-
-    /// Centered on the chest, around (512, 523).
-    var path: CGPath {
-        switch self {
-        case .check:
-            let stroke = CGMutablePath()
-            stroke.move(to: CGPoint(x: 410, y: 517))
-            stroke.addLine(to: CGPoint(x: 482, y: 589))
-            stroke.addLine(to: CGPoint(x: 614, y: 457))
-            return stroke.copy(strokingWithWidth: 54, lineCap: .round, lineJoin: .round, miterLimit: 10)
-        case .beta:
-            let font = NSFont.systemFont(ofSize: 330, weight: .heavy) as CTFont
-            var characters = Array("β".utf16)
-            var glyphs = [CGGlyph](repeating: 0, count: characters.count)
-            CTFontGetGlyphsForCharacters(font, &characters, &glyphs, characters.count)
-            guard let glyph = CTFontCreatePathForGlyph(font, glyphs[0], nil) else { return CGMutablePath() }
-            let box = glyph.boundingBoxOfPath
-            // Glyph outlines have y up; flip the letter and center it.
-            var placed = CGAffineTransform(translationX: 512 - box.midX, y: 530 + box.midY).scaledBy(x: 1, y: -1)
-            return glyph.copy(using: &placed) ?? glyph
-        }
-    }
+/// Which app the icon is for. The test build's hanger is solid with a β cut through it, so the two icons differ in
+/// shape and not only in color, which a tinted home screen takes away.
+enum Build {
+    case production, staging
 }
 
-/// The mark on the 1024 grid: a short-sleeved tee, 632 wide, with a crew neck and `cut` taken out of it.
-/// It sits 8 above center, where a solid shape with a heavy lower half looks centered.
-func tee(cut: Cut) -> CGPath {
-    let tee = outline([
-        (356, 266, 24), (668, 266, 24), // shoulders
-        (828, 392, 24), (742, 524, 18), (690, 490, 16), // right sleeve and underarm
-        (690, 742, 24), (334, 742, 24), // hem
-        (334, 490, 16), (282, 524, 18), (196, 392, 24), // left underarm and sleeve
-    ])
-    let collar = CGPath(ellipseIn: CGRect(x: 512 - 88, y: 266 - 86, width: 176, height: 172), transform: nil)
-    return tee.subtracting(collar).subtracting(cut.path)
+let lineWeight: CGFloat = 74
+
+func stroked(_ line: CGPath) -> CGPath {
+    line.copy(strokingWithWidth: lineWeight, lineCap: .round, lineJoin: .round, miterLimit: 10)
+}
+
+/// A bold β centered on `center`, `height` tall.
+func beta(center: CGPoint, height: CGFloat) -> CGPath {
+    let font = NSFont.systemFont(ofSize: 300, weight: .heavy) as CTFont
+    var characters = Array("β".utf16)
+    var glyphs = [CGGlyph](repeating: 0, count: characters.count)
+    CTFontGetGlyphsForCharacters(font, &characters, &glyphs, characters.count)
+    guard let glyph = CTFontCreatePathForGlyph(font, glyphs[0], nil) else { return CGMutablePath() }
+    let box = glyph.boundingBoxOfPath
+    let scale = height / box.height
+    // Glyph outlines have y up; flip the letter, size it and center it.
+    var placed = CGAffineTransform(translationX: center.x, y: center.y)
+        .scaledBy(x: scale, y: -scale)
+        .translatedBy(x: -box.midX, y: -box.midY)
+    return glyph.copy(using: &placed) ?? glyph
+}
+
+/// The mark on the 1024 grid: a hanger whose hook closes into a ring, so it also reads as a head over shoulders.
+/// Clothes, and you.
+func hanger(for build: Build) -> CGPath {
+    let apex = CGPoint(x: 512, y: 500)
+
+    // The hook starts at the ring's lower left, goes over the top and comes down the neck to the shoulders. The gap
+    // it leaves at the lower left is what keeps it a hook.
+    let hook = CGMutablePath()
+    let ring = CGPoint(x: apex.x, y: apex.y - 58 - 98)
+    hook.addArc(center: ring, radius: 98, startAngle: 166 * .pi / 180, endAngle: 450 * .pi / 180, clockwise: false)
+    hook.addLine(to: apex)
+
+    // Shoulders and bar: a triangle with rounded ends.
+    let body = outline([(apex.x, apex.y, 0), (116, 744, 46), (908, 744, 46)])
+
+    switch build {
+    case .production:
+        return stroked(hook).union(stroked(body))
+    case .staging:
+        let letter = beta(center: CGPoint(x: apex.x, y: 668), height: 176)
+        return stroked(hook).union(stroked(body)).union(body).subtracting(letter)
+    }
 }
 
 // MARK: Drawing
@@ -151,7 +162,7 @@ func gradient(_ stops: [Stop]) -> CGGradient {
 
 /// The icon as a square image with no alpha channel (the App Store rejects icons that have one) and no rounded
 /// corners (iOS masks the square).
-func icon(_ look: Look, cut: Cut = .check) -> CGImage {
+func icon(_ look: Look, for build: Build = .production) -> CGImage {
     let context = CGContext(
         data: nil,
         width: Int(side),
@@ -183,13 +194,13 @@ func icon(_ look: Look, cut: Cut = .check) -> CGImage {
         )
     }
 
-    // No drop shadow under the mark: it turns the hem fuzzy at home-screen size, and iOS adds its own depth.
-    context.addPath(tee(cut: cut))
+    // No drop shadow under the mark: it turns edges fuzzy at home-screen size, and iOS adds its own depth.
+    context.addPath(hanger(for: build))
     context.clip()
     context.drawLinearGradient(
         gradient(look.mark),
-        start: CGPoint(x: 300, y: 266),
-        end: CGPoint(x: 724, y: 742),
+        start: CGPoint(x: 260, y: 200),
+        end: CGPoint(x: 770, y: 780),
         options: diagonal
     )
     return context.makeImage()!
@@ -217,13 +228,31 @@ func write(_ image: CGImage, to path: String) throws {
     try png.write(to: URL(fileURLWithPath: path))
 }
 
+/// The share of pixels that differ between two icons.
+func difference(_ first: CGImage, _ second: CGImage) -> Double {
+    guard let one = first.dataProvider?.data as Data?, let other = second.dataProvider?.data as Data?,
+          one.count == other.count
+    else { return 1 }
+    let pixels = stride(from: 0, to: one.count, by: 4)
+    let changed = pixels.count { one[$0 ..< $0 + 3] != other[$0 ..< $0 + 3] }
+    return Double(changed) / Double(pixels.underestimatedCount)
+}
+
 // MARK: Output
 
-for (name, looks, cut) in [("AppIcon", production, Cut.check), ("AppIcon-Staging", staging, Cut.beta)] {
+/// A tinted home screen takes the color away, so the two builds have to differ in shape. Staging's solid body covers
+/// about 4% of the icon that production's open one leaves empty.
+let apart = difference(icon(tinted, for: .production), icon(tinted, for: .staging))
+guard apart > 0.02 else {
+    FileHandle.standardError.write(Data("Staging and production look alike when tinted; nothing written.\n".utf8))
+    exit(1)
+}
+
+for (name, looks, build) in [("AppIcon", production, Build.production), ("AppIcon-Staging", staging, Build.staging)] {
     let folder = "\(catalog)/\(name).appiconset"
-    try write(icon(looks.light, cut: cut), to: "\(folder)/icon-1024.png")
-    try write(icon(looks.dark, cut: cut), to: "\(folder)/icon-1024-dark.png")
-    try write(icon(tinted, cut: cut), to: "\(folder)/icon-1024-tinted.png")
+    try write(icon(looks.light, for: build), to: "\(folder)/icon-1024.png")
+    try write(icon(looks.dark, for: build), to: "\(folder)/icon-1024-dark.png")
+    try write(icon(tinted, for: build), to: "\(folder)/icon-1024-tinted.png")
 }
 
 /// The logo inside the app is the production icon, at 72 points.

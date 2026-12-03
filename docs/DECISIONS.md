@@ -5,6 +5,21 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: The app icon is the hanger with a head, by Nadav's choice
+
+- **Supersedes** the mark in the entry below (the checked tee). The rest of that entry stands: the orange field,
+  the dark and tinted appearances, drawing in code with no shadow, the logo on the welcome screen.
+- **Decision:**
+  - Shown both, Nadav chose the runner-up ("Switch"): a bold hanger whose hook closes into a ring, so it also
+    reads as a head over shoulders. Clothes, and you.
+  - On the 1024 grid: a 74-wide round line; the ring has radius 98 and is open from its lowest point to its lower
+    left, which keeps it a hook; the shoulders are a triangle 792 wide with rounded ends.
+  - Staging's hanger is solid, with a β cut through it, on blue. A β under an open hanger would be 7 px tall on a
+    home screen; a solid body differs from an open one at any size, tinted or not.
+- **Why:** it is his app and a matter of taste. The hanger says "closet" at once, and the head is the app's name.
+- **Known cost:** a line has less weight than a solid shape at 60 px, which is why Codex and Claude had ranked the
+  tee first.
+
 ### 2026-12-04: The app icon is a checked tee, drawn in code
 
 - **Context:** Nadav asked for a logo with "more pop", more modern. The old icon was Apple's `hanger` symbol, thin
