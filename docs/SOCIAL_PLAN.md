@@ -15,6 +15,8 @@ today (closet, suggestions, packing) keeps working, signed in or not.
 | Audience | **A profile is public or private.** Public: anyone can see and follow. Private: only followers you approve. |
 | Post format | **A collage of cataloged pieces, plus an optional photo** of the fit being worn. |
 | "Grab it" | **Both equally**: make it from my closet, and links to buy the pieces. |
+| Comments | **Not now.** Kept as an option for a second version. |
+| Seed looks | **A few, not a requirement.** The network should grow from what people share, not from curated content. |
 
 Both reviewers advised testing demand before committing (share links first, a network only if people use them). The
 owner chose to commit. The plan honours that and keeps one piece of the advice: the part only FitMe can do ships
@@ -144,8 +146,21 @@ App Store guideline 1.2 applies from the first upload, including in an invite-on
 | Contact | A private address on the site and in the app (today's site only links to public GitHub issues). |
 | Terms | Agreed at sign-up, zero tolerance for abusive content. |
 
+**Why someone has to moderate at all.** Once FitMe hosts what people post, the owner is responsible for it:
+Apple requires reports to be answered promptly and removes apps that don't; the law sets deadlines for removing
+some content (intimate images posted without consent) and requires reporting other content (child sexual abuse
+material); and the automated checks will sometimes be wrong in both directions. That work is small at invite-only
+size (minutes a week), but it can't wait two weeks while the owner is on a trip.
+
+**So coverage is automatic first, a person second:**
+- A reported post is **hidden at once** until someone reviews it.
+- If a report waits longer than 24 hours, **publishing pauses for everyone** until the queue is cleared.
+- With those two in place, the owner alone can run the invite-only stage (S3).
+- A **named backup person** who can use the operator page is required before public profiles open (S4).
+
 **Gates before the first invite-only upload (S3):**
-- A **named backup moderator**, and a drill of report → remove → appeal, of a classifier outage, and of a backlog.
+- The two automatic safeguards above, and a drill of report → remove → appeal, of a classifier outage, and of a
+  backlog.
 - **Launch countries chosen**, and for each: the age rules (an "I'm 18" tick alone doesn't settle underage use), the
   duty to report child sexual abuse material and preserve evidence, removal of nonconsensual intimate imagery within
   the legal deadline (Apple has required this explicitly since October 2026), and copyright notice and
@@ -195,7 +210,7 @@ Each ships to TestFlight and is useful alone. Sizes are relative.
 
 | # | Milestone | What ships | Server | Size |
 |---|---|---|---|---|
-| **S1** | **Make it mine** | `LookMatcher`; a **Looks** screen with about 20 looks made by the owner, bundled in the app with their own images and checked links; Make it mine and links on each; share a fit as an image. Feedback collected by hand. | None | M |
+| **S1** | **Make it mine** | `LookMatcher`; **send a fit to a friend** as a file through Messages or AirDrop, which opens in their FitMe with Make it mine and the links; a **Looks** screen that keeps received looks, with a handful from the owner so it isn't empty on day one; share a fit as an image. Feedback collected by hand. | None | M |
 | **S2** | **Accounts and audience** | Sign in with Apple, sessions, profiles (public / private), follow and requests, block, delete account. No posting yet. Every row of "who sees what" tested. | New Worker, D1 | M |
 | **S3** | **Posting, invite-only** | The composer (collage, preview, audience), Following feed, like, save, report, the image pipeline and checks, the operator page, the publishing pause. Updated privacy, terms, guidelines. | R2, Queues | L |
 | **S4** | **Public and discovery** | The domain, web pages and links that open the app; Explore; search by piece and "How do people wear this?"; Piece posts; "you can make 3 of 4" labels; the gap count if it tested well. | Domain | L |
@@ -203,8 +218,8 @@ Each ships to TestFlight and is useful alone. Sizes are relative.
 | **S6** | **Worn photos** | The optional photo on a fit, with the stricter check and consent step. | Stricter checks | M |
 
 **Checks before moving on:**
-- **After S1** (20 testers, two weeks): at least 5 save or wear a second remade look, and at least 5 share a fit
-  unprompted. If not, fix Make it mine before building the network around it.
+- **After S1** (20 testers, two weeks): at least 5 save or wear a second remade look, and at least 5 send a fit to
+  someone unprompted. If not, fix Make it mine before building the network around it.
 - **Before S3 opens:** the gates in section 5.
 - **After S3** (four weeks): at least 5 people post weekly without being asked, recipients keep remaking, and
   moderation takes under two hours a week.
@@ -216,19 +231,18 @@ screens depend on the first two.
 
 ## 8. Not in this epic
 
-Comments, direct messages, video, affiliate links and creator tools, resale or swapping, syncing or backing up the
+Comments (an option for a second version), direct messages, video, affiliate links and creator tools, resale or swapping, syncing or backing up the
 closet, Android, feeds ranked by popularity or by closet, and anything social through the Claude proxy.
 
 ## 9. Open questions for the owner
 
-1. **Comments:** both reviewers recommend leaving them out of this epic (they're where most moderation work comes
-   from). Agree, or are they essential to "a real network" for you?
-2. **Launch countries and minimum age:** which countries first, and 18+ (recommended) or younger?
-3. **Backup moderator:** who? Needed before the first invite-only upload.
-4. **The first looks:** will you make about 20 seed looks, and will friends add theirs?
-5. **Navigation:** Feed as a main tab with Saved and Settings under "You" (recommended), or keep today's five tabs?
-6. **Budget:** a monthly ceiling for hosting and image checks.
-7. **Name and domain:** a domain is needed by S4. Under the FitForMe name, or a new name for the network?
+Answered 2026-12-03: comments (not now), seed looks (a few, not a requirement). Still open:
+
+1. **Launch countries and minimum age:** which countries first, and 18+ (recommended) or younger?
+2. **Backup moderator:** who? Needed before public profiles open (S4), not before.
+3. **Navigation:** Feed as a main tab with Saved and Settings under "You" (recommended), or keep today's five tabs?
+4. **Budget:** a monthly ceiling for hosting and image checks.
+5. **Name and domain:** a domain is needed by S4. Under the FitForMe name, or a new name for the network?
 
 ## 10. Owner tasks no agent can do
 

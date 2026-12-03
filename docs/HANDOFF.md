@@ -651,7 +651,10 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
 
 - Nadav wants a social network for fits as the next epic. The plan, his four decisions, and seven open questions
   are in [SOCIAL_PLAN.md](SOCIAL_PLAN.md); Codex reviewed the idea and the plan. **Nothing is built.**
-- **Next:** Nadav answers the open questions (section 9), then S1 (Make it mine) can start.
+- Answered so far: no comments for now; a few seed looks but not a requirement (S1 sends looks friend to friend as
+  files instead); a backup moderator is only needed before public profiles (S4), with auto-hide on report and an
+  automatic publishing pause covering the invite-only stage.
+- **Next:** S1 (Make it mine) can start when Nadav says so. Five questions remain open (section 9).
 
 ## Next steps, in order
 
