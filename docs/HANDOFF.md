@@ -5,6 +5,21 @@ session (person or agent) updates it before the final commit.
 
 _Last updated: 2026-12-03._
 
+## Code reviews always include Codex
+
+Nadav's rule (2026-12-03): **every code review involves Codex**, alongside whatever else reviews the change. The
+Codex CLI is bundled with the ChatGPT app and is already signed in:
+
+```bash
+/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex review -c model='"gpt-6.2-sol"' "Review the changes in \`git diff <base>..HEAD\` for correctness bugs and violations of CLAUDE.md and docs/ENGINEERING_STANDARDS.md. Give file:line, the failing scenario, and severity."
+```
+
+- Use the **sol** model (`gpt-6.2-sol`, or the newest `*-sol` in Codex's model list).
+- `--base`, `--commit` and `--uncommitted` can't be combined with custom instructions; put the range in the
+  instructions as above.
+- Check each finding against the code before acting on it. Fix confirmed ones test-first, and say which ones you
+  disagreed with and why.
+
 ## Current state
 
 - **Phases 0 to 2 are done, Phase 3 (the trip packer) is built, and Phase 4 (learning and insights) is built:**
