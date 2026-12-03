@@ -882,7 +882,8 @@ and what is proposed are in [UX_REVIEW.md](UX_REVIEW.md).
   a visible switch for loved and avoided colors; the camera and review-list wording; trips with an empty closet;
   the unreadable Next button; the trip's and the packing list's counts; plainer words in the editor and Insights.
 - **Proposed, not done:** eight changes to how the app is organized. The first, an outfit before the setup, would
-  undo part of "taste is asked in onboarding", so it is Nadav's call.
+  undo part of "taste is asked in onboarding"; Nadav said "not now" to it. The other seven haven't been put to
+  him one by one.
 - **Codex:** one UX review from 24 screenshots and the code, then a code review of the fixes (14 findings, all
   fixed and not sent back). Three of those fixes have tests written with them, not seen failing first: the weather
   after returning from Settings, a one-piece closet's message, and onboarding's Back agreeing with a relaunch.

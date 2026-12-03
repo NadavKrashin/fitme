@@ -185,7 +185,8 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
 
 - [x] Quick fixes: location asked only on a tap, an outfit on screen when Today opens, onboarding progress and
       Back, the color switch, review-list wording, trips with an empty closet, plainer words
-- [ ] Nadav decides on the eight proposals in the review (an outfit before the homework comes first)
+- [ ] Nadav decides on the proposals in the review. The first, an outfit before the setup, he set aside
+      ("not now", 2026-12-03); the other seven are open
 - [ ] Watch three new testers go through the first five minutes
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)

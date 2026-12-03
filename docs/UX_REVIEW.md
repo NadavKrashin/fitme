@@ -76,7 +76,7 @@ These change how the app is organized, so they weren't done unasked. In the orde
 1. **An outfit before the homework.** Offer a sample outfit on the welcome screen, and ask for AI, the weather and
    taste at the moment each is useful instead of in a row up front. This would undo part of "taste is asked in
    onboarding", which Nadav chose on 2026-12-03, so it is his call. A smaller version: keep the steps, and show a
-   sample Today behind them.
+   sample Today behind them. **Nadav, 2026-12-03: not now.** Onboarding stays as it is.
 2. **A guided first import.** For the first photos only: name, category, add. The other fields (pattern, fit,
    dress code, warmth, fabric, style) under "More details". Today then says "See your first outfit".
 3. **Buttons with words on the outfit card.** ♥ and ✕ have no labels; ✕ hides the outfit for good and teaches
