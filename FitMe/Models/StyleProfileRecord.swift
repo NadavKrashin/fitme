@@ -18,9 +18,7 @@ final class StyleProfileRecord {
     var profile: StyleProfile {
         get {
             var decoded = (try? JSONDecoder().decode(StyleProfile.self, from: profileData)) ?? StyleProfile()
-            if decoded.learnedAsOf == nil, !decoded.isEmpty {
-                decoded.learnedAsOf = updatedAt
-            }
+            decoded.dateUndatedReactions(asOf: updatedAt)
             return decoded
         }
         set {

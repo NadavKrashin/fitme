@@ -107,6 +107,56 @@ struct FeedbackRecorderTests {
         #expect(profile.pairAffinity == old.pairAffinity)
     }
 
+    /// A ♥ from before reactions faded counted in full until the upgrade. Un-saving it afterwards takes all of it
+    /// back (Codex review, 2026-12-03: it took back only what a like from that day would have kept).
+    @Test func unsavingALikeFromBeforeFadingTakesItAllBack() throws {
+        let liked = try outfit(["t07", "b04", "s03"])
+        let likedOn = Date(timeIntervalSince1970: 1_790_000_000)
+        var old = StyleProfile()
+        old.record(.liked, for: liked, on: likedOn)
+        old.learnedAsOf = nil
+        container.mainContext.insert(SavedOutfit(outfit: liked, occasion: .casual, savedAt: likedOn))
+        container.mainContext.insert(StyleProfileRecord(
+            profile: old,
+            updatedAt: likedOn.addingTimeInterval(StyleProfile.halfLife)
+        ))
+        let recorder = FeedbackRecorder(context: container.mainContext)
+
+        recorder.unlike(liked)
+
+        #expect(recorder.profile().pairAffinity.isEmpty)
+        #expect(recorder.profile().colorAffinity.isEmpty)
+    }
+
+    /// A wear logged after the upgrade for an earlier day (a trip day) was learned already faded; removing it takes
+    /// back that much, leaving the old likes as they were (Codex review, 2026-12-03).
+    @Test func removingABackdatedWearLoggedAfterTheUpgradeLeavesNoTrace() throws {
+        let liked = try outfit(["t07", "b04", "s03"])
+        let lastSaved = Date(timeIntervalSince1970: 1_790_000_000)
+        var old = StyleProfile()
+        old.record(.liked, for: liked, on: lastSaved.addingTimeInterval(-StyleProfile.halfLife))
+        old.learnedAsOf = nil
+        container.mainContext.insert(StyleProfileRecord(profile: old, updatedAt: lastSaved))
+        let worn = try outfit(["t13", "b06", "s01"])
+        for item in worn.items {
+            container.mainContext.insert(ItemRecord(item: item))
+        }
+        let recorder = FeedbackRecorder(context: container.mainContext)
+        let before = recorder.profile()
+
+        let entry = recorder.wear(
+            worn,
+            occasion: .casual,
+            on: lastSaved.addingTimeInterval(-86400)
+        )
+        recorder.unwear(entry)
+
+        let after = recorder.profile()
+        for key in Set(after.pairAffinity.keys).union(before.pairAffinity.keys) {
+            #expect(abs((after.pairAffinity[key] ?? 0) - (before.pairAffinity[key] ?? 0)) < 1e-9, "\(key)")
+        }
+    }
+
     @Test func savedOutfitsAreUniqueAndRemovable() throws {
         let outfit = try outfit(["t13", "b04", "s03"])
         let recorder = FeedbackRecorder(context: container.mainContext)

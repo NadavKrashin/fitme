@@ -171,7 +171,6 @@ private struct TripHeadline: View {
     let details: TripDetails
 
     var body: some View {
-        let uncovered = details.outfits.count(where: { !$0.isCovered })
         let repeats = details.outfits.count(where: \.repeatsAPiece)
         let tooCold = details.outfits.count(where: \.isTooCold)
         VStack(alignment: .leading, spacing: 10) {
@@ -181,21 +180,19 @@ private struct TripHeadline: View {
             Text(details.bagSummary(separator: " → "))
                 .font(Theme.display(30))
                 .foregroundStyle(Theme.ink)
-            if uncovered == 0 {
+            let uncoveredNotes = details.uncoveredNotes
+            if uncoveredNotes.isEmpty {
                 Label(
                     "Dresses all \(details.outfits.count) plans across \(details.dayCountText)",
                     systemImage: "checkmark.seal"
                 )
                 .font(.subheadline)
                 .foregroundStyle(Theme.sageInk)
-            } else {
-                Label(
-                    "\(uncovered) plan\(uncovered == 1 ? "" : "s") need\(uncovered == 1 ? "s" : "") something your "
-                        + "closet doesn't have",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.subheadline)
-                .foregroundStyle(Theme.terracotta)
+            }
+            ForEach(uncoveredNotes, id: \.self) { note in
+                Label(note, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.terracotta)
             }
             if tooCold > 0 {
                 Label(

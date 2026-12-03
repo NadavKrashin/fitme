@@ -34,9 +34,10 @@ struct TripPlanner: Sendable {
         profile: StyleProfile
     ) async -> TripDetails {
         let ids = Set(packedIDs)
-        let packed = Self.packable(closet).filter { ids.contains($0.id) }
+        let packable = Self.packable(closet)
+        let packed = packable.filter { ids.contains($0.id) }
         let result = PackingOptimizer(generator: generator, options: options(for: details))
-            .plan(packed: packed, trip: Self.engineDays(details), profile: profile)
+            .plan(packed: packed, trip: Self.engineDays(details), profile: profile, closet: packable)
         return Self.applying(result, to: details)
     }
 
@@ -117,7 +118,8 @@ struct TripPlanner: Sendable {
                 dayIndex: assignment.dayIndex,
                 occasion: assignment.occasion,
                 itemIDs: assignment.outfit?.outfit.items.map(\.id) ?? [],
-                isTooCold: assignment.outfit?.isWarmEnough == false
+                isTooCold: assignment.outfit?.isWarmEnough == false,
+                needsUnpackedPieces: assignment.closetCouldDress
             )
         }
         updated = markingRepeats(in: updated, items: result.items)

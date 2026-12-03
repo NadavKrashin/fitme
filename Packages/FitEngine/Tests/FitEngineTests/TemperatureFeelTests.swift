@@ -59,6 +59,38 @@ struct TemperatureFeelTests {
         #expect(group.context.dressingWeather.feelsLikeC == 6)
     }
 
+    /// Trip days share outfits when they fall in the same temperature band. The band is the one the person is
+    /// dressed for: at 17° and 21°, someone who runs warm is dressed for 20° and 24°, which need different shoes.
+    @Test func tripDaysAreGroupedByHowTheyFeel() {
+        let days = [17.0, 21].enumerated().map { offset, feelsLike in
+            TripDay(
+                date: Fixtures.startDate.addingTimeInterval(Double(offset) * 86400),
+                weather: Weather(feelsLikeC: feelsLike),
+                occasions: [.casual]
+            )
+        }
+        let average = TripPlan(trip: days, laundryEveryNDays: nil, profile: StyleProfile())
+        let warm = TripPlan(trip: days, laundryEveryNDays: nil, profile: StyleProfile(temperatureFeel: .runsWarm))
+
+        #expect(average.slots[0].group == average.slots[1].group)
+        #expect(warm.slots[0].group != warm.slots[1].group)
+    }
+
+    /// 23° and 27° are different bands (a light jumper is fine at the first, not the second) even though both
+    /// start at the same warmth; for someone who runs warm, 20° and 24° feel like them (Codex review, 2026-12-03).
+    @Test func daysInDifferentBandsNeverShareAGroup() {
+        let days = [20.0, 24].enumerated().map { offset, feelsLike in
+            TripDay(
+                date: Fixtures.startDate.addingTimeInterval(Double(offset) * 86400),
+                weather: Weather(feelsLikeC: feelsLike),
+                occasions: [.casual]
+            )
+        }
+        let warm = TripPlan(trip: days, laundryEveryNDays: nil, profile: StyleProfile(temperatureFeel: .runsWarm))
+
+        #expect(warm.slots[0].group != warm.slots[1].group)
+    }
+
     @Test func profilesSavedBeforeTheSettingFeelAverage() throws {
         let json = Data(#"{"pairAffinity":{}}"#.utf8)
         #expect(try JSONDecoder().decode(StyleProfile.self, from: json).temperatureFeel == .average)

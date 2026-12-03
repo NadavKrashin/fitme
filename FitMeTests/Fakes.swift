@@ -159,12 +159,15 @@ struct FakeLocator: Locating {
 /// Picks the last candidate, so tests can tell it chose from what it was given.
 struct FakeStylist: OutfitStylist {
     var error: Error?
+    /// Picks the engine's best candidate (also the first suggestion) instead of its last.
+    var picksBest = false
 
     func pick(from candidates: [ScoredOutfit], context _: OutfitContext) async throws -> [StylistPick] {
         if let error {
             throw error
         }
-        return candidates.suffix(1).map { StylistPick(outfit: $0, reason: "Works.") }
+        let picked = picksBest ? candidates.prefix(1) : candidates.suffix(1)
+        return picked.map { StylistPick(outfit: $0, reason: "Works.") }
     }
 }
 

@@ -34,6 +34,9 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     /// The date the affinities are counted at. Nil before anything was learned, and in profiles saved before reactions
     /// faded: those count in full until they're given a date.
     public var learnedAsOf: Date?
+    /// For a profile saved before reactions faded: the date it was given, until which its reactions counted in full.
+    /// Undoing one of them takes back all of it.
+    public var countedInFullUntil: Date?
     /// Set by the user, not learned: it survives `forgetLearned()` and doesn't count toward `isEmpty`.
     public var temperatureFeel: TemperatureFeel
 
@@ -45,12 +48,14 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         colorAffinity: [String: Double] = [:],
         rejectedOutfitIDs: Set<String> = [],
         learnedAsOf: Date? = nil,
+        countedInFullUntil: Date? = nil,
         temperatureFeel: TemperatureFeel = .average
     ) {
         self.pairAffinity = pairAffinity
         self.colorAffinity = colorAffinity
         self.rejectedOutfitIDs = rejectedOutfitIDs
         self.learnedAsOf = learnedAsOf
+        self.countedInFullUntil = countedInFullUntil
         self.temperatureFeel = temperatureFeel
     }
 
@@ -63,6 +68,7 @@ public struct StyleProfile: Codable, Equatable, Sendable {
             colorAffinity: c.decodeIfPresent([String: Double].self, forKey: .colorAffinity) ?? [:],
             rejectedOutfitIDs: c.decodeIfPresent(Set<String>.self, forKey: .rejectedOutfitIDs) ?? [],
             learnedAsOf: c.decodeIfPresent(Date.self, forKey: .learnedAsOf),
+            countedInFullUntil: c.decodeIfPresent(Date.self, forKey: .countedInFullUntil),
             temperatureFeel: c.decodeIfPresent(TemperatureFeel.self, forKey: .temperatureFeel) ?? .average
         )
     }
@@ -75,6 +81,13 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     /// Drops everything learned from reactions; keeps the user's own settings.
     public mutating func forgetLearned() {
         self = StyleProfile(temperatureFeel: temperatureFeel)
+    }
+
+    /// Gives a profile saved before reactions faded a date: what it learned counts in full as of `date`.
+    public mutating func dateUndatedReactions(asOf date: Date) {
+        guard learnedAsOf == nil, !isEmpty else { return }
+        learnedAsOf = date
+        countedInFullUntil = date
     }
 
     public func rejects(_ outfit: Outfit) -> Bool {
@@ -93,11 +106,26 @@ public struct StyleProfile: Codable, Equatable, Sendable {
 
     /// Takes back a reaction recorded on `recordedOn` (an undo, un-saving an outfit, removing a wear): what's left of
     /// it, not a fresh one. Exact unless an affinity had hit its ±1 limit.
-    public mutating func revert(_ feedback: OutfitFeedback, for outfit: Outfit, recordedOn: Date) {
+    ///
+    /// `loggedOn` is when it was logged, if later than the day it's for (a wear logged for a trip day). A reaction
+    /// logged before the profile was dated (`countedInFullUntil`) counted in full until then; one logged after it was
+    /// added already faded, like any backdated reaction.
+    public mutating func revert(
+        _ feedback: OutfitFeedback,
+        for outfit: Outfit,
+        recordedOn: Date,
+        loggedOn: Date? = nil
+    ) {
         if feedback == .disliked {
             rejectedOutfitIDs.remove(outfit.id)
         }
-        adjust(outfit, by: Self.Rate(feedback), sign: -1, weight: weight(ofReactionOn: recordedOn))
+        let counted = if let cutoff = countedInFullUntil,
+                         (loggedOn ?? recordedOn) < cutoff {
+            cutoff
+        } else {
+            recordedOn
+        }
+        adjust(outfit, by: Self.Rate(feedback), sign: -1, weight: weight(ofReactionOn: counted))
     }
 
     /// How much of what was learned still counts on `date`, 0...1.
@@ -177,10 +205,12 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     public func affinityScore(_ core: [Item], on date: Date) -> Double {
         let pairs = Self.pairs(core)
         guard !pairs.isEmpty else { return 0.5 }
+        // Faded before the cap, as recording a reaction fades the stored values, so both read the same.
+        let strength = strength(on: date)
         let signal = pairs.map { a, b in
-            min(1, max(-1, affinity(a, b) + (Self.colorKey(a, b).flatMap { colorAffinity[$0] } ?? 0)))
+            min(1, max(-1, strength * (affinity(a, b) + (Self.colorKey(a, b).flatMap { colorAffinity[$0] } ?? 0))))
         }
-        return 0.5 + 0.5 * strength(on: date) * signal.reduce(0, +) / Double(pairs.count)
+        return 0.5 + 0.5 * signal.reduce(0, +) / Double(pairs.count)
     }
 
     /// Color pairings learned strongly enough to mention as they stand on `date`, strongest first.

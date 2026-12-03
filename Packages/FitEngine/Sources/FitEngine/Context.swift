@@ -113,9 +113,10 @@ public struct Weather: Codable, Hashable, Sendable {
         )
     }
 
-    /// Days in the same band can share outfits when packing.
+    /// Days in the same band can share outfits when packing. Both ends of the warmth target: two bands can start at
+    /// the same warmth and end at different ones (22–27° and 27°+).
     public var bandKey: String {
-        "\(upperWarmthTarget.lowerBound)\(isRainy ? "r" : "")"
+        "\(upperWarmthTarget.lowerBound)-\(upperWarmthTarget.upperBound)\(isRainy ? "r" : "")"
     }
 }
 

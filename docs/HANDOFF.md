@@ -637,6 +637,16 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   `gh run rerun --failed`.
 - **Not verified yet:** 0.9.3 on a phone (temperature feel, shoe rotation, fading reactions, must-pack limits).
 
+## Codex's review of 0.9.3, fixed (2026-12-03)
+
+- Codex (`gpt-6.2-sol`) reviewed v0.9.2..v0.9.3 and found 8 problems; each was checked against the code, confirmed,
+  and fixed with a failing test first. Codex then reviewed the fixes twice more: 3 and then 3 findings, 5 fixed the
+  same way and 1 declined (beam search, see [DECISIONS.md](DECISIONS.md), 2026-12-03).
+- **Verified:** lint; 178 engine, 214 app, 34 proxy tests.
+- **Not verified yet:** in the Simulator: the cold note with "Always cold", a stylist pick hidden by ✕ (and asking
+  again), a carry-on trip in the cold with a pinned thin jacket ("pieces left at home"). Wears logged in 0.9.3 have
+  no `loggedAt`; one logged for a day before the profile's date is still undone at full weight.
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and

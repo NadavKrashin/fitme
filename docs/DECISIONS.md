@@ -5,6 +5,47 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: Fixes from Codex's review of 0.9.3
+
+- **Decision:** every code review now includes Codex (sol), per Nadav. Its first review (v0.9.2..v0.9.3) found eight
+  real problems, all fixed test-first:
+  - **Cold fallback and bag limits.** `warmestFallback` takes a `where` filter applied *before* picking the warmest,
+    so packing finds the warmest outfit that fits the bag (the coat the jacket limit keeps out no longer hides the
+    windbreaker outfit that fits). `assemble` gets the closet and only dresses a day too cold when nothing in the
+    closet can dress it; a day only the bag is too cold for stays undressed. `plan(packed:closet:)` does the same
+    after hand edits.
+  - **Trip groups use the felt temperature.** Days are grouped by the band of `dressingWeather`, not the forecast,
+    so the temperature setting (and a workout) can't put days that need different clothes in one group.
+  - **Fading reads like recording.** `affinityScore` fades each pairing before capping it at ±1, the way recording
+    a reaction scales the stored values, so an unrelated reaction no longer changes another pairing's weight.
+  - **Undoing a reaction from before fading.** Dating an old profile (`dateUndatedReactions(asOf:)`, called by
+    `StyleProfileRecord`) also sets `countedInFullUntil`; `revert` counts a reaction from before that date as
+    recorded on it, so un-saving an old ♥ takes all of it back.
+  - **Shoes rest at a fixed cost.** Supersedes "multiply novelty by 0.7" (2026-12-02, Shoes take turns): resting
+    shoes subtract 0.3 from novelty, the same 0.3 whatever else was worn. With the top also worn yesterday, novelty
+    can go a little below 0.
+  - **Today:** the cold note uses the temperature setting; stylist picks hidden with ✕ (also while the stylist was
+    answering) stay hidden, and with all of them hidden the section offers to ask again.
+  - **Codex on the fixes** found three more, also fixed test-first: an undressed day the closet could dress is
+    flagged (`SlotAssignment.closetCouldDress` → `PlannedOutfit.needsUnpackedPieces`) and the trip says "pieces left
+    at home", not "something your closet doesn't have"; `revert` takes `loggedOn`, and `WearEntry.loggedAt` records
+    it, so a wear logged after the upgrade for an earlier day is undone at the faded weight it was added with (wears
+    logged before this have no `loggedAt` and fall back to their day).
+  - **A third Codex pass** found two more, fixed test-first: `Weather.bandKey` includes both ends of the warmth
+    target (22–27° and 27°+ start at the same warmth, so they shared a group); "pieces left at home" needs the closet
+    to have an outfit as good as the bag must be (`scoreThreshold`), not just a warm one.
+  - **Declined:** Codex noted that the closet check uses the beam search, so a huge closet could hide its only warm
+    outfit and the bag's cold fallback would show. Every suggestion in the engine uses the same beam (Today, the
+    0.9.3 cold fallback), and no case was found; revisit only with a real one.
+- **Why:** the multiplied shoe rest made rotation five times weaker on days the top repeated; the others are bugs
+  (wrong "nothing warm enough" messages, a too-warm piece on a trip day, residue from a ♥ taken back, a hidden
+  outfit still on screen).
+- **Not changed:** the forecast bands (`warmthTarget`) and the eligibility thresholds aren't aligned even for
+  someone average (a warm coat is off at 16°, inside the 11–17° band), so a trip group dressed for 11° can still give
+  a 16° day a warm coat. Left as is: a group dresses for its coldest day on purpose.
+
+---
+
 ### 2026-12-02: A personal temperature feel shifts the weather FitMe dresses for
 
 - **Decision:** `TemperatureFeel` (always cold … always warm, five steps of 3°) lives in `StyleProfile`, set in

@@ -46,6 +46,40 @@ struct TodayModelTests {
         #expect(TodayModel.coldNote(for: [], coolestC: -4.6) == nil)
     }
 
+    /// The cold note names the temperature the person is dressed for (Codex review, 2026-12-03: it named the
+    /// forecast, so someone who feels the cold read "nothing is warm enough for 9°" while dressed for 3°).
+    @Test func theColdNoteUsesTheTemperatureSetting() async {
+        let layers: Set<ItemCategory> = [.outerwear, .midLayer]
+        let noLayers = closet.filter { !layers.contains($0.category) }
+        let model = makeTodayModel()
+        model.feelsLikeC = 9
+        let feelsTheCold = StyleProfile(temperatureFeel: .runsVeryCold)
+
+        await model.refresh(closet: noLayers, profile: feelsTheCold)
+
+        #expect(model.coldNote(profile: feelsTheCold)?.contains("warm enough for 3°") == true)
+    }
+
+    /// ✕ on a suggestion the stylist also picked hides the stylist's card too; undo brings both back (Codex review,
+    /// 2026-12-03).
+    @Test func dismissingASuggestionHidesItsStylistPick() async throws {
+        let model = makeTodayModel(stylist: FakeStylist(picksBest: true))
+        let recorder = FeedbackRecorder(context: container.mainContext)
+        await model.refresh(closet: closet, profile: StyleProfile())
+        await model.askStylist(closet: closet, profile: StyleProfile())
+        let outfit = try #require(model.suggestions.first)
+        #expect(model.stylistPicks.map(\.outfit) == [outfit])
+
+        model.dismiss(outfit, recorder: recorder)
+        #expect(model.stylistPicks.isEmpty)
+        #expect(model.stylistDisplay == .idle, "with every pick hidden, offer to ask again")
+
+        let undo = try #require(model.toast?.undo)
+        undo()
+        #expect(model.stylistPicks.map(\.outfit) == [outfit])
+        #expect(model.stylistDisplay == model.stylist)
+    }
+
     @Test func emptyClosetGivesNoSuggestions() async {
         let model = makeTodayModel()
         await model.refresh(closet: [], profile: StyleProfile())

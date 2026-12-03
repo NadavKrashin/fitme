@@ -5,6 +5,17 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Trips: a day the bag can't dress but your closet could now says "pieces left at home" instead of "something your
+  closet doesn't have" or "colder than anything in your closet". And when nothing is warm enough, FitMe packs the
+  warmest outfit that fits the bag instead of none.
+- Trips: if you run warm or cold, days are grouped by how they feel to you, so a day that feels warm doesn't get the
+  boots planned for a cooler one.
+- Taking back a ♥ from before reactions faded now removes all of it, and removing a wear logged for an earlier day
+  leaves no trace.
+- Today: the "nothing warm enough" note uses your temperature setting, and an outfit hidden with ✕ also disappears
+  from the stylist's picks (with all of them hidden, you can ask the stylist again).
+- Shoes take turns as much on days the top repeats as on other days.
+
 ## [0.9.3] - 2026-12-03
 
 - Settings → Temperature: tell FitMe how you feel the cold, from "Always cold" to "Always warm". Today, trips and swaps

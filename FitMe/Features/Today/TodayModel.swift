@@ -103,6 +103,25 @@ final class TodayModel {
         stylist = .idle
     }
 
+    /// The cold note for the current suggestions, at the temperature the person is dressed for.
+    func coldNote(profile: StyleProfile) -> String? {
+        Self.coldNote(for: suggestions, coolestC: context(profile: profile).dressingWeather.coolestC)
+    }
+
+    /// What the stylist section shows: with every pick hidden by ✕, the offer to ask again.
+    var stylistDisplay: StylistState {
+        if case .picked = stylist, stylistPicks.isEmpty {
+            return .idle
+        }
+        return stylist
+    }
+
+    /// The stylist's picks, less any outfit hidden with ✕ since (also while the stylist was still answering).
+    var stylistPicks: [StylistPick] {
+        guard case let .picked(picks) = stylist else { return [] }
+        return picks.filter { !dismissed.contains($0.outfit.id) }
+    }
+
     /// Said above the suggestions when even the warmest the closet has is too cold for the day.
     static func coldNote(for suggestions: [ScoredOutfit], coolestC: Double) -> String? {
         guard let first = suggestions.first, !first.isWarmEnough else { return nil }

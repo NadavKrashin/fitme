@@ -345,10 +345,12 @@ public struct OutfitScorer: Sendable {
             }
         }.min() ?? 1
         let shoesNeedRest = core.contains { $0.category == .shoes && (daysSince($0) ?? .infinity) < 2 }
-        return clothes * (shoesNeedRest ? restingShoes : 1)
+        return clothes - (shoesNeedRest ? restingShoesCost : 0)
     }
 
-    static let restingShoes = 0.7
+    /// What resting shoes take off novelty, whatever the clothes' own novelty: 0.3 of the 0...1 scale. With clothes
+    /// worn yesterday too, novelty goes slightly below 0, which only means "even staler".
+    static let restingShoesCost = 0.3
 }
 
 /// Shoe colors as shoe guides group them.

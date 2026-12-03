@@ -44,7 +44,9 @@ struct FeedbackRecorder {
     /// Takes back a wear: the history entry, the learned pairing, and each piece's wear count and date.
     func unwear(_ entry: WearEntry) {
         let pieces = records(Set(entry.itemIDs))
-        updateProfile { $0.revert(.wore, for: Outfit(items: pieces.map(\.item)), recordedOn: entry.wornOn) }
+        updateProfile {
+            $0.revert(.wore, for: Outfit(items: pieces.map(\.item)), recordedOn: entry.wornOn, loggedOn: entry.loggedAt)
+        }
         let previous = entry.previousLastWorn
         for piece in pieces {
             piece.wearCount = max(0, piece.wearCount - 1)

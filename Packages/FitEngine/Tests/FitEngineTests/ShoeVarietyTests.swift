@@ -20,6 +20,27 @@ struct ShoeVarietyTests {
         #expect(OutfitScorer.novelty(core + [sneakers], on: date) == 1)
     }
 
+    /// Yesterday's shoes cost the same whether the top is fresh or was worn yesterday too (Codex review, 2026-12-03:
+    /// the rest multiplied the clothes' novelty, so it shrank to almost nothing when the top repeated).
+    @Test func restingShoesCostTheSameWhateverElseWasWorn() {
+        let date = Fixtures.startDate
+        let yesterday = date.addingTimeInterval(-day)
+        var sneakers = Fixtures.item("s01")
+        var top = Fixtures.item("t05")
+        let trousers = Fixtures.item("b04")
+
+        func shoeCost(topWornOn: Date?) -> Double {
+            top.lastWorn = topWornOn
+            sneakers.lastWorn = nil
+            let rested = OutfitScorer.novelty([top, trousers, sneakers], on: date)
+            sneakers.lastWorn = yesterday
+            return rested - OutfitScorer.novelty([top, trousers, sneakers], on: date)
+        }
+
+        #expect(shoeCost(topWornOn: nil) > 0)
+        #expect(isClose(shoeCost(topWornOn: yesterday), shoeCost(topWornOn: nil), tolerance: 1e-9))
+    }
+
     /// Wearing the top suggestion every day for ten days: the shoes take turns, as the tops do.
     @Test func wearingTheTopPickEveryDayRotatesShoes() {
         for (occasion, feelsLike) in [(Occasion.casual, 20.0), (.casual, 30), (.work, 15)] {

@@ -36,6 +36,21 @@ struct TripDetailsTests {
         #expect(details.laidOut(calendar: calendar).days.allSatisfy { $0.weather == .unknown }, "new dates")
     }
 
+    /// A plan the bag can't dress isn't blamed on the closet (Codex review, 2026-12-03).
+    @Test func uncoveredPlansSayWhetherTheClosetOrTheBagIsShort() {
+        var details = TripFixtures.trip(nights: 2)
+        details.outfits = [
+            PlannedOutfit(dayIndex: 0, occasion: .travel, itemIDs: []),
+            PlannedOutfit(dayIndex: 1, occasion: .casual, itemIDs: [], needsUnpackedPieces: true),
+            PlannedOutfit(dayIndex: 2, occasion: .casual, itemIDs: [], needsUnpackedPieces: true),
+        ]
+
+        #expect(details.uncoveredNotes == [
+            "1 plan needs something your closet doesn't have",
+            "2 plans need pieces left at home. Add them to the bag, or bring fewer shoes or jackets.",
+        ])
+    }
+
     @Test func phaseFollowsTheDates() {
         let details = TripFixtures.trip(nights: 2)
         #expect(details.phase(now: TripFixtures.now, calendar: calendar) == .upcoming)

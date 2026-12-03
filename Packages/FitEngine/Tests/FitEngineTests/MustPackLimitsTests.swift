@@ -62,3 +62,67 @@ struct RejectedSwapTests {
         #expect(!swaps.contains { $0.id == rejected.id })
     }
 }
+
+/// The cold fallback and the bag limits, found by a Codex review (2026-12-03). A carry-on takes one jacket.
+struct ColdFallbackLimitsTests {
+    private let days = Fixtures.days(2, weather: Weather(feelsLikeC: -5), occasions: [.casual])
+    private let trousers = makeItem("trousers", .bottom, ["#2B2B2B"], warmth: 3)
+    private let boots = makeItem("boots", .shoes, ["#3B2A20"], warmth: 3)
+    private let windbreaker = makeItem("windbreaker", .outerwear, ["#3A4A5A"], warmth: 2)
+    private let coat = makeItem("coat", .outerwear, ["#1F2A3A"], warmth: 5)
+
+    private func pack(_ closet: [Item], mustPack: [Item]) -> PackingResult {
+        var options = PackingOptions.carryOn
+        options.mustPack = Set(mustPack.map(\.id))
+        return PackingOptimizer(options: options).pack(closet: closet, trip: days)
+    }
+
+    /// The closet has a coat warm enough, but the bag's one jacket is the windbreaker the user is bringing. The days
+    /// stay undressed: dressing them in the windbreaker would say the closet has nothing warm enough, and it does.
+    @Test func aDayTheBagCantDressButTheClosetCouldIsNotCalledTooCold() {
+        let jumper = makeItem("jumper", .top, ["#7E7C78"], warmth: 3)
+        let pinned = [windbreaker, jumper, trousers, boots]
+
+        let result = pack(pinned + [coat], mustPack: pinned)
+
+        #expect(result.tooCold.isEmpty)
+        #expect(result.uncovered.count == days.count)
+        #expect(result.uncovered.allSatisfy { $0.closetCouldDress }, "the coat is at home, not missing")
+    }
+
+    /// With the whole closet packed, nothing is left at home: when no outfit is good enough, the closet is what's
+    /// short (Codex review, 2026-12-03).
+    @Test func withEverythingPackedNothingIsLeftAtHome() {
+        var options = PackingOptions()
+        options.scoreThreshold = 101
+        options.mustPack = Set(Fixtures.closet.map(\.id))
+
+        let result = PackingOptimizer(options: options)
+            .pack(closet: Fixtures.closet, trip: Fixtures.days(2, weather: .mild, occasions: [.casual]))
+
+        #expect(!result.uncovered.isEmpty)
+        #expect(!result.uncovered.contains { $0.closetCouldDress })
+    }
+
+    /// Without shoes the closet can't dress the day at all: that's something the closet lacks, not the bag.
+    @Test func aDayTheClosetCantDressIsNotPutOnTheBag() {
+        let jumper = makeItem("jumper", .top, ["#7E7C78"], warmth: 3)
+
+        let result = pack([jumper, coat, trousers], mustPack: [])
+
+        #expect(result.uncovered.count == days.count)
+        #expect(!result.uncovered.contains { $0.closetCouldDress })
+    }
+
+    /// Nothing in the closet is warm enough. The coat is the warmest jacket but the windbreaker already fills the
+    /// bag's jacket slot, so the warmest outfit that fits is the windbreaker's: pack the rest of it.
+    @Test func theWarmestFallbackIsTheWarmestThatFitsTheBag() {
+        let tee = makeItem("tee", .top, ["#F2F0EA"], warmth: 1)
+
+        let result = pack([windbreaker, tee, coat, trousers, boots], mustPack: [windbreaker])
+
+        #expect(result.uncovered.isEmpty)
+        #expect(result.tooCold.count == days.count)
+        #expect(Set(result.items.map(\.id)) == ["windbreaker", "tee", "trousers", "boots"])
+    }
+}

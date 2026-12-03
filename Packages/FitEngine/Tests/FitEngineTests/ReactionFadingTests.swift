@@ -110,4 +110,71 @@ struct ReactionFadingTests {
         #expect(decoded == profile)
         #expect(decoded.learnedAsOf == start)
     }
+
+    /// A pairing liked strongly as items and as colors reads the same whether or not an unrelated reaction came in
+    /// since (Codex review, 2026-12-03: the sum was capped before fading on read, after fading on record).
+    @Test func anUnrelatedReactionDoesNotChangeAPairingsWeight() {
+        let navyTop = makeItem("navy-top", .top, ["#1F2A44"])
+        let whiteTrousers = makeItem("white-trousers", .bottom, ["#F2F0EA"])
+        let pair = [navyTop, whiteTrousers]
+        let unrelated = Outfit(items: [
+            makeItem("red-top", .top, ["#B0302A"]),
+            makeItem("green-trousers", .bottom, ["#3E5B3A"]),
+        ])
+        let later = start.addingTimeInterval(halfLife)
+        var quiet = StyleProfile(learnedAsOf: start)
+        quiet.pairAffinity[StyleProfile.key(navyTop, whiteTrousers)] = 1
+        quiet.colorAffinity[StyleProfile.colorKey(navyTop, whiteTrousers) ?? ""] = 0.2
+        var busy = quiet
+        busy.record(.wore, for: unrelated, on: later)
+
+        #expect(isClose(busy.affinityScore(pair, on: later), quiet.affinityScore(pair, on: later), tolerance: 1e-9))
+    }
+
+    /// A like from before reactions faded counted in full until the profile got its date. Un-saving it after the
+    /// upgrade takes all of it back, not the share a like from that day would have kept (Codex review, 2026-12-03).
+    @Test func undoingAReactionFromBeforeFadingTakesItAllBack() {
+        let likedOn = start
+        let upgradedOn = start.addingTimeInterval(halfLife)
+        var profile = StyleProfile()
+        profile.record(.liked, for: outfit, on: likedOn)
+        profile.learnedAsOf = nil
+        profile.dateUndatedReactions(asOf: upgradedOn)
+
+        profile.revert(.liked, for: outfit, recordedOn: likedOn)
+
+        #expect(profile.pairAffinity.isEmpty)
+        #expect(profile.colorAffinity.isEmpty)
+    }
+
+    /// A wear logged after the upgrade for a day before it (a trip day) was added faded, so removing it takes back
+    /// that faded amount, not the full one the old reactions get (Codex review, 2026-12-03).
+    @Test func undoingABackdatedWearLoggedAfterTheUpgradeLeavesNoTrace() {
+        let upgradedOn = start.addingTimeInterval(halfLife)
+        var profile = StyleProfile()
+        profile.record(.liked, for: outfit, on: start)
+        profile.learnedAsOf = nil
+        profile.dateUndatedReactions(asOf: upgradedOn)
+        let before = profile
+        let tripDay = start.addingTimeInterval(halfLife / 2)
+        let loggedOn = upgradedOn.addingTimeInterval(86400)
+
+        profile.record(.wore, for: other, on: tripDay)
+        profile.revert(.wore, for: other, recordedOn: tripDay, loggedOn: loggedOn)
+
+        for key in Set(profile.pairAffinity.keys).union(before.pairAffinity.keys) {
+            #expect(isClose(profile.pairAffinity[key] ?? 0, before.pairAffinity[key] ?? 0, tolerance: 1e-9), "\(key)")
+        }
+    }
+
+    /// Dating a profile only applies to one saved before fading.
+    @Test func datingLeavesADatedProfileAlone() {
+        var profile = StyleProfile()
+        profile.record(.liked, for: outfit, on: start)
+        let dated = profile
+
+        profile.dateUndatedReactions(asOf: start.addingTimeInterval(halfLife))
+
+        #expect(profile == dated)
+    }
 }

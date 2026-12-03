@@ -57,6 +57,9 @@ public struct SlotAssignment: Hashable, Sendable {
     public var outfit: ScoredOutfit?
     /// True when the only option repeats a piece beyond the wear limits.
     public var exceedsWearLimit: Bool
+    /// For a slot left undressed: true when the closet could dress it but the bag can't (the shoe or jacket limit, or
+    /// the pieces the user is bringing, kept what it needs at home). False when the closet lacks something.
+    public var closetCouldDress = false
 }
 
 public struct PackingResult: Sendable {

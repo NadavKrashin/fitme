@@ -44,6 +44,9 @@ struct PlannedOutfit: Codable, Hashable, Sendable {
     var repeatsAPiece = false
     /// True when even the warmest outfit the closet has is too cold for the day: a coat is missing.
     var isTooCold = false
+    /// For an uncovered plan: the closet has what it needs, but the bag doesn't (a limit or the pieces brought for
+    /// sure kept it at home).
+    var needsUnpackedPieces = false
     /// Set in trip mode when the user wears it.
     var wornOn: Date?
 
@@ -54,7 +57,7 @@ struct PlannedOutfit: Codable, Hashable, Sendable {
 
 extension PlannedOutfit {
     private enum CodingKeys: String, CodingKey {
-        case dayIndex, occasion, itemIDs, wornOn, repeatsAPiece, isTooCold
+        case dayIndex, occasion, itemIDs, wornOn, repeatsAPiece, isTooCold, needsUnpackedPieces
     }
 
     /// Trips are stored as JSON, so fields added later decode with their defaults from older trips.
@@ -66,6 +69,7 @@ extension PlannedOutfit {
         wornOn = try container.decodeIfPresent(Date.self, forKey: .wornOn)
         repeatsAPiece = try container.decodeIfPresent(Bool.self, forKey: .repeatsAPiece) ?? false
         isTooCold = try container.decodeIfPresent(Bool.self, forKey: .isTooCold) ?? false
+        needsUnpackedPieces = try container.decodeIfPresent(Bool.self, forKey: .needsUnpackedPieces) ?? false
     }
 }
 
@@ -80,6 +84,25 @@ extension TripDetails {
     /// "1 outfit", "14 outfits".
     static func counted(_ count: Int, _ singular: String) -> String {
         "\(count) \(singular)\(count == 1 ? "" : "s")"
+    }
+
+    /// Why some plans have no outfit: what the closet lacks, and what the bag left at home.
+    var uncoveredNotes: [String] {
+        let uncovered = outfits.filter { !$0.isCovered }
+        let leftAtHome = uncovered.count(where: \.needsUnpackedPieces)
+        let missing = uncovered.count - leftAtHome
+        let needs = { (count: Int) in "\(count) plan\(count == 1 ? " needs" : "s need")" }
+        var notes: [String] = []
+        if missing > 0 {
+            notes.append("\(needs(missing)) something your closet doesn't have")
+        }
+        if leftAtHome > 0 {
+            notes
+                .append(
+                    "\(needs(leftAtHome)) pieces left at home. Add them to the bag, or bring fewer shoes or jackets."
+                )
+        }
+        return notes
     }
 
     /// "12 pieces → 32 outfits", with `separator` between.

@@ -111,10 +111,7 @@ private struct OutfitPlanner: View {
                 } else if model.suggestions.isEmpty {
                     emptyCard(TodayModel.noSuggestionsMessage(closet: closet))
                 } else {
-                    if let note = TodayModel.coldNote(
-                        for: model.suggestions,
-                        coolestC: model.context().dressingWeather.coolestC
-                    ) {
+                    if let note = model.coldNote(profile: profile) {
                         Label(note, systemImage: "thermometer.snowflake")
                             .font(.callout)
                             .foregroundStyle(Theme.terracotta)
@@ -241,7 +238,7 @@ private struct OutfitPlanner: View {
 
     @ViewBuilder
     private func stylistSection(image: @escaping (String) -> Data?, savedIDs: Set<String>) -> some View {
-        switch model.stylist {
+        switch model.stylistDisplay {
         case .idle:
             VStack(alignment: .leading, spacing: 12) {
                 Label("Ask the stylist", systemImage: "sparkles")
@@ -264,9 +261,9 @@ private struct OutfitPlanner: View {
                     .foregroundStyle(Theme.inkMuted)
             }
             .card()
-        case let .picked(picks):
+        case .picked:
             SectionTitle(text: "Stylist picks")
-            ForEach(picks, id: \.outfit.id) { pick in
+            ForEach(model.stylistPicks, id: \.outfit.id) { pick in
                 card(for: pick.outfit, image: image, isSaved: savedIDs.contains(pick.outfit.id), reason: pick.reason)
             }
         case let .failed(message):
