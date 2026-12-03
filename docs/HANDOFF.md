@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-12-02._
+_Last updated: 2026-12-03._
 
 ## Current state
 
@@ -613,6 +613,14 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   profile decoded, settings kept): shoes differ across the feed, wearing an outfit rests its sneakers on the next
   recompute; ♥ saves and un-♥ removes; "Forget what FitMe learned" clears 8 learned pairings and keeps "A bit cold".
 - **Not verified yet:** fading over real time (covered by `ReactionFadingTests`); the remote branch is left in place.
+
+## 0.9.3 released (2026-12-03)
+
+- Nadav approved; **Release build 80 (0.9.3)** uploaded to FitForMe at 06:18 UTC. It needs Beta App Review for
+  external testers (new version). The matching staging build is **FitMe β 81**.
+- Both runs (the tag and main) first failed for lack of a hosted macOS runner (GitHub capacity); re-run with
+  `gh run rerun --failed`.
+- **Not verified yet:** 0.9.3 on a phone (temperature feel, shoe rotation, fading reactions, must-pack limits).
 
 ## Next steps, in order
 
