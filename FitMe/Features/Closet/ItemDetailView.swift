@@ -41,20 +41,25 @@ struct ItemDetailView: View {
             Section {
                 Toggle("Available (not in the laundry)", isOn: $editable.item.isAvailable)
                     .tint(Theme.terracotta)
+                // On the button, not the form: the dialog opens from the view it's attached to.
                 Button("Delete item", role: .destructive) { isConfirmingDelete = true }
+                    .confirmationDialog(
+                        "Delete \(item.name)?",
+                        isPresented: $isConfirmingDelete,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete", role: .destructive) {
+                            isDeleted = true
+                            modelContext.delete(record)
+                            dismiss()
+                        }
+                    }
             }
             .editorialRow()
         }
         .editorialCanvas()
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Delete \(item.name)?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                isDeleted = true
-                modelContext.delete(record)
-                dismiss()
-            }
-        }
         .toast(toast) { toast = nil }
         .sheet(isPresented: $isFindingOnline) {
             FindOnlineView(brand: record.brand, itemDescription: item.name, apply: useProductPhoto)

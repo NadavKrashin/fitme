@@ -100,12 +100,14 @@ extension ItemCategory {
         }
     }
 
-    var symbolName: String {
+    /// The SF Symbol for a piece without a photo. Nil for bottoms: there is no trousers symbol, so `CategoryGlyph`
+    /// draws one.
+    var symbolName: String? {
         switch self {
         case .outerwear, .midLayer: "hanger"
         case .top: "tshirt"
         case .onePiece: "figure.stand.dress"
-        case .bottom: "rectangle.portrait"
+        case .bottom: nil
         case .shoes: "shoe"
         case .bag: "handbag"
         case .hat: "hat.cap"
@@ -161,6 +163,13 @@ extension StyleTag {
     }
 }
 
+extension String {
+    /// "dark grey" → "Dark grey". `capitalized` would give every word a capital.
+    var capitalizingFirstLetter: String {
+        prefix(1).uppercased() + dropFirst()
+    }
+}
+
 /// Labels for the engine's 1–5 scales, matching the definitions given to the tagging model.
 enum ScaleLabels {
     static func formality(_ value: Int) -> String {
@@ -206,6 +215,11 @@ extension ColorFamily {
         case .brown: "dark brown"
         default: rawValue
         }
+    }
+
+    /// The name where it starts a label: "Dark grey".
+    var title: String {
+        name.capitalizingFirstLetter
     }
 
     /// A typical shade of the family, for showing a learned pairing.

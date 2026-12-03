@@ -36,14 +36,6 @@ struct BatchCameraView: View {
             flash = true
             withAnimation(.easeOut(duration: 0.25)) { flash = false }
         }
-        .confirmationDialog(
-            "Add \(model.shots.count) \(model.shots.count == 1 ? "photo" : "photos") to the inbox?",
-            isPresented: $isConfirmingClose,
-            titleVisibility: .visible
-        ) {
-            Button("Add to inbox") { finish() }
-            Button("Discard", role: .destructive) { dismiss() }
-        }
     }
 
     // MARK: Viewfinder
@@ -109,6 +101,15 @@ struct BatchCameraView: View {
                     .foregroundStyle(Theme.onViewfinder)
                     .frame(width: 44, height: 44)
                     .background(Theme.onViewfinder.opacity(0.15), in: .circle)
+            }
+            // On the button, not the screen: the dialog opens from the view it's attached to.
+            .confirmationDialog(
+                "Add \(model.shots.count) \(model.shots.count == 1 ? "photo" : "photos") to the inbox?",
+                isPresented: $isConfirmingClose,
+                titleVisibility: .visible
+            ) {
+                Button("Add to inbox") { finish() }
+                Button("Discard", role: .destructive) { dismiss() }
             }
             .accessibilityLabel("Close camera")
             Spacer()

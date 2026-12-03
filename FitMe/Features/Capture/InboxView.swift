@@ -57,20 +57,21 @@ struct InboxView: View {
                     Button("Done") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
+                    // On the button, not the screen: the dialog opens from the view it's attached to.
                     Button("Accept all") { isConfirmingAcceptAll = true }
                         .disabled(readyDrafts.isEmpty)
+                        .confirmationDialog(
+                            "Add \(readyDrafts.count) items with their suggested tags?",
+                            isPresented: $isConfirmingAcceptAll,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Add all to closet") {
+                                readyDrafts.forEach { capture.confirm($0, as: $0.proposedItem) }
+                            }
+                        } message: {
+                            Text("You can still edit any item from the closet later.")
+                        }
                 }
-            }
-            .confirmationDialog(
-                "Add \(readyDrafts.count) items with their suggested tags?",
-                isPresented: $isConfirmingAcceptAll,
-                titleVisibility: .visible
-            ) {
-                Button("Add all to closet") {
-                    readyDrafts.forEach { capture.confirm($0, as: $0.proposedItem) }
-                }
-            } message: {
-                Text("You can still edit any item from the closet later.")
             }
         }
     }

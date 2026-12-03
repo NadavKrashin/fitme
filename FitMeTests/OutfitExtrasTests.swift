@@ -2,7 +2,6 @@ import FitEngine
 import Foundation
 import SwiftData
 import Testing
-import UIKit
 @testable import FitMe
 
 /// Bags, hats, scarves and belts in the app: shown with the outfit, stored with it, and counted when it's worn.
@@ -19,10 +18,7 @@ struct OutfitExtrasTests {
         try #require(try DemoCloset.items().first { $0.id == id })
     }
 
-    @Test func everyCategoryHasItsOwnNameAndASymbolThatExists() {
-        for category in ItemCategory.allCases {
-            #expect(UIImage(systemName: category.symbolName) != nil, "\(category): \(category.symbolName)")
-        }
+    @Test func everyCategoryHasItsOwnName() {
         #expect(Set(ItemCategory.allCases.map(\.title)).count == ItemCategory.allCases.count)
     }
 

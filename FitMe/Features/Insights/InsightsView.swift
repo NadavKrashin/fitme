@@ -51,14 +51,6 @@ struct InsightsView: View {
             self.model = model
             await model.analyze(records.map(\.item))
         }
-        .confirmationDialog("Forget what FitMe learned?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
-            Button("Forget", role: .destructive) {
-                FeedbackRecorder(context: modelContext).resetLearning()
-                toast = Toast(symbol: "arrow.counterclockwise", message: "FitMe starts fresh")
-            }
-        } message: {
-            Text("Suggestions go back to the style rules alone. Saved outfits and wear history stay.")
-        }
     }
 
     // MARK: Closet
@@ -180,11 +172,29 @@ struct InsightsView: View {
                     .foregroundStyle(Theme.inkMuted)
                 pairingList("You like", pairings.liked)
                 pairingList("You skip", pairings.disliked)
+                // On the button, not the screen: the dialog opens from the view it's attached to.
                 Button("Forget what FitMe learned") { isConfirmingReset = true }
                     .buttonStyle(.pill(.quiet))
+                    .confirmationDialog(
+                        "Forget what FitMe learned?",
+                        isPresented: $isConfirmingReset,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Forget", role: .destructive) {
+                            FeedbackRecorder(context: modelContext).resetLearning()
+                            toast = Toast(symbol: "arrow.counterclockwise", message: "FitMe starts fresh")
+                        }
+                    } message: {
+                        Text("Suggestions go back to the style rules alone. Saved outfits and wear history stay.")
+                    }
             }
         }
         .card()
+    }
+
+    /// "Navy with white", or "Dark grey on dark grey" for one color head to toe.
+    static func pairingText(_ first: ColorFamily, _ second: ColorFamily) -> String {
+        first == second ? "\(first.title) on \(first.name)" : "\(first.title) with \(second.name)"
     }
 
     @ViewBuilder
@@ -200,9 +210,7 @@ struct InsightsView: View {
                             FamilySwatch(family: pairing.first)
                             FamilySwatch(family: pairing.second)
                         }
-                        Text(pairing.first == pairing.second
-                            ? "\(pairing.first.name.capitalized) on \(pairing.first.name)"
-                            : "\(pairing.first.name.capitalized) with \(pairing.second.name)")
+                        Text(Self.pairingText(pairing.first, pairing.second))
                             .foregroundStyle(Theme.ink)
                     }
                     .accessibilityElement(children: .combine)

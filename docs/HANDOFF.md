@@ -694,6 +694,23 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   swapped; undoing wears out of order can restore an older date; `like` learns twice if called twice; Today
   doesn't refresh when an item is only retagged or marked unavailable.
 
+## Three bugs from Nadav's beta (2026-12-03)
+
+Nadav sent two screenshots of Insights on FitMe β. Fixed:
+
+- **A confirmation opened far from its button** ("Forget what FitMe learned?" appeared over the list, pointing at an
+  unrelated row). Current iOS opens a confirmation as a popover from the view it's attached to, and all four in the
+  app were attached to their whole screen. They now sit on their buttons: Forget (Insights), Delete item, Accept
+  all (Inbox) and the camera's close button.
+- **"Dark Grey with grey"**: color names got a capital on every word, in Insights and on the closet's color filter
+  chips. Now "Dark grey" (`ColorFamily.title`).
+- **A blank rectangle for trousers** under "Best next buy": SF Symbols has no trousers glyph, so a pair is drawn
+  (`TrousersGlyph` in `ItemThumbnail`).
+- **Verified:** lint; 234 app tests; in the Simulator, Forget and Delete item open from their buttons; the glyph
+  was rendered to an image and looked at. **Not verified:** Accept all (needs drafts in the inbox) and the camera's
+  close dialog (no camera in the Simulator); the gap card itself on a closet that has gaps.
+- I read the screenshots as showing these three; if Nadav meant something else, ask.
+
 ## Next steps, in order
 
 0. **Try the new extras on FitMe β:** photograph a bag, a belt, a hat and a scarf, check the category and warmth the

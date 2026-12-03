@@ -42,10 +42,46 @@ struct ItemThumbnail: View {
             ForEach(colors, id: \.hex) { $0.swiftUIColor }
         }
         .overlay {
-            Image(systemName: item.category.symbolName)
-                .font(.system(size: size * 0.4))
+            CategoryGlyph(category: item.category, size: size * 0.4)
                 .foregroundStyle(colors.first?.contrastingColor ?? Theme.ink)
         }
+    }
+}
+
+/// The glyph on a piece without a photo: its category's SF Symbol, or drawn trousers for bottoms.
+private struct CategoryGlyph: View {
+    let category: ItemCategory
+    let size: CGFloat
+
+    var body: some View {
+        if let symbol = category.symbolName {
+            Image(systemName: symbol).font(.system(size: size))
+        } else {
+            TrousersGlyph()
+                .stroke(style: StrokeStyle(lineWidth: size * 0.075, lineCap: .round, lineJoin: .round))
+                .frame(width: size * 0.95, height: size * 1.15)
+        }
+    }
+}
+
+/// A pair of trousers in outline, in the weight of the SF Symbols beside it: a waistband and two legs.
+private struct TrousersGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let point = { (x: CGFloat, y: CGFloat) in
+            CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
+        }
+        var path = Path()
+        path.move(to: point(0.12, 0.04))
+        path.addLine(to: point(0.88, 0.04))
+        path.addLine(to: point(1, 0.96))
+        path.addLine(to: point(0.62, 0.96))
+        path.addLine(to: point(0.5, 0.34))
+        path.addLine(to: point(0.38, 0.96))
+        path.addLine(to: point(0, 0.96))
+        path.closeSubpath()
+        path.move(to: point(0.1, 0.19))
+        path.addLine(to: point(0.9, 0.19))
+        return path
     }
 }
 

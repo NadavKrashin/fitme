@@ -240,7 +240,7 @@ struct OutfitDetailView: View {
     /// and a hat or scarf only warmth.
     static func details(of item: Item) -> String {
         let colors = item.significantColors.map(\.name).joined(separator: " and ")
-        var details = [colors.prefix(1).uppercased() + colors.dropFirst(), ScaleLabels.formality(item.formality)]
+        var details = [colors.capitalizingFirstLetter, ScaleLabels.formality(item.formality)]
         if item.category.isCore || item.category == .hat || item.category == .scarf {
             details.append(ScaleLabels.warmth(item.warmth))
         }

@@ -76,7 +76,7 @@ struct ClosetFilterSheet: View {
                     .fill(family.swatch)
                     .frame(width: 16, height: 16)
                     .overlay { Circle().strokeBorder(Theme.line, lineWidth: 1) }
-                Text(family.name.capitalized)
+                Text(family.title)
                     .font(.subheadline.weight(isOn ? .semibold : .regular))
             }
             .padding(.horizontal, 12)

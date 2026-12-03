@@ -5,6 +5,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Confirmations ("Forget what FitMe learned?", "Delete item", "Accept all", closing the camera) open next to the
+  button you tapped instead of in the middle of the screen.
+- Color names read "Dark grey", not "Dark Grey", and a suggested pair of trousers under "Best next buy" shows a
+  trousers icon instead of an empty box.
 - Outfits now come with a bag, a hat, a scarf and a belt from your closet when they suit the clothes, the occasion
   and the weather: a belt that follows your shoes, a beanie and scarf when it's cold, a cap on a hot dry day. Open
   an outfit to swap one, take it off or add it back.
