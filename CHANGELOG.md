@@ -10,6 +10,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
   an outfit to swap one, take it off or add it back.
 - Trips pack the few bags, belts, hats and scarves that finish the most days. You can bring your own, or leave one
   at home.
+- A photo of a coiled belt, or of a bag with handles, on a plain background no longer keeps the background inside
+  the loop, and its color is measured from the item alone.
 - New closet categories: Hats, Scarves and Belts. New photos are filed there; move older ones with the item's
   Category. Jewelry, watches and sunglasses stay under Other accessories for now and aren't part of outfits yet.
 - Trips: a day the bag can't dress but your closet could now says "pieces left at home" instead of "something your

@@ -668,7 +668,7 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   The tagger files new photos under Hats, Scarves and Belts.
 - **Reviewed with Codex** (`gpt-6.2-sol`): the plan (10 findings, most adopted; the two that weren't and why are in
   the plan), the code (12 findings, all fixed with tests), and the fixes twice (7 and then 2 more, all fixed with tests).
-- **Verified:** lint; 241 engine, 229 app and 34 proxy tests; `make verify-release` (Release builds, no demo data). In the Simulator (iPhone 18 Pro, demo closet, screenshot
+- **Verified:** lint; 241 engine, 231 app and 34 proxy tests; `make verify-release` (Release builds, no demo data). In the Simulator (iPhone 18 Pro, demo closet, screenshot
   stage): Today on a mild day (tote and belt) and a cold one (tote, beanie, scarf, belt); the outfit's detail with
   a bag swapped, taken off and added back; a trip's day cards and its packing list (Bags, Belts sections).
 - **Not verified yet:**
@@ -679,9 +679,15 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
     "Bringing for sure" and "Add from closet" with an extra, and the capsule reviewer suggesting one.
   - A trip day is dressed for the middle of its range, so a beanie for a cold morning can be missed on a day that
     swings.
-- **Demo closet:** it has 8 extras without photos (color tiles with a glyph). Give them product photos before the
-  next `make screenshots`, or the store screenshots will show tiles. The earlier demo photos were generated with
-  the image service on Nadav's account, which costs credits: ask first.
+- **Demo closet:** the 8 extras have product photos (Higgsfield `gpt_image_2_6`, 6 credits, Nadav's go-ahead on
+  2026-12-03), cut out on the Mac with the app's `SubjectMask` code, since the Simulator has no subject-lift model.
+  Checked on Today in the Simulator.
+- **Cut-outs of loops, fixed:** making those photos showed that a coiled belt kept a white disc inside it, and a
+  tote the white between its handles. Apple's mask leaves that background out; the app's repair step
+  (`SubjectMask.repaired`) filled it back in, so such an item was also measured as mostly white. The repair now
+  leaves enclosed background out. Codex reviewed the fix and found that a pale print inside a dark item would be
+  left out too; a hole is now told from a print by whether the background's own color shows in it. Checked on the
+  8 demo photos on the Mac and by unit tests; not checked on a phone photo, and Codex has not seen that last change.
 - **Noticed in review, already true before this work, left alone:** swapping a piece of clothing in an outfit
   opened from a stylist pick changes the ordinary suggestion with the same clothes, not the pick (an extras-only
   edit now changes both); a trip day already worn can still be

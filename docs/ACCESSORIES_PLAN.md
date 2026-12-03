@@ -122,7 +122,7 @@ learning for extras in this step.
 - **Stylist**: it is shown, and explains, the clothes only, so its reason holds when the user changes a bag. A pick
   of clothes already suggested wears the extras that suggestion has, and an extras-only edit changes both cards.
 - **Saved**: an outfit whose clothes were mostly deleted is hidden even if its extras survive.
-- **Demo closet**: a few bags, hats, scarves and belts, without photos for now.
+- **Demo closet**: three bags, two hats, a scarf and two belts, with product photos.
 
 ### Stored data
 

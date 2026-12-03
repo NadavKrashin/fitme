@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: The cut-out repair adds item pixels only, never enclosed background
+
+- **Context:** cutting out the demo belts and bags showed white discs inside coiled belts and between bag handles.
+  Apple's subject mask left those areas out; `SubjectMask.repaired` put them back, because "foreground" was
+  everything the border's background color can't reach, holes included.
+- **Decision:** the repair leaves enclosed background as Apple judged it. An enclosed pale region counts as
+  background when the background's own color shows somewhere in it (a hole, with any shadow beside it); a region
+  that is shadow-colored all over (a light grey print Apple missed) is fabric and is still mended. The second half
+  came from Codex's review of the first.
+- **Cost:** a part of an item in the background's exact color that Apple misses in the item's interior (a white
+  print on a dark top, on a white sheet) is no longer mended. Loops are common in accessories; that miss is rare.
+
+---
+
 ### 2026-12-03: Bags, hats, scarves and belts finish an outfit; they don't change which outfit it is
 
 - **Decision:** `Outfit` holds its clothes in `items` and its extras in a separate `extras`. `Outfit.id` is still

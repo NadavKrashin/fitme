@@ -24,26 +24,35 @@ enum SubjectMask {
     private static let shadowDepth = 80
 
     /// Apple's mask (0...1 per pixel), with the parts of the item a plain background shows it missed set to 1.
+    /// Background the item encloses stays as Apple judged it: the inside of a coiled belt, or the gap between a bag's
+    /// handles, is not the item.
     static func repaired(_ mask: [Float], photo: Bitmap) -> [Float] {
-        guard mask.count == photo.width * photo.height,
-              let foreground = plainBackgroundForeground(photo)
-        else { return mask }
-        let seeds = mask.indices.filter { mask[$0] > 0.5 && foreground[$0] }
-        let item = flood(from: seeds, through: foreground, width: photo.width)
-        return mask.indices.map { item[$0] ? 1 : mask[$0] }
+        guard mask.count == photo.width * photo.height, let plain = plainBackground(of: photo) else { return mask }
+        let seeds = mask.indices.filter { mask[$0] > 0.5 && plain.foreground[$0] }
+        let item = flood(from: seeds, through: plain.foreground, width: photo.width)
+        return mask.indices.map { item[$0] && !plain.enclosedBackground[$0] ? 1 : mask[$0] }
     }
 
-    /// Pixels not reachable from the border through background-colored pixels, or nil when the border isn't one plain
-    /// color.
-    static func plainBackgroundForeground(_ photo: Bitmap) -> [Bool]? {
+    /// On a photo whose border is one plain color: the foreground (what the border can't reach through
+    /// background-colored and shadow-colored pixels, with anything it encloses), and the background it encloses.
+    /// A hole is told from a pale patch of the item by what's in it: the background's own color shows through a
+    /// hole, along with any shadow beside it, while a light grey print is shadow-colored all over. Nil when the
+    /// border isn't one plain color.
+    private static func plainBackground(of photo: Bitmap) -> (foreground: [Bool], enclosedBackground: [Bool])? {
         let count = photo.width * photo.height
         guard photo.width > 2, photo.height > 2, photo.rgba.count == count * 4 else { return nil }
         let border = borderIndices(width: photo.width, height: photo.height)
         let background = medianColor(of: border, in: photo)
-        let passable = (0 ..< count).map { isBackground(color(at: $0, in: photo), comparedWith: background) }
+        let colors = (0 ..< count).map { color(at: $0, in: photo) }
+        let passable = colors.map { isBackground($0, comparedWith: background) }
         let plain = border.count { passable[$0] }
         guard Double(plain) >= plainBorderShare * Double(border.count) else { return nil }
-        return flood(from: border, through: passable, width: photo.width).map { !$0 }
+        let foreground = flood(from: border, through: passable, width: photo.width).map { !$0 }
+        let enclosedPale = (0 ..< count).map { passable[$0] && foreground[$0] }
+        let showingBackground = (0 ..< count).filter {
+            enclosedPale[$0] && colors[$0].difference(from: background) <= tolerance
+        }
+        return (foreground, flood(from: showingBackground, through: enclosedPale, width: photo.width))
     }
 
     // MARK: Colors
