@@ -151,3 +151,15 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
 Nadav chose a public App Store launch, with Claude paid by him within per-user limits. The milestones are in
 [LAUNCH_PLAN.md](LAUNCH_PLAN.md): Claude through a proxy, privacy and consent, a first run for strangers, store
 presence, an external TestFlight beta, then 1.0.
+
+## Phase 7: FitMe Social (planned 2026-12-03)
+
+A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:
+[SOCIAL_PLAN.md](SOCIAL_PLAN.md). Nothing is built yet.
+
+- [ ] S1: Make it mine (`LookMatcher`, bundled looks, no server)
+- [ ] S2: Accounts and audience (Sign in with Apple, public / private profiles, follow, block)
+- [ ] S3: Posting, invite-only (collage posts, feed, report, moderation)
+- [ ] S4: Public pages and discovery
+- [ ] S5: Capsules ("Pack my trip like this")
+- [ ] S6: Worn photos

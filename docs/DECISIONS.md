@@ -5,6 +5,22 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: FitMe Social is the next epic, built as a real network
+
+- **Decision (Nadav):** build a social network for fits: accounts, a backend, a feed and moderation. A profile is
+  public or private (approved followers only). A post is a collage of cataloged pieces with an optional worn photo.
+  "Grab" means both making the look from your own closet and links to buy the pieces.
+- **Plan:** [SOCIAL_PLAN.md](SOCIAL_PLAN.md). The order puts the part only FitMe can do first: `LookMatcher`
+  ("Make it mine") with bundled looks and no server, then accounts, then invite-only posting, then public pages.
+  A separate Worker (`server/social`) on D1, R2 and Queues; the Claude proxy takes no social traffic.
+- **Advice not taken:** Claude and Codex both recommended testing demand with share links before committing to a
+  network. Nadav chose to commit; the plan keeps a usage check after each milestone.
+- **Out of the epic:** comments (open question), DMs, video, affiliate links, closet sync, ranked feeds.
+- **Why this shape:** outfit feeds already exist (Whering, UNIFORM, Fitdrop, LTK). Structured pieces on both sides
+  (the post and the viewer's closet) are what FitMe has that they don't.
+
+---
+
 ### 2026-12-03: Fixes from Codex's review of 0.9.3
 
 - **Decision:** every code review now includes Codex (sol), per Nadav. Its first review (v0.9.2..v0.9.3) found eight

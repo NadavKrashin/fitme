@@ -647,6 +647,12 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
   again), a carry-on trip in the cold with a pinned thin jacket ("pieces left at home"). Wears logged in 0.9.3 have
   no `loggedAt`; one logged for a day before the profile's date is still undone at full weight.
 
+## FitMe Social planned (2026-12-03)
+
+- Nadav wants a social network for fits as the next epic. The plan, his four decisions, and seven open questions
+  are in [SOCIAL_PLAN.md](SOCIAL_PLAN.md); Codex reviewed the idea and the plan. **Nothing is built.**
+- **Next:** Nadav answers the open questions (section 9), then S1 (Make it mine) can start.
+
 ## Next steps, in order
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and
