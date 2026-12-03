@@ -72,7 +72,7 @@ public struct ClosetAnalyzer: Sendable {
         let look: String
     }
 
-    /// Every good outfit that includes `item`, on each typical day it suits.
+    /// Every good outfit that includes `item`, on each typical day it suits, best first within a day.
     func goodOutfits(with item: Item, in pool: [Item]) -> [(dressing: Dressing, outfit: Outfit)] {
         Self.typicalDays.indices.flatMap { day in
             let context = Self.typicalDays[day]
@@ -91,12 +91,16 @@ public struct ClosetAnalyzer: Sendable {
     ) -> GapSuggestion? {
         var added = Set<Dressing>()
         var partners: [String: Int] = [:]
+        var bestPerDay: [Int: Outfit] = [:]
         for (dressing, outfit) in goodOutfits(with: candidate, in: closet + [candidate])
             where !existing.contains(dressing) {
             // A look can come out twice for one day (with and without a layer); count its partners once.
             guard added.insert(dressing).inserted else { continue }
             for item in outfit.items where item != candidate {
                 partners[item.id, default: 0] += 1
+            }
+            if bestPerDay[dressing.day] == nil {
+                bestPerDay[dressing.day] = outfit
             }
         }
         guard !added.isEmpty else { return nil }
@@ -105,8 +109,56 @@ public struct ClosetAnalyzer: Sendable {
             item: candidate,
             newOutfits: added.count,
             pairsWith: pairsWith,
-            rescues: pairsWith.filter(hardToStyle.contains)
+            rescues: pairsWith.filter(hardToStyle.contains),
+            examples: Self.examples(from: bestPerDay)
         )
+    }
+
+    /// How many example outfits a suggestion carries.
+    public static let exampleLimit = 3
+
+    /// A few of the new outfits to show, each a different look, in the order of the kinds of day. As many occasions
+    /// as the looks allow get one each (an occasion gives up its best look when that is another's only one); then
+    /// more days of the same occasions fill up to the limit.
+    static func examples(from bestPerDay: [Int: Outfit]) -> [GapExample] {
+        let days = bestPerDay.keys.sorted()
+        let look = { (day: Int) in bestPerDay[day].map(lookKey) ?? "" }
+        var daysByOccasion: [Occasion: [Int]] = [:]
+        var occasions: [Occasion] = []
+        for day in days {
+            let occasion = typicalDays[day].occasion
+            if daysByOccasion[occasion] == nil {
+                occasions.append(occasion)
+            }
+            daysByOccasion[occasion, default: []].append(day)
+        }
+
+        // One look per occasion, as a matching: an occasion takes its first free day, or the day of an occasion that
+        // can move to another look.
+        var dayOfOccasion: [Occasion: Int] = [:]
+        func place(_ occasion: Occasion, _ tried: inout Set<String>) -> Bool {
+            for day in daysByOccasion[occasion] ?? [] where tried.insert(look(day)).inserted {
+                let holder = dayOfOccasion.first { look($0.value) == look(day) }?.key
+                if let holder, !place(holder, &tried) {
+                    continue
+                }
+                dayOfOccasion[occasion] = day
+                return true
+            }
+            return false
+        }
+        for occasion in occasions {
+            var tried = Set<String>()
+            _ = place(occasion, &tried)
+        }
+
+        var chosen = Array(dayOfOccasion.values.sorted().prefix(exampleLimit))
+        for day in days where chosen.count < exampleLimit && !chosen.contains(where: { look($0) == look(day) }) {
+            chosen.append(day)
+        }
+        return chosen.sorted().compactMap { day in
+            bestPerDay[day].map { GapExample(outfit: $0, context: typicalDays[day]) }
+        }
     }
 
     /// The base and shoes of an outfit, without its weather layers.
@@ -139,6 +191,19 @@ public struct ClosetAnalyzer: Sendable {
     private static let similarColor = 0.1
 }
 
+/// One outfit a suggested piece would make, and the kind of day it's for.
+public struct GapExample: Sendable {
+    public let outfit: Outfit
+    public let context: OutfitContext
+}
+
+extension GapExample: Equatable {
+    public static func == (lhs: GapExample, rhs: GapExample) -> Bool {
+        lhs.outfit == rhs.outfit && lhs.context.occasion == rhs.context.occasion
+            && lhs.context.weather == rhs.context.weather
+    }
+}
+
 public struct ClosetInsights: Equatable, Sendable {
     /// Core item id → how many looks it's part of.
     public let looksByItem: [String: Int]
@@ -169,6 +234,8 @@ public struct GapSuggestion: Identifiable, Equatable, Sendable {
     public let pairsWith: [String]
     /// Hard-to-style pieces it would give new outfits to.
     public let rescues: [String]
+    /// A few of those outfits, to show what it would do.
+    public let examples: [GapExample]
 
     public var id: String {
         item.id

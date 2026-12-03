@@ -709,7 +709,17 @@ Nadav sent two screenshots of Insights on FitMe β. Fixed:
 - **Verified:** lint; 234 app tests; in the Simulator, Forget and Delete item open from their buttons; the glyph
   was rendered to an image and looked at. **Not verified:** Accept all (needs drafts in the inbox) and the camera's
   close dialog (no camera in the Simulator); the gap card itself on a closet that has gaps.
-- I read the screenshots as showing these three; if Nadav meant something else, ask.
+- **"What are these icons, and pressing them does nothing"**, then **"I want actual clothing examples"** (Nadav,
+  about "Best next buy"): every staple FitMe can suggest now has a real photo, shown on the card and in the
+  outfits (`StaplePhotos`, `FitMe/Resources/Staples/gap-*.png`, in every build including Release). 16 are the demo
+  closet's photos of the same pieces; 4 were generated (3 credits, Nadav's go-ahead). The card also pictures the
+  owned pieces the suggestion goes with and opens up to three example outfits (`GapSuggestion.examples`,
+  `GapViews.swift`).
+  - **Verified:** lint; 246 engine and 235 app tests; `make verify-release`; the card and examples rendered to an
+    image from a thinned demo closet. **Not opened in the Simulator**, because the full demo closet has nothing to
+    suggest, so the tap and the sheet itself are unchecked on a device.
+- **Your style, planned and not started:** a screen to see and personalize what FitMe thinks Nadav likes. The plan
+  is [STYLE_PLAN.md](STYLE_PLAN.md); he asked for the plan (2026-12-03). Build it only on his go-ahead.
 
 ## Next steps, in order
 

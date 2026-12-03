@@ -19,6 +19,16 @@ struct InsightsDisplayTests {
         #expect(ColorFamily.navy.title == "Navy")
     }
 
+    /// A suggested piece is shown as clothing, not as an icon (Nadav, 2026-12-03): every staple FitMe can suggest
+    /// has a photo in the app, and nothing else borrows one.
+    @Test func everyStapleFitMeCanSuggestHasAPhoto() {
+        for staple in GapCatalog.menswear {
+            let photo = StaplePhotos.cutout(for: staple.id).flatMap(UIImage.init(data:))
+            #expect(photo != nil, "\(staple.id)")
+        }
+        #expect(StaplePhotos.cutout(for: "t01") == nil)
+    }
+
     /// Apple has no trousers symbol, and a blank rectangle read as a missing picture: bottoms are drawn instead.
     @Test func everyCategoryHasASymbolThatExistsOrADrawnGlyph() {
         #expect(ItemCategory.bottom.symbolName == nil, "bottoms take the drawn glyph")

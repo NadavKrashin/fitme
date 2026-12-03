@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Insights → Best next buy: each suggestion is now a photo of the piece instead of an icon, with photos of your own
+  pieces it goes with. Tap it to see example outfits it would make with your closet.
 - Confirmations ("Forget what FitMe learned?", "Delete item", "Accept all", closing the camera) open next to the
   button you tapped instead of in the middle of the screen.
 - Color names read "Dark grey", not "Dark Grey", and a suggested pair of trousers under "Best next buy" shows a

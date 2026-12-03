@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: Suggested staples ship with photos
+
+- **Context:** "Best next buy" showed a colored tile with a glyph for a piece the user doesn't own. Nadav read the
+  tiles as unexplained icons and asked for actual clothing.
+- **Decision:** each of the 20 `GapCatalog` staples has a bundled photo named after its item id
+  (`FitMe/Resources/Staples/gap-<id>.png`). Unlike the demo closet, these ship in Release: they are part of the
+  feature, not demo data. A suggestion carries up to three example outfits, shown with the user's own photos.
+- **Why bundled, generated photos:** the suggestion is a kind of piece ("grey wool trousers"), not a product, so
+  there is nothing to link to, and a photo needs no network. If the catalog grows, each new staple needs a photo
+  (a test fails without one).
+- **Cost:** about 4 MB in the app.
+
+---
+
 ### 2026-12-03: The cut-out repair adds item pixels only, never enclosed background
 
 - **Context:** cutting out the demo belts and bags showed white discs inside coiled belts and between bag handles.

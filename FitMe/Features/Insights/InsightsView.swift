@@ -11,6 +11,8 @@ struct InsightsView: View {
     @Query private var profiles: [StyleProfileRecord]
     @State private var model: InsightsModel?
     @State private var isConfirmingReset = false
+    /// The suggested piece whose example outfits are showing.
+    @State private var openGap: GapSuggestion?
     @State private var toast: Toast?
 
     /// How many resting pieces to list before summarizing the rest.
@@ -46,6 +48,9 @@ struct InsightsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .editorialCanvas()
         .toast(toast) { toast = nil }
+        .sheet(item: $openGap) { gap in
+            GapExamplesView(gap: gap, closetImage: { recordsByID[$0]?.cutout })
+        }
         .task(id: records.map(\.itemID)) {
             let model = model ?? dependencies.makeInsightsModel()
             self.model = model
@@ -75,8 +80,11 @@ struct InsightsView: View {
                 .foregroundStyle(Theme.inkMuted)
                 .card()
         } else {
+            Text("Pieces you don't own that would make the most new outfits with what you have. Tap one to see some.")
+                .font(.callout)
+                .foregroundStyle(Theme.inkMuted)
             ForEach(insights.gaps) { gap in
-                GapCard(gap: gap, names: { recordsByID[$0]?.name.lowercased() })
+                GapCard(gap: gap, record: { recordsByID[$0] }, onOpen: { openGap = gap })
             }
         }
     }
@@ -216,47 +224,6 @@ struct InsightsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-        }
-    }
-}
-
-/// A missing staple, what it would unlock, and which owned pieces it would help.
-private struct GapCard: View {
-    let gap: GapSuggestion
-    /// Lowercased name for a closet item id.
-    let names: (String) -> String?
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            ItemThumbnail(item: gap.item, size: 64)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(gap.item.name)
-                    .font(Theme.title(18))
-                    .foregroundStyle(Theme.ink)
-                Badge(text: "Unlocks \(gap.newOutfits) new outfits", tint: (Theme.butter, Theme.butterInk))
-                if let partners = Self.list(gap.pairsWith.compactMap(names)) {
-                    Text("Goes with your \(partners).")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.inkMuted)
-                }
-                if let rescued = Self.list(gap.rescues.compactMap(names)) {
-                    Text("More ways to wear your \(rescued).")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(Theme.sageInk)
-                }
-            }
-        }
-        .card()
-        .accessibilityElement(children: .combine)
-    }
-
-    /// "a", "a and b", or "a, b and 3 more".
-    private static func list(_ names: [String]) -> String? {
-        switch names.count {
-        case 0: nil
-        case 1: names[0]
-        case 2: "\(names[0]) and \(names[1])"
-        default: "\(names[0]), \(names[1]) and \(names.count - 2) more"
         }
     }
 }
