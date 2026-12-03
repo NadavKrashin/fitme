@@ -128,7 +128,8 @@ struct ClaudeTaggingService: TaggingService {
     - category: top (t-shirts, shirts, blouses, polos, tanks, crewneck sweaters and crewneck sweatshirts pulled on \
     as the main top), midLayer (anything usually worn over a top and taken off when it warms up: quarter-zips, \
     half-zips, hoodies, zip-ups, cardigans, blazers, overshirts, fleeces), outerwear (jackets and coats), bottom, \
-    onePiece (dresses, jumpsuits), shoes, bag, accessory.
+    onePiece (dresses, jumpsuits), shoes, bag (handbags, totes, backpacks, briefcases, clutches, gym bags), hat (caps, \
+    beanies, sun hats, fedoras), scarf, belt, accessory (anything else: jewelry, watches, sunglasses, gloves, ties).
     - subcategory: one or two lowercase words ("t-shirt", "chinos", "loafers").
     - pattern: solid, textured (visible knit or weave, single color), stripe, check, floral, graphic (print, \
     logo, artwork), print (other repeating print), or other.
@@ -137,7 +138,11 @@ struct ClaudeTaggingService: TaggingService {
     other long-sleeve shirt, chinos, light trousers, sneakers, loafers, cardigan, blazer, denim jacket, rain shell), \
     3 medium (sweater, hoodie, fleece, jeans, wool trousers, leather jacket, field jacket, trench), \
     4 warm (heavy knit, boots, lined or quilted jacket), 5 very warm (wool coat, puffer, parka).
-    - fit: slim, regular, relaxed, or oversized, judged from the cut.
+    For a bag, hat, scarf or belt: warmth is 1 for a cap, sun hat, silk or cotton scarf, and any bag or belt; 3 to 5 \
+    for a beanie or other knitted or lined hat and a wool or cashmere scarf. Formality is 1 for a gym bag or sports \
+    cap, 2 for a canvas tote, backpack, baseball cap, beanie or woven belt, 3 for a leather everyday bag or belt, 4 \
+    for a structured work bag, a dress belt or a clutch, 5 for an evening bag.
+    - fit: slim, regular, relaxed, or oversized, judged from the cut; regular for anything that isn't clothing.
     - isStatement: true only if it draws the eye on its own (bold color, loud print, unusual shape).
     - styleTags: zero to three that clearly apply: minimal (plain, clean lines, no logos or prints, mostly \
     neutral), classic (timeless staples: oxford shirts, chinos, blazers, loafers, cable knits, crewneck sweaters), \
@@ -146,8 +151,10 @@ struct ClaudeTaggingService: TaggingService {
     sweatshirts or hoodies, whatever the brand), preppy (polos, rugby shirts, argyle, boat shoes, pastels and \
     stripes), boho (flowing, earthy, fringe, embroidery), edgy (leather, studs, distressed, mostly black), \
     romantic (soft, lace, ruffles, delicate florals), outdoor (made for trails and weather: fleeces, shells, hiking \
-    boots, rugged workwear), swim (swimwear and beach cover-ups).
-    - waterResistant: true only for rain jackets, shells, waxed or technical fabrics, rubber or leather boots.
+    boots, rugged workwear), swim (swimwear and beach cover-ups). A gym bag or running cap is sporty; a hiking \
+    rucksack or bucket hat for the trail is outdoor.
+    - waterResistant: true only for rain jackets, shells, waxed or technical fabrics, rubber or leather boots, and \
+    rain hats.
     - fabric: the main cloth: cotton, linen, wool (including merino and tweed), cashmere, flannel, corduroy, denim, \
     silk, leather, suede, canvas, fleece, technical (nylon, polyester shells, performance fabric), or other.
     - itemBox: the tightest box around the item alone, as thousandths of the image width (x) and height (y) from \

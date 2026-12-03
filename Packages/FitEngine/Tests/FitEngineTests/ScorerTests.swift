@@ -60,7 +60,7 @@ struct ScorerTests {
 
         profile.record(.disliked, for: outfit, on: Fixtures.startDate)
         profile.record(.disliked, for: outfit, on: Fixtures.startDate)
-        #expect(profile.affinityScore(outfit.coreItems, on: Fixtures.startDate) < 0.5)
+        #expect(profile.affinityScore(outfit.items, on: Fixtures.startDate) < 0.5)
     }
 }
 

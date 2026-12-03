@@ -1,11 +1,29 @@
 import Foundation
 
 public enum ItemCategory: String, Codable, CaseIterable, Sendable {
-    case outerwear, midLayer, top, onePiece, bottom, shoes, bag, accessory
+    /// `accessory` holds what isn't styled yet (jewelry, watches, sunglasses): it's kept in the closet and never worn
+    /// by an outfit.
+    case outerwear, midLayer, top, onePiece, bottom, shoes, bag, hat, scarf, belt, accessory
 
-    /// Items that make up the outfit itself (bags and accessories are styled separately).
+    /// Items that make up the outfit itself: the clothes and the shoes.
     public var isCore: Bool {
-        self != .bag && self != .accessory
+        switch self {
+        case .outerwear, .midLayer, .top, .onePiece, .bottom, .shoes: true
+        case .bag, .hat, .scarf, .belt, .accessory: false
+        }
+    }
+
+    /// Accessories chosen to finish an outfit once its clothes are (`Finishing`).
+    public var isExtra: Bool {
+        switch self {
+        case .bag, .hat, .scarf, .belt: true
+        case .outerwear, .midLayer, .top, .onePiece, .bottom, .shoes, .accessory: false
+        }
+    }
+
+    /// Everything outfits and trips use: clothes, shoes and extras.
+    public var isStyled: Bool {
+        isCore || isExtra
     }
 
     /// Outermost first: the order a flat-lay collage stacks pieces from top to bottom.
@@ -18,7 +36,10 @@ public enum ItemCategory: String, Codable, CaseIterable, Sendable {
         case .bottom: 4
         case .shoes: 5
         case .bag: 6
-        case .accessory: 7
+        case .hat: 7
+        case .scarf: 8
+        case .belt: 9
+        case .accessory: 10
         }
     }
 }
@@ -63,6 +84,13 @@ public enum Fabric: String, Codable, CaseIterable, Sendable {
 
 public enum StyleTag: String, Codable, CaseIterable, Sendable {
     case minimal, classic, street, sporty, preppy, boho, edgy, romantic, outdoor, swim
+}
+
+extension [Item] {
+    /// The pieces' average dress code; nil for none.
+    var meanFormality: Double? {
+        isEmpty ? nil : Double(map(\.formality).reduce(0, +)) / Double(count)
+    }
 }
 
 /// One color of an item, as measured from its photo.
@@ -222,12 +250,19 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
     /// Relative suitcase space, used by the packing optimizer.
     public var packingCost: Double {
         switch category {
-        case .top: return 1.0
+        case .top, .hat: return 1.0
         case .onePiece: return 1.3
-        case .bottom, .midLayer: return 1.5
+        case .bottom, .midLayer, .bag: return 1.5
         case .outerwear: return warmth >= 4 ? 4.0 : 2.5
         case .shoes: return 3.0
-        case .bag, .accessory: return 0.5
+        case .scarf, .accessory: return 0.5
+        case .belt: return 0.3
         }
+    }
+
+    /// Worn at most once between washes on a trip: the top or one-piece, and any statement piece of clothing (a
+    /// repeated red trouser reads as "the same outfit again" even with a different shirt). Extras repeat freely.
+    public var isWornOncePerCycle: Bool {
+        category == .top || category == .onePiece || (isStatement && category.isCore)
     }
 }

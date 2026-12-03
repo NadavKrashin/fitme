@@ -54,7 +54,7 @@ struct ClaudeCapsuleReviewer: CapsuleReviewing {
             let packedIDs = Set(details.packedItemIDs)
             let sorted = closet.sorted { ($0.category.layerOrder, $0.id) < ($1.category.layerOrder, $1.id) }
             packed = sorted.filter { packedIDs.contains($0.id) }.enumerated().map { ("P\($0 + 1)", $1) }
-            others = sorted.filter { !packedIDs.contains($0.id) && $0.category.isCore }
+            others = sorted.filter { !packedIDs.contains($0.id) && $0.category.isStyled }
                 .enumerated().map { ("C\($0 + 1)", $1) }
         }
 

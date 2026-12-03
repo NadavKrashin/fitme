@@ -3,12 +3,14 @@ import SwiftData
 import SwiftUI
 
 /// Every piece of an outfit, in the order you'd put them on, each opening its item. When `swapping` is given (on
-/// Today), each piece can be swapped for another from the closet.
+/// Today), each piece can be swapped for another from the closet, and an extra can also be left off.
 struct OutfitDetailView: View {
     /// Where swap options come from and where a swap goes.
     struct Swapping {
         /// Versions of the outfit with this piece changed, best first.
         let options: (_ piece: Item, _ outfit: Outfit) -> [ScoredOutfit]
+        /// Versions of the outfit with an extra of a kind it doesn't wear, best first.
+        let additions: (_ kind: ItemCategory, _ outfit: Outfit) -> [ScoredOutfit]
         /// Replaces `from` with the swapped version wherever the outfit came from.
         let apply: (_ from: Outfit, _ to: ScoredOutfit) -> Void
     }
@@ -20,6 +22,8 @@ struct OutfitDetailView: View {
     @State private var outfit: Outfit
     /// The piece whose replacements are showing.
     @State private var swappingPiece: Item?
+    /// The kind of extra whose choices are showing under "Add a …".
+    @State private var addingKind: ItemCategory?
 
     init(outfit: Outfit, occasion: Occasion? = nil, swapping: Swapping? = nil) {
         _outfit = State(initialValue: outfit)
@@ -49,12 +53,21 @@ struct OutfitDetailView: View {
                         ForEach(Self.wearingOrder(outfit)) { item in
                             pieceRow(item, record: recordsByID[item.id])
                             if let swapping, swappingPiece == item {
-                                swapOptions(for: item, swapping: swapping, recordsByID: recordsByID)
+                                options(
+                                    swapping.options(item, outfit),
+                                    of: item.category,
+                                    swapping: swapping,
+                                    recordsByID: recordsByID
+                                )
                             }
+                        }
+                        if let swapping {
+                            additions(swapping: swapping, recordsByID: recordsByID)
                         }
                     }
                     .card()
                     .animation(.spring(duration: 0.3), value: swappingPiece)
+                    .animation(.spring(duration: 0.3), value: addingKind)
                 }
                 .padding(Theme.gutter)
             }
@@ -109,9 +122,41 @@ struct OutfitDetailView: View {
         }
     }
 
+    /// "Add a bag": for each kind of extra the outfit goes without and the closet has one that suits, so an extra
+    /// taken off with "Without it" can come back.
     @ViewBuilder
-    private func swapOptions(for piece: Item, swapping: Swapping, recordsByID: [String: ItemRecord]) -> some View {
-        let options = swapping.options(piece, outfit)
+    private func additions(swapping: Swapping, recordsByID: [String: ItemRecord]) -> some View {
+        let missing = Finishing.order.filter { kind in !outfit.extras.contains { $0.category == kind } }
+        ForEach(missing, id: \.self) { kind in
+            let choices = swapping.additions(kind, outfit)
+            if !choices.isEmpty {
+                let isOpen = addingKind == kind
+                HStack {
+                    Text(Self.role(of: kind).uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.inkMuted)
+                    Spacer()
+                    Button(isOpen ? "Close" : "Add") { addingKind = isOpen ? nil : kind }
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.pill(.quiet))
+                        .accessibilityLabel(isOpen ? "Close" : "Add a \(Self.role(of: kind).lowercased())")
+                }
+                .padding(.vertical, 6)
+                if isOpen {
+                    options(choices, of: kind, swapping: swapping, recordsByID: recordsByID)
+                }
+            }
+        }
+    }
+
+    /// Versions of the outfit to pick from, each shown by its piece of `category` (or "Without it").
+    @ViewBuilder
+    private func options(
+        _ options: [ScoredOutfit],
+        of category: ItemCategory,
+        swapping: Swapping,
+        recordsByID: [String: ItemRecord]
+    ) -> some View {
         if options.isEmpty {
             Text("Nothing else in your closet works here today.")
                 .font(.footnote)
@@ -120,12 +165,14 @@ struct OutfitDetailView: View {
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(options) { option in
-                        let replacement = option.outfit.items.first { $0.category == piece.category }
+                    // Options for an extra are the same clothes, so they're told apart by everything worn.
+                    ForEach(options, id: \.outfit.compositionID) { option in
+                        let replacement = option.outfit.allItems.first { $0.category == category }
                         Button {
                             swapping.apply(outfit, option)
                             outfit = option.outfit
                             swappingPiece = nil
+                            addingKind = nil
                         } label: {
                             VStack(spacing: 6) {
                                 if let replacement {
@@ -146,9 +193,12 @@ struct OutfitDetailView: View {
                                     .foregroundStyle(Theme.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
-                                Text(option.rating.title)
-                                    .font(.caption2)
-                                    .foregroundStyle(Theme.inkMuted)
+                                // An extra doesn't change the match, so there's nothing to compare.
+                                if category.isCore {
+                                    Text(option.rating.title)
+                                        .font(.caption2)
+                                        .foregroundStyle(Theme.inkMuted)
+                                }
                             }
                             .frame(width: 96)
                         }
@@ -160,14 +210,18 @@ struct OutfitDetailView: View {
         }
     }
 
-    /// Base first, then layers from the inside out, then shoes.
+    /// Base first, then layers from the inside out, then shoes, then the extras.
     static func wearingOrder(_ outfit: Outfit) -> [Item] {
         [outfit.top ?? outfit.onePiece, outfit.bottom, outfit.midLayer, outfit.outerwear, outfit.shoes]
-            .compactMap(\.self)
+            .compactMap(\.self) + outfit.extras
     }
 
     static func role(of item: Item) -> String {
-        switch item.category {
+        role(of: item.category)
+    }
+
+    static func role(of category: ItemCategory) -> String {
+        switch category {
         case .top: "Top"
         case .onePiece: "One-piece"
         case .bottom: "Bottoms"
@@ -175,21 +229,25 @@ struct OutfitDetailView: View {
         case .outerwear: "Jacket or coat"
         case .shoes: "Shoes"
         case .bag: "Bag"
+        case .hat: "Hat"
+        case .scarf: "Scarf"
+        case .belt: "Belt"
         case .accessory: "Accessory"
         }
     }
 
-    /// "Beige and white · Casual · Light · Relaxed fit"
+    /// "Beige and white · Casual · Light · Relaxed fit" for clothes; a bag or belt has no warmth or fit to speak of,
+    /// and a hat or scarf only warmth.
     static func details(of item: Item) -> String {
         let colors = item.significantColors.map(\.name).joined(separator: " and ")
-        return [
-            colors.prefix(1).uppercased() + colors.dropFirst(),
-            ScaleLabels.formality(item.formality),
-            ScaleLabels.warmth(item.warmth),
-            "\(item.fit.title) fit",
-        ]
-        .filter { !$0.isEmpty }
-        .joined(separator: " · ")
+        var details = [colors.prefix(1).uppercased() + colors.dropFirst(), ScaleLabels.formality(item.formality)]
+        if item.category.isCore || item.category == .hat || item.category == .scarf {
+            details.append(ScaleLabels.warmth(item.warmth))
+        }
+        if item.category.isCore {
+            details.append("\(item.fit.title) fit")
+        }
+        return details.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// How the layers go together, e.g. "Cardigan over the shirt, jacket on top."

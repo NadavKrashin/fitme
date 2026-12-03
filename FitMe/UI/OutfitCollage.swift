@@ -2,7 +2,7 @@ import FitEngine
 import SwiftUI
 
 /// A flat-lay of an outfit: the main pieces large on the left (top over bottom, or the one-piece), layers and shoes
-/// smaller on the right.
+/// smaller beside them, and the extras (bag, hat, scarf, belt) smallest on the right.
 struct OutfitCollage: View {
     let outfit: Outfit
     /// Cutout photo for an item id, when one exists.
@@ -10,21 +10,60 @@ struct OutfitCollage: View {
     var height: CGFloat = 240
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
-            VStack(spacing: -height * 0.05) {
-                ForEach(mainPieces) { piece(for: $0, size: height / CGFloat(max(mainPieces.count, 1)) * 1.05) }
-            }
-            if !sidePieces.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(sidePieces) { piece(for: $0, size: height / 3.1) }
+        GeometryReader { proxy in
+            let sizes = ColumnSizes(
+                height: height,
+                mainPieces: mainPieces.count,
+                hasSide: !sidePieces.isEmpty,
+                hasExtras: !outfit.extras.isEmpty,
+                fitting: proxy.size.width
+            )
+            HStack(alignment: .center, spacing: ColumnSizes.spacing) {
+                VStack(spacing: -sizes.main * ColumnSizes.mainOverlap) {
+                    ForEach(mainPieces) { piece(for: $0, size: sizes.main) }
+                }
+                if !sidePieces.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(sidePieces) { piece(for: $0, size: sizes.side) }
+                    }
+                }
+                if !outfit.extras.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(outfit.extras) { piece(for: $0, size: sizes.extra) }
+                    }
                 }
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .frame(maxWidth: .infinity)
         .frame(height: height)
         .padding(.vertical, 12)
         .background(Theme.photoBackdrop, in: .rect(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+
+    /// How large each column's pieces are drawn: the main pieces fill the height between them, up to three layers and
+    /// shoes fill it beside them, and up to four extras (one of each kind) beside those. When the three columns would
+    /// be wider than the collage (a dress with a jacket and a bag on a narrow phone), all shrink together.
+    struct ColumnSizes: Equatable {
+        static let spacing: CGFloat = 4
+        /// The top overlaps the trousers a little, as in a flat-lay.
+        static let mainOverlap: CGFloat = 0.05 / 1.05
+
+        let main: CGFloat
+        let side: CGFloat
+        let extra: CGFloat
+
+        init(height: CGFloat, mainPieces: Int, hasSide: Bool, hasExtras: Bool, fitting width: CGFloat) {
+            let main = height / CGFloat(max(mainPieces, 1)) * 1.05
+            let side = height / 3.1
+            let extra = height / 4.4
+            let pieces = main + (hasSide ? side : 0) + (hasExtras ? extra : 0)
+            let gaps = Self.spacing * CGFloat((hasSide ? 1 : 0) + (hasExtras ? 1 : 0))
+            let scale = min(1, max(0, width - gaps) / pieces)
+            self.main = main * scale
+            self.side = side * scale
+            self.extra = extra * scale
+        }
     }
 
     private var mainPieces: [Item] {
@@ -74,11 +113,7 @@ struct OutfitCard: View {
                     Text(Self.title(for: outfit.outfit))
                         .font(Theme.title(18))
                         .foregroundStyle(Theme.ink)
-                    if let extras = Self.extras(for: outfit.outfit) {
-                        Text(extras)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.inkMuted)
-                    }
+                    OutfitPiecesCaption(outfit: outfit.outfit)
                     if let onOpen {
                         Button(openLabel, action: onOpen)
                             .font(.footnote.weight(.semibold))
@@ -131,10 +166,34 @@ struct OutfitCard: View {
         return main.dropFirst().reduce(first) { "\($0) with \($1.lowercased())" }
     }
 
-    /// The supporting pieces, if any: "Charcoal overcoat · Black chelsea boots".
-    static func extras(for outfit: Outfit) -> String? {
-        let extras = [outfit.outerwear, outfit.midLayer, outfit.shoes].compactMap(\.self).map(\.name)
-        return extras.isEmpty ? nil : extras.joined(separator: " · ")
+    /// The supporting clothes, if any: "Charcoal overcoat · Black chelsea boots".
+    static func supportingPieces(for outfit: Outfit) -> String? {
+        let pieces = [outfit.outerwear, outfit.midLayer, outfit.shoes].compactMap(\.self).map(\.name)
+        return pieces.isEmpty ? nil : pieces.joined(separator: " · ")
+    }
+
+    /// The extras, if any: "With navy canvas tote and brown leather belt".
+    static func finishingTouches(for outfit: Outfit) -> String? {
+        guard !outfit.extras.isEmpty else { return nil }
+        // The app's text is English, so the list is too, whatever the phone's language.
+        return "With " + outfit.extras.map { $0.name.lowercased() }
+            .formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+    }
+}
+
+/// Under an outfit's title: its supporting clothes, then its extras.
+struct OutfitPiecesCaption: View {
+    let outfit: Outfit
+
+    var body: some View {
+        ForEach(
+            [OutfitCard.supportingPieces(for: outfit), OutfitCard.finishingTouches(for: outfit)].compactMap(\.self),
+            id: \.self
+        ) { line in
+            Text(line)
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
+        }
     }
 }
 

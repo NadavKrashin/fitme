@@ -203,6 +203,7 @@ private struct OutfitPlanner: View {
     private var swapping: OutfitDetailView.Swapping {
         .init(
             options: { piece, outfit in model.swaps(replacing: piece, in: outfit, closet: closet, profile: profile) },
+            additions: { kind, outfit in model.additions(of: kind, to: outfit, closet: closet, profile: profile) },
             apply: { from, swapped in model.replace(from, with: swapped) }
         )
     }

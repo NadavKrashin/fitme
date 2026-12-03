@@ -11,16 +11,37 @@ public struct OutfitGenerator: Sendable {
         self.beamWidth = beamWidth
     }
 
-    /// The best few outfits for a context, picked to be different from each other.
+    /// The best few outfits for a context, picked to be different from each other, each finished with the extras that
+    /// suit it. `mustInclude` can be a piece of clothing or an extra: with a bag, only outfits it suits are offered
+    /// (chosen before the limit, so a bag that suits few outfits still gets them).
     public func suggest(
         from closet: [Item],
         context: OutfitContext,
         limit: Int = 5,
         mustInclude: Item? = nil
     ) -> [ScoredOutfit] {
-        let candidates = build(from: closet, context: context, mustInclude: mustInclude, beam: beamWidth)
-        let fallback = { warmestFallback(from: closet, context: context, mustInclude: mustInclude, beam: beamWidth) }
-        return Self.diversified(candidates.isEmpty ? fallback() : candidates, limit: limit)
+        let extra = mustInclude.flatMap { $0.category.isExtra ? $0 : nil }
+        let clothing = extra == nil ? mustInclude : nil
+        let wears = { (outfit: Outfit) in extra.map { Finishing.suits($0, outfit, context: context) } ?? true }
+        // Partial outfits the extra can never suit are dropped before the beam is cut, so they don't crowd out the
+        // ones it can.
+        let mayWear = { (partial: Outfit) in
+            extra.map { Finishing.mayStillSuit($0, partial, context: context) } ?? true
+        }
+        let search = { (acceptingCold: Bool) in
+            build(
+                from: closet,
+                context: context,
+                mustInclude: clothing,
+                beam: beamWidth,
+                acceptingCold: acceptingCold,
+                keeping: mayWear
+            )
+            .filter { wears($0.outfit) }
+        }
+        let candidates = search(false)
+        return Self.diversified(candidates.isEmpty ? Self.warmest(of: search(true)) : candidates, limit: limit)
+            .map { $0.wearing(Finishing.finish($0.outfit, from: closet, context: context, including: extra)) }
     }
 
     /// When nothing in the pool is warm enough for the day, the warmest outfits that are right in every other way,
@@ -34,8 +55,14 @@ public struct OutfitGenerator: Sendable {
         beam: Int?,
         where usable: (Outfit) -> Bool = { _ in true }
     ) -> [ScoredOutfit] {
-        let tooCold = build(from: pool, context: context, mustInclude: mustInclude, beam: beam, acceptingCold: true)
-            .filter { usable($0.outfit) }
+        Self.warmest(
+            of: build(from: pool, context: context, mustInclude: mustInclude, beam: beam, acceptingCold: true)
+                .filter { usable($0.outfit) }
+        )
+    }
+
+    /// The warmest of outfits that are all too cold for the day, marked as not warm enough.
+    private static func warmest(of tooCold: [ScoredOutfit]) -> [ScoredOutfit] {
         guard let warmest = tooCold.map({ Rules.upperWarmth(of: $0.outfit) }).max() else { return [] }
         return tooCold
             .filter { Rules.upperWarmth(of: $0.outfit) >= warmest - 1 }
@@ -53,7 +80,7 @@ public struct OutfitGenerator: Sendable {
     }
 
     /// Other outfits from a small pool to replace `current`, picked to differ from it (and each other), not just
-    /// swap its shoes.
+    /// swap its shoes, and finished with the pool's extras.
     public func alternatives(
         to current: Outfit,
         from pool: [Item],
@@ -62,10 +89,12 @@ public struct OutfitGenerator: Sendable {
     ) -> [ScoredOutfit] {
         let others = allOutfits(from: pool, context: context).filter { $0.id != current.id }
         return Self.diversified(others, limit: limit, avoiding: [current])
+            .map { $0.wearing(Finishing.finish($0.outfit, from: pool, context: context)) }
     }
 
-    /// The same outfit with one piece replaced by another from the closet, best first. For a layer, going without
-    /// it is offered too when the outfit still works.
+    /// The same outfit with one piece replaced by another from the closet, best first. For a layer or an extra, going
+    /// without it is offered too when the outfit still works. After a clothes swap the outfit's extras are refitted
+    /// (`Finishing.refit`): new shoes get the belt that follows them.
     public func swaps(
         replacing piece: Item,
         in outfit: Outfit,
@@ -73,6 +102,13 @@ public struct OutfitGenerator: Sendable {
         context: OutfitContext,
         limit: Int = 8
     ) -> [ScoredOutfit] {
+        guard limit > 0 else { return [] }
+        guard !piece.category.isExtra else {
+            let rest = Outfit(items: outfit.allItems.filter { $0 != piece })
+            let others = closet.filter { $0 != piece }
+            return additions(of: piece.category, to: rest, from: others, context: context, limit: limit - 1)
+                + [scoredAsWorn(rest, context: context)]
+        }
         let rest = outfit.items.filter { $0 != piece }
         let replacements = closet
             .filter { $0.category == piece.category && $0 != piece && Rules.isEligible($0, for: context) }
@@ -83,16 +119,18 @@ public struct OutfitGenerator: Sendable {
             .map { ScoredOutfit(outfit: $0, breakdown: scorer.score($0, context: context)) }
             .sorted(by: Self.ranking(on: context.date))
             .prefix(limit)
-            .map(\.self)
+            .map { $0.wearing(Finishing.refit(outfit, onto: $0.outfit.items, from: closet, context: context)) }
     }
 
-    /// `acceptingCold` keeps outfits whose only problem is being too cold for the day.
+    /// `acceptingCold` keeps outfits whose only problem is being too cold for the day. `keeping` drops partial outfits
+    /// as they're built, before the beam is cut.
     func build(
         from pool: [Item],
         context: OutfitContext,
         mustInclude: Item?,
         beam: Int?,
-        acceptingCold: Bool = false
+        acceptingCold: Bool = false,
+        keeping: (Outfit) -> Bool = { _ in true }
     ) -> [ScoredOutfit] {
         var eligible = pool.filter { Rules.isEligible($0, for: context) }
         if let must = mustInclude {
@@ -120,13 +158,12 @@ public struct OutfitGenerator: Sendable {
                 partials.append([top, bottom])
             }
         }
-        partials = prune(partials, context: context, beam: beam)
-        partials = prune(extend(partials, with: pool(.shoes), optional: false), context: context, beam: beam)
-        partials = prune(
-            extend(partials, with: pool(.midLayer), optional: mustInclude?.category != .midLayer),
-            context: context,
-            beam: beam
-        )
+        func pruned(_ partials: [[Item]]) -> [[Item]] {
+            prune(partials, context: context, beam: beam, keeping: keeping)
+        }
+        partials = pruned(partials)
+        partials = pruned(extend(partials, with: pool(.shoes), optional: false))
+        partials = pruned(extend(partials, with: pool(.midLayer), optional: mustInclude?.category != .midLayer))
         let finished = extend(partials, with: pool(.outerwear), optional: mustInclude?.category != .outerwear)
 
         return finished
@@ -150,10 +187,15 @@ public struct OutfitGenerator: Sendable {
         return result
     }
 
-    private func prune(_ partials: [[Item]], context: OutfitContext, beam: Int?) -> [[Item]] {
+    private func prune(
+        _ partials: [[Item]],
+        context: OutfitContext,
+        beam: Int?,
+        keeping: (Outfit) -> Bool
+    ) -> [[Item]] {
         let scored = partials
             .map(Outfit.init(items:))
-            .filter { Rules.violations(of: $0, context: context, partial: true).isEmpty }
+            .filter { Rules.violations(of: $0, context: context, partial: true).isEmpty && keeping($0) }
             .map { ScoredOutfit(outfit: $0, breakdown: scorer.score($0, context: context, partial: true)) }
             .sorted(by: Self.ranking(on: context.date))
         guard let beam else { return scored.map(\.outfit.items) }
@@ -255,7 +297,7 @@ public struct OutfitGenerator: Sendable {
         case .top, .onePiece: 3
         case .bottom: 2
         case .midLayer, .outerwear: 1.5
-        case .shoes, .bag, .accessory: 1
+        case .shoes, .bag, .hat, .scarf, .belt, .accessory: 1
         }
     }
 }

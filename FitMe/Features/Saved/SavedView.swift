@@ -163,10 +163,11 @@ struct SavedView: View {
         .card(padding: 22)
     }
 
-    /// The outfit as it is in the closet now; nil once too many of its pieces have been deleted.
+    /// The outfit as it is in the closet now; nil once too many of its clothes have been deleted (its extras alone
+    /// aren't an outfit).
     private func outfit(_ itemIDs: [String], recordsByID: [String: ItemRecord]) -> Outfit? {
-        let items = itemIDs.compactMap { recordsByID[$0]?.item }
-        return items.count >= 2 ? Outfit(items: items) : nil
+        let outfit = Outfit(items: itemIDs.compactMap { recordsByID[$0]?.item })
+        return outfit.items.count >= 2 ? outfit : nil
     }
 }
 

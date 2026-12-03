@@ -1,15 +1,33 @@
 import Foundation
 
-/// A set of items worn together, ordered outermost-first (the order a flat-lay collage stacks them).
+/// Clothes worn together, with the extras that finish them.
 public struct Outfit: Identifiable, Hashable, Sendable {
+    /// The clothes and shoes, outermost first (the order a flat-lay collage stacks them). Rules and scores read these.
     public let items: [Item]
+    /// The bag, hat, scarf and belt chosen to finish them, if any (`Finishing`).
+    public let extras: [Item]
 
+    /// Sorts the pieces into clothes and extras. Accessories that aren't styled yet are left out.
     public init(items: [Item]) {
-        self.items = items.sorted { ($0.category.layerOrder, $0.id) < ($1.category.layerOrder, $1.id) }
+        let ordered = items.sorted { ($0.category.layerOrder, $0.id) < ($1.category.layerOrder, $1.id) }
+        self.items = ordered.filter(\.category.isCore)
+        extras = ordered.filter(\.category.isExtra)
     }
 
+    /// Everything worn: what a screen shows and what's stored.
+    public var allItems: [Item] {
+        items + extras
+    }
+
+    /// The clothes and shoes, joined: extras finish an outfit without making it a different one, so a saved, worn or
+    /// hidden outfit is the same outfit whatever bag goes with it.
     public var id: String {
         items.map(\.id).joined(separator: "+")
+    }
+
+    /// The clothes and the extras, joined: tells two versions of one outfit apart where they sit side by side.
+    public var compositionID: String {
+        allItems.map(\.id).joined(separator: "+")
     }
 
     public func item(in category: ItemCategory) -> Item? {
@@ -44,17 +62,13 @@ public struct Outfit: Identifiable, Hashable, Sendable {
         item(in: .shoes)
     }
 
-    public var coreItems: [Item] {
-        items.filter { $0.category.isCore }
-    }
-
     /// The piece that makes an outfit feel "different" from another: its top, or its one-piece.
     public var baseKey: String {
         (onePiece ?? top)?.id ?? id
     }
 
     public func contains(_ item: Item) -> Bool {
-        items.contains(item)
+        allItems.contains(item)
     }
 }
 
@@ -84,12 +98,18 @@ public struct ScoredOutfit: Identifiable, Hashable, Sendable {
         MatchRating(score: score)
     }
 
+    /// The same score and warmth mark for the same clothes worn with other extras: extras change neither.
+    public func wearing(_ finished: Outfit) -> ScoredOutfit {
+        ScoredOutfit(outfit: finished, breakdown: breakdown, isWarmEnough: isWarmEnough)
+    }
+
+    /// The same clothes and extras, however they scored.
     public static func == (lhs: ScoredOutfit, rhs: ScoredOutfit) -> Bool {
-        lhs.id == rhs.id
+        lhs.outfit == rhs.outfit
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
+        hasher.combine(outfit)
     }
 }
 

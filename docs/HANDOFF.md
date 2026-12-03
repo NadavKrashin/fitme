@@ -657,7 +657,41 @@ A probe of the demo closet on Linux (engine only) found three problems, all addr
 - **On hold (Nadav, 2026-12-03):** FitMe has no users yet, so the network waits. Don't start S1 unless he asks.
   The priority is making the current app better and getting its first users.
 
+## Bags, hats, scarves and belts (2026-12-03)
+
+- Nadav asked for more kinds of clothing: hats, jewelry, watches, scarves and bags. It's split in two steps
+  ([ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md)); **step 1 is built**: bags, hats, scarves and belts ("extras").
+  Step 2 (jewelry and watches) is not started; those still go under Other accessories and no outfit wears them.
+- **What changed:** outfits come finished with at most one of each kind when it suits the clothes, the occasion and
+  the weather (`Finishing` in the engine). The clothes, their score and their order are the same as before. The
+  outfit's detail swaps an extra, takes it off or adds it back. Trips pack as few extras as finish the most days.
+  The tagger files new photos under Hats, Scarves and Belts.
+- **Reviewed with Codex** (`gpt-6.2-sol`): the plan (10 findings, most adopted; the two that weren't and why are in
+  the plan), the code (12 findings, all fixed with tests), and the fixes twice (7 and then 2 more, all fixed with tests).
+- **Verified:** lint; 241 engine, 229 app and 34 proxy tests; `make verify-release` (Release builds, no demo data). In the Simulator (iPhone 18 Pro, demo closet, screenshot
+  stage): Today on a mild day (tote and belt) and a cold one (tote, beanie, scarf, belt); the outfit's detail with
+  a bag swapped, taken off and added back; a trip's day cards and its packing list (Bags, Belts sections).
+- **Not verified yet:**
+  - **Real photos.** How well the camera cut-out and the tagger handle a belt, a scarf or a hat on a phone. This
+    needs a real device and the tagging proxy.
+  - In the Simulator: a dress with a jacket and a bag (the collage shrinks to fit; tested as numbers only), the
+    closet's new sections and filter chips, "Outfits with this" on a bag, the item editor without Fit for a bag,
+    "Bringing for sure" and "Add from closet" with an extra, and the capsule reviewer suggesting one.
+  - A trip day is dressed for the middle of its range, so a beanie for a cold morning can be missed on a day that
+    swings.
+- **Demo closet:** it has 8 extras without photos (color tiles with a glyph). Give them product photos before the
+  next `make screenshots`, or the store screenshots will show tiles. The earlier demo photos were generated with
+  the image service on Nadav's account, which costs credits: ask first.
+- **Noticed in review, already true before this work, left alone:** swapping a piece of clothing in an outfit
+  opened from a stylist pick changes the ordinary suggestion with the same clothes, not the pick (an extras-only
+  edit now changes both); a trip day already worn can still be
+  swapped; undoing wears out of order can restore an older date; `like` learns twice if called twice; Today
+  doesn't refresh when an item is only retagged or marked unavailable.
+
 ## Next steps, in order
+
+0. **Try the new extras on FitMe β:** photograph a bag, a belt, a hat and a scarf, check the category and warmth the
+   tagger gives them, and judge the picks on Today and in a trip. Then decide on step 2 (jewelry and watches).
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and
    judge the re-tags.

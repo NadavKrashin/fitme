@@ -24,7 +24,7 @@ final class WearEntry {
         loggedAt: Date = .now
     ) {
         outfitID = outfit.id
-        itemIDs = outfit.items.map(\.id)
+        itemIDs = outfit.allItems.map(\.id)
         occasionRaw = occasion?.rawValue
         self.wornOn = wornOn
         self.loggedAt = loggedAt

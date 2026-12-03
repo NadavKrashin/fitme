@@ -52,5 +52,13 @@
   {"id": "s05", "name": "Tan leather sandals", "category": "shoes", "subcategory": "sandals", "colors": [{"hex": "#B98A5A"}], "fabric": "leather", "formality": 1, "warmth": 1},
   {"id": "s06", "name": "Black oxford shoes", "category": "shoes", "subcategory": "oxford shoes", "colors": [{"hex": "#101010"}], "fabric": "leather", "formality": 5, "warmth": 2, "styleTags": ["classic"]},
   {"id": "s07", "name": "Brown hiking boots", "category": "shoes", "subcategory": "hiking boots", "colors": [{"hex": "#5C4632"}], "fabric": "leather", "formality": 1, "warmth": 4, "styleTags": ["outdoor", "sporty"], "waterResistant": true},
-  {"id": "s08", "name": "Navy canvas sneakers", "category": "shoes", "subcategory": "canvas sneakers", "colors": [{"hex": "#23314F"}], "fabric": "canvas", "formality": 1, "warmth": 2}
+  {"id": "s08", "name": "Navy canvas sneakers", "category": "shoes", "subcategory": "canvas sneakers", "colors": [{"hex": "#23314F"}], "fabric": "canvas", "formality": 1, "warmth": 2},
+  {"id": "x01", "name": "Brown leather messenger bag", "category": "bag", "subcategory": "messenger bag", "colors": [{"hex": "#6B4226"}], "fabric": "leather", "formality": 3, "warmth": 1, "styleTags": ["classic"]},
+  {"id": "x02", "name": "Navy canvas tote", "category": "bag", "subcategory": "tote", "colors": [{"hex": "#1F2A44"}], "fabric": "canvas", "formality": 2, "warmth": 1, "styleTags": ["minimal"]},
+  {"id": "x03", "name": "Black gym duffel", "category": "bag", "subcategory": "gym bag", "colors": [{"hex": "#1A1A1A"}], "fabric": "technical", "formality": 1, "warmth": 1, "styleTags": ["sporty"], "waterResistant": true},
+  {"id": "x04", "name": "Grey wool beanie", "category": "hat", "subcategory": "beanie", "colors": [{"hex": "#8A8A8C"}], "pattern": "textured", "fabric": "wool", "formality": 2, "warmth": 4},
+  {"id": "x05", "name": "Navy baseball cap", "category": "hat", "subcategory": "cap", "colors": [{"hex": "#23314F"}], "fabric": "cotton", "formality": 2, "warmth": 1},
+  {"id": "x06", "name": "Charcoal wool scarf", "category": "scarf", "subcategory": "scarf", "colors": [{"hex": "#4A4A4C"}], "pattern": "textured", "fabric": "wool", "formality": 3, "warmth": 4, "styleTags": ["classic"]},
+  {"id": "x07", "name": "Brown leather belt", "category": "belt", "subcategory": "belt", "colors": [{"hex": "#5C3B26"}], "fabric": "leather", "formality": 3, "warmth": 1, "styleTags": ["classic"]},
+  {"id": "x08", "name": "Black leather belt", "category": "belt", "subcategory": "belt", "colors": [{"hex": "#1A1A1A"}], "fabric": "leather", "formality": 3, "warmth": 1, "styleTags": ["classic"]}
 ]

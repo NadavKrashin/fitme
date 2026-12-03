@@ -225,8 +225,8 @@ struct LearningReachTests {
         var profile = StyleProfile()
         profile.record(.liked, for: liked, on: Fixtures.startDate)
 
-        let likedLift = profile.affinityScore(liked.coreItems, on: Fixtures.startDate) - 0.5
-        let nearLift = profile.affinityScore(near.coreItems, on: Fixtures.startDate) - 0.5
+        let likedLift = profile.affinityScore(liked.items, on: Fixtures.startDate) - 0.5
+        let nearLift = profile.affinityScore(near.items, on: Fixtures.startDate) - 0.5
         #expect(nearLift > 0)
         #expect(nearLift <= likedLift / 3 + 1e-9, "\(nearLift) vs \(likedLift)")
     }
@@ -240,8 +240,8 @@ struct LearningReachTests {
         var bigProfile = StyleProfile()
         bigProfile.record(.liked, for: big, on: Fixtures.startDate)
 
-        let smallScore = smallProfile.affinityScore(small.coreItems, on: Fixtures.startDate)
-        let bigScore = bigProfile.affinityScore(big.coreItems, on: Fixtures.startDate)
+        let smallScore = smallProfile.affinityScore(small.items, on: Fixtures.startDate)
+        let bigScore = bigProfile.affinityScore(big.items, on: Fixtures.startDate)
         #expect(isClose(smallScore, bigScore, tolerance: 0.05), "\(smallScore) vs \(bigScore)")
     }
 }

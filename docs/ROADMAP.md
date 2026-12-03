@@ -152,6 +152,15 @@ Nadav chose a public App Store launch, with Claude paid by him within per-user l
 [LAUNCH_PLAN.md](LAUNCH_PLAN.md): Claude through a proxy, privacy and consent, a first run for strangers, store
 presence, an external TestFlight beta, then 1.0.
 
+## Accessories (started 2026-12-03)
+
+More kinds of clothing, in two steps: [ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md).
+
+- [x] Step 1: bags, hats, scarves and belts finish an outfit, and trips pack them
+- [ ] Step 1, on a real phone: photograph and tag a bag, a belt, a hat and a scarf
+- [ ] Demo closet photos for the 8 extras
+- [ ] Step 2: jewelry and watches (and sunglasses, gloves, ties)
+
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:

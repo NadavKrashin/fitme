@@ -5,6 +5,13 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Outfits now come with a bag, a hat, a scarf and a belt from your closet when they suit the clothes, the occasion
+  and the weather: a belt that follows your shoes, a beanie and scarf when it's cold, a cap on a hot dry day. Open
+  an outfit to swap one, take it off or add it back.
+- Trips pack the few bags, belts, hats and scarves that finish the most days. You can bring your own, or leave one
+  at home.
+- New closet categories: Hats, Scarves and Belts. New photos are filed there; move older ones with the item's
+  Category. Jewelry, watches and sunglasses stay under Other accessories for now and aren't part of outfits yet.
 - Trips: a day the bag can't dress but your closet could now says "pieces left at home" instead of "something your
   closet doesn't have" or "colder than anything in your closet". And when nothing is warm enough, FitMe packs the
   warmest outfit that fits the bag instead of none.

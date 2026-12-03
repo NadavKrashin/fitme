@@ -161,7 +161,7 @@ public struct StyleProfile: Codable, Equatable, Sendable {
     }
 
     private mutating func adjust(_ outfit: Outfit, by rate: Rate, sign: Double, weight: Double) {
-        for (a, b) in Self.pairs(outfit.coreItems) {
+        for (a, b) in Self.pairs(outfit.items) {
             Self.nudge(&pairAffinity, Self.key(a, b), by: sign * weight * rate.items)
             if let colors = Self.colorKey(a, b) {
                 Self.nudge(&colorAffinity, colors, by: sign * weight * rate.colors)

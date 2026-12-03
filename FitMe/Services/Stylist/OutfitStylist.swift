@@ -83,6 +83,7 @@ struct ClaudeStylist: OutfitStylist {
         }
         lines += ["", "Candidates:"]
         for (label, candidate) in zip(labels, candidates) {
+            // The clothes only: the engine adds the extras, and the user can change them without changing the pick.
             lines.append("\(label): " + candidate.outfit.items.map(describe).joined(separator: " + "))
         }
         return lines.joined(separator: "\n")
@@ -90,7 +91,10 @@ struct ClaudeStylist: OutfitStylist {
 
     static func describe(_ item: Item) -> String {
         let colors = item.significantColors.map { "\($0.name) \($0.hex)" }.joined(separator: " and ")
-        var details = [colors, item.pattern.title.lowercased(), "\(item.fit.rawValue) fit"]
+        var details = [colors, item.pattern.title.lowercased()]
+        if item.category.isCore {
+            details.append("\(item.fit.rawValue) fit")
+        }
         if let fabric = item.fabric {
             details.append(fabric.title.lowercased())
         }

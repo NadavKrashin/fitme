@@ -72,6 +72,16 @@ public struct Weather: Codable, Hashable, Sendable {
         swing?.lowerBound ?? feelsLikeC
     }
 
+    /// The coldest and warmest the rest of the day gets, however small the swing: a hat or scarf is put on for the cold
+    /// hour and taken off after, so unlike the clothes it's judged at the extremes.
+    public var lowestC: Double {
+        min(dayRange?.lowerBound ?? feelsLikeC, feelsLikeC)
+    }
+
+    public var highestC: Double {
+        max(dayRange?.upperBound ?? feelsLikeC, feelsLikeC)
+    }
+
     /// What trousers and shoes are judged at: they stay on all day.
     public var legsC: Double {
         swing.map { ($0.lowerBound + $0.upperBound) / 2 } ?? feelsLikeC

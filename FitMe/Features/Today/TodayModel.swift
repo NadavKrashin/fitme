@@ -203,10 +203,29 @@ final class TodayModel {
         generator.swaps(replacing: piece, in: outfit, from: closet, context: context(profile: profile))
     }
 
-    /// Puts a swapped version where the suggestion was.
+    /// Versions of an outfit with an extra of a kind it goes without, for today's occasion and weather.
+    func additions(of kind: ItemCategory, to outfit: Outfit, closet: [Item], profile: StyleProfile) -> [ScoredOutfit] {
+        generator.additions(of: kind, to: outfit, from: closet, context: context(profile: profile))
+    }
+
+    /// Puts a swapped version where the suggestion was. When only the extras changed, the card keeps its score (a ♥
+    /// since then mustn't move its match), and a stylist pick of the same clothes changes with it: its reason is
+    /// about the clothes, which are the same.
     func replace(_ original: Outfit, with swapped: ScoredOutfit) {
-        guard let index = suggestions.firstIndex(where: { $0.id == original.id }) else { return }
-        suggestions[index] = swapped
+        let onlyExtrasChanged = swapped.id == original.id
+        let index = suggestions.firstIndex { $0.id == original.id }
+        if let index {
+            suggestions[index] = onlyExtrasChanged ? suggestions[index].wearing(swapped.outfit) : swapped
+        }
+        var isPickEdited = false
+        if onlyExtrasChanged, case let .picked(picks) = stylist {
+            isPickEdited = picks.contains { $0.outfit.id == original.id }
+            stylist = .picked(picks.map { pick in
+                pick.outfit.id == original.id
+                    ? StylistPick(outfit: pick.outfit.wearing(swapped.outfit), reason: pick.reason) : pick
+            })
+        }
+        guard index != nil || isPickEdited else { return }
         toast = Toast(symbol: "arrow.triangle.2.circlepath", message: "Swapped")
     }
 
@@ -278,7 +297,13 @@ final class TodayModel {
             return
         }
         do {
-            stylist = try await .picked(outfitStylist.pick(from: candidates, context: context))
+            let picks = try await outfitStylist.pick(from: candidates, context: context)
+            // A pick of clothes already suggested wears the extras that suggestion has now (the user may have
+            // changed them), so the two cards for one outfit never disagree.
+            stylist = .picked(picks.map { pick in
+                guard let shown = suggestions.first(where: { $0.id == pick.outfit.id }) else { return pick }
+                return StylistPick(outfit: pick.outfit.wearing(shown.outfit), reason: pick.reason)
+            })
         } catch {
             stylist = .failed((error as? ClaudeError)?.userMessage ?? "The stylist couldn't answer. Try again.")
         }

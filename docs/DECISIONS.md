@@ -5,6 +5,33 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: Bags, hats, scarves and belts finish an outfit; they don't change which outfit it is
+
+- **Decision:** `Outfit` holds its clothes in `items` and its extras in a separate `extras`. `Outfit.id` is still
+  the clothes, so saved outfits, hidden outfits, wear history, stylist picks and trip days keep their identity
+  whatever bag goes with them; `compositionID` tells two versions of one outfit apart. Extras are chosen after the
+  clothes are ranked (`Finishing`) and never change the score. The full design is in
+  [ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md).
+- **Why a separate field:** Codex's review of the first plan (extras inside `items`) listed every rule, score and
+  packing step that would have read a bag by accident. With a separate field none of them can.
+- **Why `id` stays the clothes** (Codex suggested an exact-composition `id`): every existing use of `id` means
+  "these clothes", and stored IDs must keep matching. A consequence, on purpose: the ♥ and "Wearing today" belong
+  to the clothes, and Saved keeps the version first saved.
+- **Hard rules, then a ranking** (not one score with a cut-off): whether an extra is worn at all is decided by
+  rules with named thresholds in `Finishing`; among those that pass, 0.4 color + 0.35 dress code + 0.25 style.
+  A product of factors with a 0.6 cut-off, the first design, rejected ordinary combinations.
+- **New categories** (`hat`, `scarf`, `belt`), not a sub-kind field: one field for the tagger and the closet, and no
+  new stored property. Warmth tells a beanie from a cap.
+- **Trips:** the clothes are packed first, exactly as before; then every single and pair of extras of a kind is
+  compared (most days finished, fewest pieces, lowest cost, best fit), at most two chosen automatically. Greedy set
+  cover can miss a pair that covers more.
+- **Not adopted from Codex:** an editable "takes a belt" flag on items (a new stored field and tagger question for
+  one rule; a name check for skirts, leggings and joggers, and "Without it", cover it for now).
+- **Known limits:** no sun or wind in the forecast, so a cap needs a hot dry day; trip days are dressed for the
+  middle of their range; extras don't learn from reactions.
+
+---
+
 ### 2026-12-03: FitMe Social is on hold until FitMe has users
 
 - **Decision (Nadav):** keep [SOCIAL_PLAN.md](SOCIAL_PLAN.md) for later and build none of it now. Meanwhile, make

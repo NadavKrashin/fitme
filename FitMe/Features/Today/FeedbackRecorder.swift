@@ -23,7 +23,7 @@ struct FeedbackRecorder {
     @discardableResult
     func wear(_ outfit: Outfit, occasion: Occasion?, on date: Date = .now) -> WearEntry {
         updateProfile { $0.record(.wore, for: outfit, on: date) }
-        let pieces = records(Set(outfit.items.map(\.id)))
+        let pieces = records(Set(outfit.allItems.map(\.id)))
         let entry = WearEntry(
             outfit: outfit,
             occasion: occasion,

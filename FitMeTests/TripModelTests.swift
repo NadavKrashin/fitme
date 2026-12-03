@@ -88,7 +88,7 @@ struct TripModelTests {
 
         model.swap(1, to: alternative.outfit, closet: closet)
 
-        #expect(Set(model.details.outfits[1].itemIDs) == Set(alternative.outfit.items.map(\.id)))
+        #expect(Set(model.details.outfits[1].itemIDs) == Set(alternative.outfit.allItems.map(\.id)))
     }
 
     @Test func wearingLogsTheOutfitOnce() async throws {

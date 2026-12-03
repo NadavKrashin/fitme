@@ -33,8 +33,10 @@ struct ItemEditorSections: View {
                 Picker("Pattern", selection: $item.pattern) {
                     ForEach(ItemPattern.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Picker("Fit", selection: $item.fit) {
-                    ForEach(Fit.allCases, id: \.self) { Text($0.title).tag($0) }
+                if item.category.isCore {
+                    Picker("Fit", selection: $item.fit) {
+                        ForEach(Fit.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
                 }
                 Toggle("Statement piece", isOn: $item.isStatement)
                 if !item.colors.isEmpty {

@@ -93,7 +93,10 @@ extension ItemCategory {
         case .bottom: "Bottoms"
         case .shoes: "Shoes"
         case .bag: "Bags"
-        case .accessory: "Accessories"
+        case .hat: "Hats"
+        case .scarf: "Scarves"
+        case .belt: "Belts"
+        case .accessory: "Other accessories"
         }
     }
 
@@ -105,6 +108,9 @@ extension ItemCategory {
         case .bottom: "rectangle.portrait"
         case .shoes: "shoe"
         case .bag: "handbag"
+        case .hat: "hat.cap"
+        case .scarf: "wind"
+        case .belt: "minus.rectangle"
         case .accessory: "eyeglasses"
         }
     }

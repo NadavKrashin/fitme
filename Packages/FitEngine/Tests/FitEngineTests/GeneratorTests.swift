@@ -30,7 +30,7 @@ struct GeneratorTests {
         let outfits = generator.suggest(from: Fixtures.closet, context: context, limit: 3)
         #expect(!outfits.isEmpty)
         for outfit in outfits {
-            let worn = outfit.outfit.coreItems.filter { $0.category != .outerwear }
+            let worn = outfit.outfit.items.filter { $0.category != .outerwear }
             #expect(worn.allSatisfy { $0.styleTags.contains(.sporty) }, "\(outfit.id)")
         }
     }

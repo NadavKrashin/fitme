@@ -9,7 +9,10 @@ struct DemoClosetTests {
     @Test func everyOccasionHasSuggestions() throws {
         let items = try DemoCloset.items()
         #expect(items.count >= 50)
-        #expect(items.allSatisfy { DemoCloset.cutout(for: $0.id) != nil }, "every demo item has a photo")
+        // The bags, hats, scarves and belts have no photos yet and show as color tiles.
+        let clothes = items.filter(\.category.isCore)
+        #expect(clothes.allSatisfy { DemoCloset.cutout(for: $0.id) != nil }, "every piece of clothing has a photo")
+        #expect(Set(items.map(\.category)).isSuperset(of: [.bag, .hat, .scarf, .belt]))
         #expect(Set(items.map(\.id)).count == items.count, "ids must be unique")
 
         let generator = OutfitGenerator()

@@ -16,7 +16,8 @@ struct CapsuleReviewerTests {
 
         #expect(labels.packed.count == details.packedItemIDs.count)
         #expect(labels.packed.first?.label == "P1")
-        #expect(labels.others.allSatisfy { !details.packedItemIDs.contains($0.item.id) && $0.item.category.isCore })
+        #expect(labels.others.allSatisfy { !details.packedItemIDs.contains($0.item.id) && $0.item.category.isStyled })
+        #expect(labels.others.contains { $0.item.category.isExtra }, "the stylist can suggest bringing a bag or a belt")
         let brief = ClaudeCapsuleReviewer.brief(details, labels: labels)
         #expect(brief.contains("Trip: Lisbon (4 nights)."))
         #expect(brief.contains("Day 1, Lisbon"))

@@ -212,7 +212,7 @@ private struct DaysStep: View {
                 title: "Bringing for sure",
                 note: "Pick the pieces you'll bring whatever the plan says. FitMe packs them, plans days around "
                     + "them, and fills the bag with the rest.",
-                items: records.map(\.item).filter(\.category.isCore),
+                items: records.map(\.item).filter(\.category.isStyled),
                 recordsByID: recordsByID,
                 selection: model.details.mustPackItemIDs,
                 confirmTitle: { _ in "Done" },

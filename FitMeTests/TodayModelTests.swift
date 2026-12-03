@@ -134,13 +134,13 @@ struct TodayModelTests {
         model.dismiss(outfit, recorder: recorder)
 
         #expect(!model.suggestions.contains(outfit))
-        #expect(recorder.profile().affinityScore(outfit.outfit.coreItems, on: .now) < 0.5)
+        #expect(recorder.profile().affinityScore(outfit.outfit.items, on: .now) < 0.5)
         let undo = try #require(model.toast?.undo, "dismissing offers an undo")
 
         undo()
 
         #expect(model.suggestions[1] == outfit, "back in its old place")
-        #expect(recorder.profile().affinityScore(outfit.outfit.coreItems, on: .now) == 0.5)
+        #expect(recorder.profile().affinityScore(outfit.outfit.items, on: .now) == 0.5)
         await model.refresh(closet: closet, profile: recorder.profile())
         #expect(model.suggestions.contains(outfit), "no longer hidden after undo")
     }
@@ -154,11 +154,11 @@ struct TodayModelTests {
         #expect(saved.map(\.outfitID) == [outfit.id])
         #expect(saved.first?.occasion == model.occasion)
         #expect(model.toast?.message.hasPrefix("Saved") == true)
-        #expect(recorder.profile().affinityScore(outfit.outfit.coreItems, on: .now) > 0.5)
+        #expect(recorder.profile().affinityScore(outfit.outfit.items, on: .now) > 0.5)
 
         model.toggleSaved(outfit, isSaved: true, recorder: recorder)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<SavedOutfit>()) == 0)
-        #expect(recorder.profile().affinityScore(outfit.outfit.coreItems, on: .now) == 0.5)
+        #expect(recorder.profile().affinityScore(outfit.outfit.items, on: .now) == 0.5)
     }
 
     /// "Wear this" logs today's outfit; tapping it again takes the wear back, as the Undo does.

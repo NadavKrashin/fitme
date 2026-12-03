@@ -44,7 +44,7 @@ struct KitTests {
             let outfit = suggestion.outfit
             #expect((outfit.shoes?.warmth ?? 0) < 4, "\(suggestion.id)")
             #expect((outfit.bottom?.warmth ?? 0) < 3, "\(suggestion.id)")
-            for piece in outfit.coreItems {
+            for piece in outfit.items {
                 #expect(!piece.styleTags.contains(.outdoor), "\(suggestion.id)")
             }
         }

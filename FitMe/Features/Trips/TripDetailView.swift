@@ -248,9 +248,7 @@ private struct TripOutfitCard: View {
                 Text(OutfitCard.title(for: scored.outfit))
                     .font(Theme.title(17))
                     .foregroundStyle(Theme.ink)
-                if let extras = OutfitCard.extras(for: scored.outfit) {
-                    Text(extras).font(.footnote).foregroundStyle(Theme.inkMuted)
-                }
+                OutfitPiecesCaption(outfit: scored.outfit)
                 if planned.repeatsAPiece {
                     Badge(text: "Repeats a top", tint: (Theme.butter, Theme.butterInk))
                 }
@@ -303,9 +301,7 @@ private struct SwapSheet: View {
                             Text(OutfitCard.title(for: alternative.outfit))
                                 .font(Theme.title(17))
                                 .foregroundStyle(Theme.ink)
-                            if let extras = OutfitCard.extras(for: alternative.outfit) {
-                                Text(extras).font(.footnote).foregroundStyle(Theme.inkMuted)
-                            }
+                            OutfitPiecesCaption(outfit: alternative.outfit)
                             Button("Wear this instead") {
                                 model.swap(index, to: alternative.outfit, closet: recordsByID.values.map(\.item))
                                 dismiss()

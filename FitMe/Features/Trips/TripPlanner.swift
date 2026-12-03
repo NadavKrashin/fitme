@@ -68,9 +68,9 @@ struct TripPlanner: Sendable {
         itemsByID: [String: Item],
         profile: StyleProfile? = nil
     ) -> ScoredOutfit? {
-        let items = planned.itemIDs.compactMap { itemsByID[$0] }
-        guard !items.isEmpty, let day = details.days[safe: planned.dayIndex] else { return nil }
-        let outfit = Outfit(items: items)
+        let outfit = Outfit(items: planned.itemIDs.compactMap { itemsByID[$0] })
+        // Its clothes may have been deleted since; a bag alone isn't an outfit.
+        guard !outfit.items.isEmpty, let day = details.days[safe: planned.dayIndex] else { return nil }
         let context = OutfitContext(
             occasion: planned.occasion,
             weather: day.weather.dressFor,
@@ -117,7 +117,7 @@ struct TripPlanner: Sendable {
             return worn ?? PlannedOutfit(
                 dayIndex: assignment.dayIndex,
                 occasion: assignment.occasion,
-                itemIDs: assignment.outfit?.outfit.items.map(\.id) ?? [],
+                itemIDs: assignment.outfit?.outfit.allItems.map(\.id) ?? [],
                 isTooCold: assignment.outfit?.isWarmEnough == false,
                 needsUnpackedPieces: assignment.closetCouldDress
             )
@@ -132,8 +132,8 @@ struct TripPlanner: Sendable {
 }
 
 extension TripPlanner {
-    /// Flags outfits that wear a top, one-piece or statement piece already worn earlier in the same laundry cycle
-    /// (the engine's rule for "fresh"), walking the days in order.
+    /// Flags outfits that wear a piece already worn earlier in the same laundry cycle that the engine keeps to one
+    /// wear (`Item.isWornOncePerCycle`), walking the days in order.
     static func markingRepeats(in details: TripDetails, items: [Item]) -> TripDetails {
         let byID = Dictionary(items.map { ($0.id, $0) }) { first, _ in first }
         let cycleLength = details.laundry.everyNDays ?? max(details.days.count, 1)
@@ -142,10 +142,7 @@ extension TripPlanner {
         for index in updated.outfits.indices
             .sorted(by: { updated.outfits[$0].dayIndex < updated.outfits[$1].dayIndex }) {
             let cycle = updated.outfits[index].dayIndex / cycleLength
-            let oncePerCycle = updated.outfits[index].itemIDs.filter { id in
-                guard let item = byID[id] else { return false }
-                return item.category == .top || item.category == .onePiece || item.isStatement
-            }
+            let oncePerCycle = updated.outfits[index].itemIDs.filter { byID[$0]?.isWornOncePerCycle == true }
             updated.outfits[index].repeatsAPiece = !usedByCycle[cycle, default: []].isDisjoint(with: oncePerCycle)
             usedByCycle[cycle, default: []].formUnion(oncePerCycle)
         }

@@ -99,6 +99,6 @@ struct ColorTests {
     }
 
     static func hasAccent(_ outfit: Outfit) -> Bool {
-        outfit.coreItems.flatMap(\.significantColors).contains { $0.lch.neutrality == .chromatic }
+        outfit.items.flatMap(\.significantColors).contains { $0.lch.neutrality == .chromatic }
     }
 }

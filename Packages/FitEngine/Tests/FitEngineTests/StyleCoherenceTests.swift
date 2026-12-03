@@ -14,11 +14,11 @@ struct StyleCoherenceTests {
     @Test func aFleeceOverAFloralShirtClashes() {
         let clash = Fixtures.outfit("t16", "m04", "b01", "s01") // floral camp shirt under a green fleece
         let coherent = Fixtures.outfit("t16", "m01", "b01", "s01") // the same shirt under a grey cardigan
-        #expect(OutfitScorer.styleCoherence(clash.coreItems) < OutfitScorer.styleCoherence(coherent.coreItems))
+        #expect(OutfitScorer.styleCoherence(clash.items) < OutfitScorer.styleCoherence(coherent.items))
     }
 
     @Test func untaggedPiecesDontCount() {
-        #expect(OutfitScorer.styleCoherence(Fixtures.outfit("t03", "b01", "s08").coreItems) == 1)
+        #expect(OutfitScorer.styleCoherence(Fixtures.outfit("t03", "b01", "s08").items) == 1)
     }
 
     /// A grey fleece and a grey cardigan of the same weight, either of which could go over a floral camp shirt:
@@ -41,7 +41,7 @@ struct StyleCoherenceTests {
     func casualSuggestionsDontMixBohoWithTechnicalGear(feelsLike: Double) {
         let context = Fixtures.context(.casual, Weather(feelsLikeC: feelsLike))
         for suggestion in OutfitGenerator().suggest(from: Fixtures.closet, context: context) {
-            let tags = suggestion.outfit.coreItems.map(\.styleTags)
+            let tags = suggestion.outfit.items.map(\.styleTags)
             let boho = tags.contains { $0.contains(.boho) }
             let technical = tags.contains { !$0.isDisjoint(with: [.outdoor, .sporty]) }
             #expect(!(boho && technical), "\(suggestion.id)")

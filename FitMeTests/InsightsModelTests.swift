@@ -40,7 +40,8 @@ struct InsightsModelTests {
             return
         }
         #expect(insights.totalLooks > 100)
-        #expect(try insights.looksByItem.count == (DemoCloset.items().count))
+        // Looks are made of clothes and shoes; bags, hats, scarves and belts aren't counted.
+        #expect(try insights.looksByItem.count == DemoCloset.items().count { $0.category.isCore })
     }
 
     @Test func forgettingWhatWasLearnedKeepsSavedOutfits() throws {

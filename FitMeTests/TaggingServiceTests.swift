@@ -60,6 +60,18 @@ struct TaggingServiceTests {
 
     /// Every style tag is defined, so Claude doesn't stretch one to fit (an everyday hoodie isn't sporty, and sporty
     /// is what the Sport occasion requires).
+    /// Extras are told apart by category, and the engine reads a hat's or scarf's warmth to know a beanie from a cap.
+    @Test func theRubricCoversBagsHatsScarvesAndBelts() throws {
+        let rubric = ClaudeTaggingService.systemPrompt
+        let categories = try #require(rubric.range(of: "- category: "))
+        let line = rubric[categories.upperBound...].prefix { $0 != "\n" }
+        for category in ItemCategory.allCases {
+            #expect(line.contains(category.rawValue), "\(category)")
+        }
+        #expect(rubric.contains("warmth is 1 for a cap"))
+        #expect(rubric.contains("3 to 5 for a beanie"))
+    }
+
     @Test func styleRubricDefinesEveryTag() throws {
         let rubric = ClaudeTaggingService.systemPrompt
         let start = try #require(rubric.range(of: "- styleTags: "))

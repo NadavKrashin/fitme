@@ -26,12 +26,7 @@ public enum Violation: Equatable, Sendable {
 public enum Rules {
     /// Cheap per-item pre-filter applied before combinations are built.
     public static func isEligible(_ item: Item, for context: OutfitContext) -> Bool {
-        guard item.isAvailable, item.category.isCore else { return false }
-        let range = context.occasion.formalityRange
-        let f = Double(item.formality)
-        guard f >= range.lowerBound - 1, f <= range.upperBound + 1,
-              suitsDressCode(item, context: context)
-        else { return false }
+        guard item.isAvailable, item.category.isCore, suitsOccasion(item, context: context) else { return false }
 
         let styles = context.occasion.requiredStyles
         if !styles.isEmpty, item.styleTags.isDisjoint(with: styles),
@@ -65,9 +60,16 @@ public enum Rules {
         case .onePiece:
             // A light dress leaves the legs bare, like shorts.
             return !(item.warmth >= 3 && weather.warmestC >= 27) && !(item.warmth <= 1 && legs < 15)
-        case .bag, .accessory:
+        case .bag, .hat, .scarf, .belt, .accessory:
             return false
         }
+    }
+
+    /// Whether a piece's formality is within a step of the occasion's range, and it belongs in its dress code.
+    static func suitsOccasion(_ item: Item, context: OutfitContext) -> Bool {
+        let range = context.occasion.formalityRange
+        let f = Double(item.formality)
+        return f >= range.lowerBound - 1 && f <= range.upperBound + 1 && suitsDressCode(item, context: context)
     }
 
     /// `partial` skips checks that need the finished outfit (shoes present, weather layering).
@@ -89,14 +91,14 @@ public enum Rules {
         if hasBulkyUnderLayer(outfit) {
             result.append(.bulkyUnderLayer)
         }
-        if outfit.coreItems.count(where: \.readsAsDenim) >= 3 {
+        if outfit.items.count(where: \.readsAsDenim) >= 3 {
             result.append(.tooMuchDenim)
         }
         if !partial, count(.shoes) != 1 {
             result.append(.structure("needs one pair of shoes"))
         }
 
-        let core = outfit.coreItems
+        let core = outfit.items
         let formalities = core.map(\.formality)
         if let lo = formalities.min(), let hi = formalities.max(), hi - lo >= 3 {
             result.append(.formalityClash)

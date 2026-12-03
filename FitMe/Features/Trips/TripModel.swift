@@ -132,7 +132,7 @@ final class TripModel {
     func swap(_ index: Int, to outfit: Outfit, closet: [Item]) {
         guard details.outfits.indices.contains(index) else { return }
         var updated = details
-        updated.outfits[index].itemIDs = outfit.items.map(\.id)
+        updated.outfits[index].itemIDs = outfit.allItems.map(\.id)
         commit(TripPlanner.markingRepeats(in: updated, items: closet))
         toast = Toast(symbol: "arrow.triangle.2.circlepath", message: "Outfit swapped")
     }

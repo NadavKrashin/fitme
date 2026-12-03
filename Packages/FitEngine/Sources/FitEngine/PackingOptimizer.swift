@@ -32,7 +32,10 @@ public struct PackingOptimizer: Sendable {
             .filter { item in base.groups.contains { Rules.isEligible(item, for: $0.context) } }
             .sorted { $0.id < $1.id }
 
-        let mustPack = closet.filter { options.mustPack.contains($0.id) }.sorted { $0.id < $1.id }
+        let brought = closet.filter { options.mustPack.contains($0.id) }.sorted { $0.id < $1.id }
+        // The clothes are packed on their own, so a bag the user is bringing never takes a shirt's place under an
+        // item limit; what isn't clothing joins the bag afterwards.
+        let mustPack = brought.filter(\.category.isCore)
 
         // First aim for the rain gear the closet has; then plan with what made it into the bag (the limits may
         // keep some out) and keep packing for those days, so every slot still gets its own top.
@@ -41,7 +44,9 @@ public struct PackingOptimizer: Sendable {
         capsule = grow(capsule, plan: wearable, candidates: candidates)
         capsule = pruned(capsule, plan: wearable)
         capsule = withWarmestForTheCold(capsule, plan: wearable, candidates: candidates)
-        return assemble(capsule: capsule, trip: trip, plan: wearable, closet: candidates)
+        var clothed = assemble(capsule: capsule, trip: trip, plan: wearable, closet: candidates)
+        clothed.items += brought.filter { !$0.category.isCore }
+        return finished(clothed, trip: trip, profile: profile, choosingFrom: closet.filter(\.category.isExtra))
     }
 
     /// Days colder than anything in the closet: nothing in it makes them a valid outfit, so pack the warmest outfit
@@ -118,7 +123,8 @@ public struct PackingOptimizer: Sendable {
     ) -> PackingResult {
         let plan = TripPlan(trip: trip, laundryEveryNDays: options.laundryEveryNDays, profile: profile)
             .requiringRainGear(from: packed)
-        return assemble(capsule: packed, trip: trip, plan: plan, closet: closet)
+        let clothed = assemble(capsule: packed, trip: trip, plan: plan, closet: closet)
+        return finished(clothed, trip: trip, profile: profile, choosingFrom: nil)
     }
 
     // MARK: Greedy step
@@ -179,10 +185,9 @@ public struct PackingOptimizer: Sendable {
 
     // MARK: Objective
 
-    /// Items worn at most once per laundry cycle: the top or one-piece, plus any statement piece (a repeated red
-    /// trouser reads as "the same outfit again" even with a different shirt).
+    /// The outfit's pieces worn at most once per laundry cycle (`Item.isWornOncePerCycle`).
     static func oncePerCycle(_ outfit: Outfit) -> [String] {
-        Array(Set([outfit.baseKey] + outfit.items.filter(\.isStatement).map(\.id))).sorted()
+        outfit.items.filter(\.isWornOncePerCycle).map(\.id).sorted()
     }
 
     /// Keeps the best outfit per once-per-cycle combination and bottom, so a base's version without a statement piece

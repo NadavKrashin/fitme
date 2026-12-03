@@ -12,6 +12,11 @@ public extension StyleTag {
         return pairings[Set([a, b])] ?? 0.85
     }
 
+    /// How well two pieces' aesthetics mix: their best-mixing pair of tags. Untagged pieces go with anything.
+    static func bestMix(_ a: Set<StyleTag>, _ b: Set<StyleTag>) -> Double {
+        a.flatMap { x in b.map { y in compatibility(x, y) } }.max() ?? 1
+    }
+
     private static let pairings: [Set<StyleTag>: Double] = [
         [.classic, .minimal]: 1, [.classic, .preppy]: 1, [.minimal, .street]: 1, [.minimal, .edgy]: 1,
         [.minimal, .preppy]: 1, [.street, .sporty]: 1, [.street, .edgy]: 1, [.outdoor, .street]: 1,
@@ -31,7 +36,7 @@ public extension OutfitScorer {
         var pairs: [Double] = []
         for (i, a) in tagged.enumerated() {
             for b in tagged[(i + 1)...] {
-                pairs.append(a.flatMap { x in b.map { y in StyleTag.compatibility(x, y) } }.max() ?? 1)
+                pairs.append(StyleTag.bestMix(a, b))
             }
         }
         guard let weakest = pairs.min() else { return 1 }

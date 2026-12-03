@@ -50,7 +50,7 @@ public struct OutfitScorer: Sendable {
     /// `partial` scores an outfit still being assembled: weather judges each piece on its own, since layers may come
     /// later.
     public func score(_ outfit: Outfit, context: OutfitContext, partial: Bool = false) -> ScoreBreakdown {
-        let core = outfit.coreItems
+        let core = outfit.items
         let w = weights
         var b = ScoreBreakdown(
             color: Self.colorHarmony(outfit, palette: context.palette),
@@ -88,7 +88,7 @@ public struct OutfitScorer: Sendable {
     public static func colorHarmony(_ outfit: Outfit, palette: Palette = .balanced) -> Double {
         // One representative shade per named color.
         var colors: [(style: StyleColor, lch: OKLCH)] = []
-        for color in outfit.coreItems.flatMap(\.significantColors) {
+        for color in outfit.items.flatMap(\.significantColors) {
             let style = StyleColor(color.lch)
             if !colors.contains(where: { $0.style == style }) {
                 colors.append((style, color.lch))
@@ -136,7 +136,7 @@ public struct OutfitScorer: Sendable {
     /// Denim with denim works in clearly different washes (a chambray shirt with dark indigo jeans); in nearly the
     /// same blue it reads as one piece head to toe.
     static func hasMatchingWashes(_ outfit: Outfit) -> Bool {
-        let washes = outfit.coreItems.filter(\.readsAsDenim).compactMap { $0.primaryColor?.lch.L }
+        let washes = outfit.items.filter(\.readsAsDenim).compactMap { $0.primaryColor?.lch.L }
         return washes.indices.contains { i in
             washes[(i + 1)...].contains { abs($0 - washes[i]) < minimumWashContrast }
         }
@@ -240,7 +240,7 @@ public struct OutfitScorer: Sendable {
     /// How well the least suitable piece suits the temperature: one piece dressed for another season (shorts with a
     /// cable knit, jeans at 32°, sneakers at 0°) drags the whole outfit down.
     static func piecesFit(_ outfit: Outfit, weather: Weather, layered: Bool) -> Double {
-        outfit.coreItems.map { item in
+        outfit.items.map { item in
             // The base top stays on all day; trousers and shoes see all of it.
             let feelsLike = [.top, .onePiece].contains(item.category) ? weather.warmestC : weather.legsC
             return pieceFit(item, feelsLike: feelsLike, layered: layered)
@@ -282,21 +282,27 @@ public struct OutfitScorer: Sendable {
     /// dress code, and their color should follow the trousers. 1 when there are no shoes yet.
     public static func shoePairing(_ outfit: Outfit, occasion: Occasion) -> Double {
         guard let shoes = outfit.shoes else { return 1 }
-        let rest = outfit.coreItems.filter { $0.category != .shoes }
+        let rest = outfit.items.filter { $0.category != .shoes }
         guard !rest.isEmpty else { return 1 }
-        let mean = Double(rest.map(\.formality).reduce(0, +)) / Double(rest.count)
-        let dressCode = switch abs(Double(shoes.formality) - mean) {
-        case ...0.75: 1.0
-        case ...1.5: 0.85
-        case ...2.5: 0.5
-        default: 0.2
-        }
+        let dressCode = formalityMatch(shoes, with: rest)
         let tone = ShoeTone(shoes)
         var color = (outfit.bottom.map(TrouserTone.init)).map { tone.pairing(with: $0) } ?? 1
         if occasion == .formal, tone != .black {
             color *= 0.7
         }
         return dressCode * color
+    }
+
+    /// How close a piece's dress code is to the average of the pieces it's worn with: shoes, or an extra, a step
+    /// away still work; two steps away look borrowed from another outfit.
+    static func formalityMatch(_ piece: Item, with rest: [Item]) -> Double {
+        guard let mean = rest.meanFormality else { return 1 }
+        return switch abs(Double(piece.formality) - mean) {
+        case ...0.75: 1.0
+        case ...1.5: 0.85
+        case ...2.5: 0.5
+        default: 0.2
+        }
     }
 
     /// Balanced silhouettes (one loose piece, one fitted) read as intentional.

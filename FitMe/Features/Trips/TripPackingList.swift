@@ -70,7 +70,7 @@ struct TripPackingList: View {
             ItemPickerSheet(
                 title: "Add to the bag",
                 note: "Tap everything you want to bring. FitMe replans the days with it, and keeps it if you repack.",
-                items: closet.filter { $0.category.isCore && !packedIDs.contains($0.id) },
+                items: closet.filter { $0.category.isStyled && !packedIDs.contains($0.id) },
                 recordsByID: recordsByID,
                 confirmTitle: { $0 == 0 ? "Add to the bag" : "Add \($0) to the bag" },
                 onConfirm: { ids in

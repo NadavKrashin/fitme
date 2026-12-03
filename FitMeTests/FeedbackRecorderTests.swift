@@ -64,13 +64,13 @@ struct FeedbackRecorderTests {
     @Test func likesPersistInTheProfile() throws {
         let liked = try outfit(["t05", "b04", "s01"])
         let recorder = FeedbackRecorder(context: container.mainContext)
-        #expect(recorder.profile().affinityScore(liked.coreItems, on: .now) == 0.5)
+        #expect(recorder.profile().affinityScore(liked.items, on: .now) == 0.5)
 
         recorder.record(.liked, for: liked)
 
         let stored = try container.mainContext.fetch(FetchDescriptor<StyleProfileRecord>())
         #expect(stored.count == 1)
-        #expect(recorder.profile().affinityScore(liked.coreItems, on: .now) > 0.5)
+        #expect(recorder.profile().affinityScore(liked.items, on: .now) > 0.5)
     }
 
     /// Un-saving an outfit liked a season ago takes back what's left of that like, not a fresh one, so the rest of
@@ -88,8 +88,8 @@ struct FeedbackRecorderTests {
         var onlyRecent = StyleProfile()
         onlyRecent.record(.liked, for: recent, on: now)
         for checked in [old, recent] {
-            let stored = recorder.profile().affinityScore(checked.coreItems, on: now)
-            #expect(abs(stored - onlyRecent.affinityScore(checked.coreItems, on: now)) < 1e-9, "\(checked.id)")
+            let stored = recorder.profile().affinityScore(checked.items, on: now)
+            #expect(abs(stored - onlyRecent.affinityScore(checked.items, on: now)) < 1e-9, "\(checked.id)")
         }
         #expect(try container.mainContext.fetch(FetchDescriptor<SavedOutfit>()).map(\.outfitID) == [recent.id])
     }

@@ -11,7 +11,7 @@ struct ReactionFadingTests {
     private let halfLife = StyleProfile.halfLife
 
     private func lift(_ profile: StyleProfile, _ outfit: Outfit, on date: Date) -> Double {
-        profile.affinityScore(outfit.coreItems, on: date) - 0.5
+        profile.affinityScore(outfit.items, on: date) - 0.5
     }
 
     @Test func aLikeCountsHalfAfterAHalfLife() {
