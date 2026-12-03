@@ -46,7 +46,7 @@ struct InboxView: View {
                 }
             }
             .editorialCanvas()
-            .navigationTitle("Inbox")
+            .navigationTitle("Photos to review")
             .navigationDestination(for: String.self) { id in
                 if let draft = drafts.first(where: { $0.draftID == id }) {
                     DraftReviewView(draft: draft) { showNext(after: id) }
@@ -54,18 +54,20 @@ struct InboxView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    // With photos still waiting, closing isn't being done: they aren't in the closet yet.
+                    Button(drafts.isEmpty && capture.importing == 0 ? "Done" : "Finish later") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     // On the button, not the screen: the dialog opens from the view it's attached to.
-                    Button("Accept all") { isConfirmingAcceptAll = true }
+                    Button(Self.addAllTitle(readyDrafts.count)) { isConfirmingAcceptAll = true }
                         .disabled(readyDrafts.isEmpty)
                         .confirmationDialog(
-                            "Add \(readyDrafts.count) items with their suggested tags?",
+                            "Add \(readyDrafts.count) \(readyDrafts.count == 1 ? "item" : "items") with the "
+                                + "details FitMe filled in?",
                             isPresented: $isConfirmingAcceptAll,
                             titleVisibility: .visible
                         ) {
-                            Button("Add all to closet") {
+                            Button("Add to closet") {
                                 readyDrafts.forEach { capture.confirm($0, as: $0.proposedItem) }
                             }
                         } message: {
@@ -74,6 +76,11 @@ struct InboxView: View {
                 }
             }
         }
+    }
+
+    /// "Add 3 ready items": the photos whose details are filled in, added without opening each.
+    static func addAllTitle(_ ready: Int) -> String {
+        ready == 0 ? "Add ready items" : "Add \(ready) ready \(ready == 1 ? "item" : "items")"
     }
 
     private var readyDrafts: [CaptureDraft] {
@@ -117,14 +124,15 @@ private struct DraftRow: View {
         switch draft.status {
         case .processing: "Processing…"
         case .ready: draft.proposedItem.name
-        case .failed: "Needs tags"
+        case .failed: "Add details"
         }
     }
 
     private var subtitle: String {
         switch draft.status {
-        case .processing: "Cutting out and tagging"
-        case .ready: "Ready to review"
+        // Says nothing of filling in details: with AI off, FitMe doesn't.
+        case .processing: "Preparing the photo"
+        case .ready: "Ready to check and add"
         case .failed: draft.errorMessage ?? "Something went wrong."
         }
     }

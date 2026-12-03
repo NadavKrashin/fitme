@@ -104,17 +104,18 @@ struct BatchCameraView: View {
             }
             // On the button, not the screen: the dialog opens from the view it's attached to.
             .confirmationDialog(
-                "Add \(model.shots.count) \(model.shots.count == 1 ? "photo" : "photos") to the inbox?",
+                "Keep \(model.shots.count) \(model.shots.count == 1 ? "photo" : "photos") to review?",
                 isPresented: $isConfirmingClose,
                 titleVisibility: .visible
             ) {
-                Button("Add to inbox") { finish() }
+                Button("Keep and review") { finish() }
                 Button("Discard", role: .destructive) { dismiss() }
             }
             .accessibilityLabel("Close camera")
             Spacer()
             if !model.shots.isEmpty {
-                Button("Done · \(model.shots.count)") { finish() }
+                // Says what happens next: the photos aren't in the closet until they're reviewed.
+                Button("Review \(model.shots.count) \(model.shots.count == 1 ? "photo" : "photos")") { finish() }
                     .buttonStyle(.pill(.accent))
             }
         }
@@ -148,9 +149,9 @@ struct BatchCameraView: View {
 
     private var hint: String {
         if model.shots.count >= BatchCameraModel.maxShots {
-            return "That's a full batch. Tap Done, then shoot the next one."
+            return "That's a full batch. Tap Review, then shoot the next one."
         }
-        return model.shots.isEmpty ? InboxView.photoTip : "One item per photo. Tap Done when you're finished."
+        return model.shots.isEmpty ? InboxView.photoTip : "One item per photo. Tap Review when you're finished."
     }
 
     private var shutter: some View {

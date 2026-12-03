@@ -9,14 +9,22 @@ struct StylePreferencesEditor: View {
     var pieceCounts: [ColorFamily: Int] = [:]
     /// How many pieces are tagged each way, shown on the fit chips. Nil before there's a closet.
     var fitCounts: StyleSummary.FitCounts?
+    /// The list a tap on a color adds to or takes from. Chosen in plain sight: a tap that meant "love" once and
+    /// "avoid" twice had to be read about to be found.
+    @State private var marking = ColorOpinion.loved
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             group(
                 "Colors",
-                note: "Tap a color once if you love it, twice to avoid it, and again to clear."
-                    + (pieceCounts.isEmpty ? "" : " The number is how many of your pieces it applies to.")
+                note: Self.colorNote(marking, showsCounts: !pieceCounts.isEmpty)
             ) {
+                Picker("Marking colors as", selection: $marking) {
+                    Text("Colors I love").tag(ColorOpinion.loved)
+                    Text("Colors I avoid").tag(ColorOpinion.avoided)
+                }
+                .pickerStyle(.segmented)
+                .padding(.bottom, 4)
                 FlowLayout(spacing: 8) {
                     ForEach(ColorFamily.allCases, id: \.self) { family in
                         ColorOpinionChip(
@@ -24,7 +32,10 @@ struct StylePreferencesEditor: View {
                             opinion: preferences.opinion(of: family),
                             pieceCount: pieceCounts[family, default: 0]
                         ) {
-                            preferences.set(preferences.opinion(of: family).next, for: family)
+                            preferences.set(
+                                Self.opinion(after: marking, on: preferences.opinion(of: family)),
+                                for: family
+                            )
                         }
                     }
                 }
@@ -55,6 +66,18 @@ struct StylePreferencesEditor: View {
                 }
             }
         }
+    }
+
+    /// What a tap does to a color while one list is being filled: it joins that list, or leaves it if it was on it.
+    /// A color on the other list moves over.
+    static func opinion(after marking: ColorOpinion, on current: ColorOpinion) -> ColorOpinion {
+        current == marking ? .fine : marking
+    }
+
+    static func colorNote(_ marking: ColorOpinion, showsCounts: Bool) -> String {
+        (marking == .avoided ? "Tap the colors you avoid." : "Tap the colors you love to wear.")
+            + " Tap one again to take it off."
+            + (showsCounts ? " The number is how many of your pieces it applies to." : "")
     }
 
     /// "Relaxed", or "Relaxed · 6" with the closet's count.
@@ -109,7 +132,7 @@ private struct ColorOpinionChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(family.title), \(pieceCount) \(pieceCount == 1 ? "piece" : "pieces")")
         .accessibilityValue(opinion.spoken)
-        .accessibilityHint("Changes between love, avoid and no opinion")
+        .accessibilityHint("Adds it to the list chosen above, or takes it off")
     }
 
     private var symbol: String? {

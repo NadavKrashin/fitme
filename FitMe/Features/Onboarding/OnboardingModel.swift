@@ -52,13 +52,11 @@ final class OnboardingModel {
 
     /// Where a launch finds the first run:
     /// - **Clothes in the closet:** someone who used FitMe before onboarding existed. They skip it.
-    /// - **A step on record:** a first run that was closed part way. It goes on from that step.
+    /// - **A step on record:** a first run that was closed part way. It goes on from that step, whatever was
+    ///   answered on it: going Back to the AI question and reopening the app there both show the question.
     /// - **Nothing on record, the AI question answered:** a first run left on a build that didn't record its step,
     ///   or an empty closet from before onboarding. Either way the rest of the run is what's missing.
     /// - **Nothing at all:** a new user.
-    ///
-    /// The AI answer is saved a moment before the step is, so a run on record at the AI question with the answer
-    /// already given goes on to the weather.
     init(store: any OnboardingStoring, hasClothes: Bool, hasAnsweredAI: Bool) {
         self.store = store
         if hasClothes, !store.isDone() {
@@ -66,8 +64,7 @@ final class OnboardingModel {
         }
         isDone = store.isDone()
         let reached = store.savedStep().flatMap(Step.init(rawValue:))
-        let next = reached ?? (hasAnsweredAI ? .weather : .welcome)
-        step = next == .ai && hasAnsweredAI ? .weather : next
+        step = reached ?? (hasAnsweredAI ? .weather : .welcome)
         if !isDone, reached != step {
             store.save(step: step.rawValue)
         }
@@ -80,6 +77,13 @@ final class OnboardingModel {
         }
         step = next
         store.save(step: next.rawValue)
+    }
+
+    /// A step back, for a choice someone wants to look at again. The first step has none.
+    func back() {
+        guard let previous = Step(rawValue: step.rawValue - 1) else { return }
+        step = previous
+        store.save(step: previous.rawValue)
     }
 
     func finish() {

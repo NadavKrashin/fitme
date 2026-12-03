@@ -17,26 +17,41 @@ enum WeatherError: Error, Equatable {
 
     var userMessage: String {
         switch self {
-        case .locationDenied: "Location is off for FitMe, so set the temperature yourself."
-        case .locationUnavailable: "Couldn't find your location. Set the temperature yourself."
-        case .unavailable: "Couldn't get the weather. Set the temperature yourself."
+        case .locationDenied: "Location is off for FitMe. Set the temperature below, or turn it on in Settings."
+        case .locationUnavailable: "Couldn't find your location. Set the temperature below."
+        case .unavailable: "Couldn't get the weather. Set the temperature below."
         }
     }
 }
 
+/// Whether FitMe may read the location, as the system has it.
+enum LocationAccess: Sendable {
+    /// Never answered: asking now would bring up the system's question.
+    case notAsked
+    case denied
+    case granted
+}
+
 protocol WeatherProviding: Sendable {
-    /// Today's forecast where the user is.
+    /// Today's forecast where the user is. Asks for the location the first time.
     func forecastHere() async throws -> DayForecast
+    /// Read before asking on the app's own initiative: someone who said "Not now" isn't asked again unprompted.
+    @MainActor var locationAccess: LocationAccess { get }
 }
 
 protocol Locating: Sendable {
     func currentCoordinate() async throws -> CLLocationCoordinate2D
+    @MainActor var access: LocationAccess { get }
 }
 
 /// Forecasts from Open-Meteo (free, no API key). The location is rounded to about 1 km before it leaves the device.
 struct OpenMeteoWeatherService: WeatherProviding {
     let locator: any Locating
     let transport: any HTTPTransport
+
+    @MainActor var locationAccess: LocationAccess {
+        locator.access
+    }
 
     func forecastHere() async throws -> DayForecast {
         let coordinate = try await locator.currentCoordinate()
@@ -143,6 +158,14 @@ final class CoreLocationLocator: NSObject, Locating, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         locationManager = manager
         return manager
+    }
+
+    var access: LocationAccess {
+        switch manager.authorizationStatus {
+        case .notDetermined: .notAsked
+        case .denied, .restricted: .denied
+        default: .granted
+        }
     }
 
     func currentCoordinate() async throws -> CLLocationCoordinate2D {

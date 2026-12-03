@@ -45,10 +45,10 @@ struct AIConsentView: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
-                Button("Allow") { onAnswer(true) }
+                Button("Allow AI") { onAnswer(true) }
                     .buttonStyle(.pill(.primary))
                     .frame(maxWidth: .infinity)
-                Button("Not now") { onAnswer(false) }
+                Button("Continue without AI") { onAnswer(false) }
                     .buttonStyle(.pill(.quiet))
                     .frame(maxWidth: .infinity)
             }

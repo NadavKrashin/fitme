@@ -28,8 +28,37 @@ struct OnboardingView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: onboarding.step)
+        .safeAreaInset(edge: .top) { progress }
         .background(Theme.canvas)
         .tint(Theme.terracotta)
+    }
+
+    /// Where the first run stands, and the way back: five screens with no end in sight read as a chore.
+    private var progress: some View {
+        let steps = OnboardingModel.Step.allCases
+        return HStack(spacing: 12) {
+            Button("Back", systemImage: "chevron.backward") { onboarding.back() }
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.inkMuted)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+                .opacity(onboarding.step == steps.first ? 0 : 1)
+                // Not while the location is being asked: the answer would land on another step.
+                .disabled(onboarding.step == steps.first || isLocating)
+            HStack(spacing: 6) {
+                ForEach(steps, id: \.self) { step in
+                    Capsule()
+                        .fill(step.rawValue <= onboarding.step.rawValue ? Theme.terracotta : Theme.line)
+                        .frame(height: 4)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Step \(onboarding.step.rawValue + 1) of \(steps.count)")
+        }
+        .padding(.leading, Theme.gutter - 14)
+        .padding(.trailing, Theme.gutter)
+        .background(Theme.canvas)
     }
 
     // MARK: Steps
@@ -62,7 +91,10 @@ struct OnboardingView: View {
                     // Asks for permission, then warms up today's forecast; a refusal is fine.
                     _ = try? await dependencies.weather.forecastHere()
                     isLocating = false
-                    onboarding.advance()
+                    // Only from this step: the answer mustn't move someone who has since gone elsewhere.
+                    if onboarding.step == .weather {
+                        onboarding.advance()
+                    }
                 }
             } label: {
                 if isLocating {
@@ -101,12 +133,13 @@ struct OnboardingView: View {
     private var closet: some View {
         page(
             symbol: "camera",
-            title: "Start your closet",
-            message: consent.isAllowed
-                ? "Photograph your clothes one after another, or choose photos you already have. Each one is cut out "
-                + "and tagged for you to check. Plain backgrounds work best."
-                : "Photograph your clothes one after another, or choose photos you already have. Each one is cut out "
-                + "for you to tag. Plain backgrounds work best."
+            title: "Add your first clothes",
+            message: "Three photos are enough for a first outfit: a top, bottoms and shoes. Take them now or choose "
+                + "photos you already have. "
+                + (consent.isAllowed
+                    ? "FitMe removes the background and fills in the details for you to check. "
+                    : "FitMe removes the background, and you fill in the details. ")
+                + "Plain backgrounds work best."
         ) {
             Button("Take photos") { start(.camera) }
                 .buttonStyle(.pill(.primary))

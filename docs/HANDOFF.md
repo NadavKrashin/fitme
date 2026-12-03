@@ -871,6 +871,34 @@ works", plan first.
   - The Simulator check was made before the last four fixes.
   - The cold-day trip fix is covered by a test only.
 
+## UX review (2026-12-03, latest)
+
+Nadav asked for the UX to be checked with Codex: clear, intuitive, not overwhelming. The findings, what was fixed
+and what is proposed are in [UX_REVIEW.md](UX_REVIEW.md).
+
+- **Main finding:** too much is asked before an outfit is shown. Five onboarding screens, then a Today whose first
+  outfit was below the fold.
+- **Fixed:** the location question after "Not now"; Today leading with an outfit; onboarding progress and Back;
+  a visible switch for loved and avoided colors; the camera and review-list wording; trips with an empty closet;
+  the unreadable Next button; the trip's and the packing list's counts; plainer words in the editor and Insights.
+- **Proposed, not done:** eight changes to how the app is organized. The first, an outfit before the setup, would
+  undo part of "taste is asked in onboarding", so it is Nadav's call.
+- **Codex:** one UX review from 24 screenshots and the code, then a code review of the fixes (14 findings, all
+  fixed and not sent back). Three of those fixes have tests written with them, not seen failing first: the weather
+  after returning from Settings, a one-piece closet's message, and onboarding's Back agreeing with a relaunch.
+- **Verified:**
+  - `make lint`; 315 engine tests; 287 app tests (iPhone 18 Pro Max simulator); 34 proxy tests;
+    `make verify-release`.
+  - In the Simulator: a fresh install through the first run (progress bar, Back, the new AI buttons, the color
+    switch with Navy loved and Yellow avoided, "Add your first clothes"); Today after "Not now" with no location
+    question and only the add-clothes card; with the demo closet, the weather card's "Use my location", the
+    one-line conditions with Change, and an outfit on screen at once.
+- **Not verified:**
+  - Nothing on a phone. "Open Settings" and coming back with location on are covered by a test of the model only.
+  - The capture flow's new wording was not seen on screen (no camera in the Simulator).
+  - The fixes from Codex's code review were made after the Simulator walk, except that Today was looked at again.
+  - Whether any of this helps a real new user. Nobody outside has tried the app.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**

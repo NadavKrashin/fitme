@@ -5,6 +5,18 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- A pass over the whole app for clarity, from a review of every screen:
+  - FitMe no longer asks for your location right after you said "Not now". Today's weather card offers it, and
+    takes you to Settings if you refused.
+  - Today opens with an outfit on screen: the temperature, rain and color settings are one line with **Change**,
+    and the calendar invitation moved below the suggestions.
+  - The first run shows how far along you are and has a Back button. Colors are chosen with a visible switch,
+    **Colors I love / Colors I avoid**, instead of tapping once or twice.
+  - Adding clothes: the camera's button reads **Review 3 photos**, the list is **Photos to review**, and closing
+    it early is **Finish later**. With one piece in the closet, Today says what to add for a first outfit.
+  - Trips ask for clothes before you plan one, the wizard's Next button can be read, and the packing list says
+    how its count relates to the trip's.
+  - Plainer words throughout: Dress code (not "Formality 4"), Must-pack pieces, No wears logged, Easiest to style.
 - New: **Your style** (Settings → Your style, or Closet → Insights). Tell FitMe the colors you love and the ones you
   avoid, and up to three styles you lean to. Outfits in colors you love come first and ones you avoid come last, on
   Today, in swaps and in trips. A color you avoid can still appear when your closet has little else for the day.

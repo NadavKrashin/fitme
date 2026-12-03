@@ -8,6 +8,10 @@ import Observation
 final class TodayModel {
     enum WeatherState: Equatable {
         case idle
+        /// The location was never asked for (or the user said "Not now"): the weather waits for a tap.
+        case needsLocation
+        /// Location is refused for FitMe. Only the system's Settings can change that, so that is what's offered.
+        case locationOff
         case loading
         case loaded(DayForecast)
         case failed(String)
@@ -188,8 +192,14 @@ final class TodayModel {
             }
         }
         guard !missing.isEmpty else { return "Nothing in your closet suits this occasion and weather yet." }
-        let list = missing.formatted(.list(type: .or))
-        return "Your closet has no \(list) yet, and every outfit needs them. Add some to see suggestions."
+        // The app's text is English, so the list is too, whatever the phone's language.
+        let list = missing.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+        return "Add \(list) to see your first outfit. An outfit is a top and bottoms, or a one-piece, with shoes."
+    }
+
+    /// Whether the closet can't make any outfit yet, whatever the day: the way forward is adding clothes.
+    static func needsMoreClothes(_ closet: [Item]) -> Bool {
+        !Rules.missingBasics(in: closet).isEmpty
     }
 
     // MARK: Reactions
@@ -282,6 +292,24 @@ final class TodayModel {
     // MARK: Weather
 
     /// Fills temperature and rain from the forecast for the user's location. Manual edits still win afterwards.
+    /// What Today does by itself when it opens: gets the weather if it may, and never brings up the system's
+    /// location question. That is asked on a tap (onboarding's "Use my location", or the weather card's).
+    func loadWeatherIfAllowed() async {
+        guard weatherService.locationAccess != .notAsked else {
+            weather = .needsLocation
+            return
+        }
+        await loadWeather()
+    }
+
+    /// The app is in front again. If the weather was waiting on the location and it has since been allowed (in
+    /// Settings, where "Open Settings" leads), get it; otherwise leave the card as it is, without asking.
+    func locationAccessMayHaveChanged() async {
+        guard weather == .locationOff || weather == .needsLocation, weatherService.locationAccess == .granted
+        else { return }
+        await loadWeather()
+    }
+
     func loadWeather() async {
         weather = .loading
         do {
@@ -293,6 +321,8 @@ final class TodayModel {
             isRainy = Weather(feelsLikeC: forecast.feelsLikeNowC, precipitationChance: forecast.precipitationChance)
                 .isRainy
             weather = .loaded(forecast)
+        } catch WeatherError.locationDenied {
+            weather = .locationOff
         } catch {
             weather = .failed((error as? WeatherError)?.userMessage ?? WeatherError.unavailable.userMessage)
         }

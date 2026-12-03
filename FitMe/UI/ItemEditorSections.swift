@@ -22,11 +22,17 @@ struct ItemEditorSections: View {
     var body: some View {
         Group {
             Section("Item") {
-                TextField("Name", text: $item.name)
+                LabeledContent("Name") {
+                    TextField("Name", text: $item.name, prompt: Text("Navy crewneck sweater"))
+                        .multilineTextAlignment(.trailing)
+                }
                 Picker("Category", selection: $item.category) {
                     ForEach(ItemCategory.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                TextField("Type (e.g. chinos)", text: subcategory)
+                LabeledContent("Type") {
+                    TextField("Type", text: subcategory, prompt: Text("e.g. chinos"))
+                        .multilineTextAlignment(.trailing)
+                }
             }
 
             Section("Look") {
@@ -42,7 +48,10 @@ struct ItemEditorSections: View {
                         ForEach(MetalTone.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
                     }
                 }
-                Toggle("Statement piece", isOn: $item.isStatement)
+                Toggle(isOn: $item.isStatement) {
+                    Text("Statement piece")
+                    Text("Draws the eye on its own. FitMe prefers one in an outfit, not two.")
+                }
                 // Not for metal: what a photo measures on it is a reflection, and its Metal says what it looks like.
                 if !item.colors.isEmpty, !item.isJudgedByMetal {
                     LabeledContent("Colors") {
@@ -60,11 +69,12 @@ struct ItemEditorSections: View {
             }
 
             Section("When to wear") {
-                Picker("Formality", selection: $item.formality) {
-                    ForEach(1 ... 5, id: \.self) { Text("\($0) · \(ScaleLabels.formality($0))").tag($0) }
+                // Words only: the numbers are the engine's, and "4 · Dressy" asked people to learn a scale.
+                Picker("Dress code", selection: $item.formality) {
+                    ForEach(1 ... 5, id: \.self) { Text(ScaleLabels.formality($0)).tag($0) }
                 }
                 Picker("Warmth", selection: $item.warmth) {
-                    ForEach(1 ... 5, id: \.self) { Text("\($0) · \(ScaleLabels.warmth($0))").tag($0) }
+                    ForEach(1 ... 5, id: \.self) { Text(ScaleLabels.warmth($0)).tag($0) }
                 }
                 Picker("Fabric", selection: $item.fabric) {
                     Text("Unknown").tag(Fabric?.none)

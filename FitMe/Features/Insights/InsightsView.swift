@@ -95,7 +95,7 @@ struct InsightsView: View {
         SectionTitle(text: "Hard to style")
         let hard = insights.hardToStyle.compactMap { recordsByID[$0] }
         if hard.isEmpty {
-            Text("Every piece makes at least \(ClosetAnalyzer.fewLooks) looks. Nothing is stranded.")
+            Text("Every piece makes at least \(ClosetAnalyzer.fewLooks) looks. Nothing is hard to wear.")
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
                 .card()
@@ -117,7 +117,7 @@ struct InsightsView: View {
     private func workhorses(_ insights: ClosetInsights, recordsByID: [String: ItemRecord]) -> some View {
         let top = insights.workhorses().compactMap { recordsByID[$0] }
         if !top.isEmpty {
-            SectionTitle(text: "Workhorses")
+            SectionTitle(text: "Easiest to style")
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(top) { record in
                     ItemLinkRow(record: record, detail: Self.looksText(insights.looksByItem[record.itemID] ?? 0))
@@ -158,7 +158,8 @@ struct InsightsView: View {
     }
 
     private static func restingText(_ record: ItemRecord) -> String {
-        guard let lastWorn = record.lastWorn else { return "Never worn" }
+        // FitMe only knows what was logged here: "never worn" would be a claim about years it didn't see.
+        guard let lastWorn = record.lastWorn else { return "No wears logged" }
         return "Last worn \(lastWorn.formatted(.relative(presentation: .named)))"
     }
 
@@ -168,11 +169,11 @@ struct InsightsView: View {
     @ViewBuilder
     private func taste(hiddenCount: Int) -> some View {
         let profile = profiles.first?.profile ?? StyleProfile()
-        SectionTitle(text: "Your taste")
+        SectionTitle(text: "Your style")
         NavigationLink(value: ClosetRoute.style) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Your style").font(Theme.title(17)).foregroundStyle(Theme.ink)
+                    Text("What you like, and what FitMe learned").font(Theme.title(17)).foregroundStyle(Theme.ink)
                     Text(StyleSummary.line(for: profile, hiddenCount: hiddenCount))
                         .font(.footnote)
                         .foregroundStyle(Theme.inkMuted)

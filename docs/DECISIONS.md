@@ -5,6 +5,22 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: FitMe asks for location only on a tap, and Today leads with an outfit
+
+- **Context:** the UX review ([UX_REVIEW.md](UX_REVIEW.md)). Two of its fixes change behaviour, not words.
+- **Decision:**
+  - Nothing brings up the system's location question except a tap on "Use my location" (onboarding, or Today's
+    weather card). Today gets the weather by itself only when access is already granted, and after a refusal it
+    points to Settings.
+  - Today's conditions (temperature, rain, color mood) are one line with "Change", closed by default. The
+    invitation to connect the calendar sits below the suggestions; events from a connected calendar stay on top.
+  - Onboarding remembers its step, and that step is where a run goes on, whatever was answered on it. Back and a
+    relaunch agree.
+- **Why:** someone who says "Not now" and is asked again a second later learns that the app doesn't listen. And a
+  first Today with no outfit above the fold hides the one thing the app is for.
+- **Not decided here:** the review's structural proposals (a sample outfit before setup, a shorter first import,
+  labels on the card's buttons, the trip headline, the Saved tab's name). They are Nadav's.
+
 ### 2026-12-03: A fit leaning reorders outfits, and gives your silhouette back in the order only
 
 - **Decision:**

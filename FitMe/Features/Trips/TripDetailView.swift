@@ -183,7 +183,8 @@ private struct TripHeadline: View {
             let uncoveredNotes = details.uncoveredNotes
             if uncoveredNotes.isEmpty {
                 Label(
-                    "Dresses all \(details.outfits.count) plans across \(details.dayCountText)",
+                    // "Occasions", not outfits: the line above counts the outfits the bag can make.
+                    "Every occasion is dressed: \(details.outfits.count) across \(details.dayCountText)",
                     systemImage: "checkmark.seal"
                 )
                 .font(.subheadline)
@@ -302,7 +303,7 @@ private struct SwapSheet: View {
                                 .font(Theme.title(17))
                                 .foregroundStyle(Theme.ink)
                             OutfitPiecesCaption(outfit: alternative.outfit)
-                            Button("Wear this instead") {
+                            Button("Use this outfit") {
                                 model.swap(index, to: alternative.outfit, closet: recordsByID.values.map(\.item))
                                 dismiss()
                             }

@@ -179,6 +179,15 @@ tried on a phone.
 - [ ] Fit on a real closet: set the fit of your own pieces and judge the order
 - [x] Nadav's answers to the open questions in the plan (2026-12-03; "strength" is still open)
 
+## UX review (2026-12-03)
+
+Every screen checked by Claude in the Simulator and by Codex from screenshots and code: [UX_REVIEW.md](UX_REVIEW.md).
+
+- [x] Quick fixes: location asked only on a tap, an outfit on screen when Today opens, onboarding progress and
+      Back, the color switch, review-list wording, trips with an empty closet, plainer words
+- [ ] Nadav decides on the eight proposals in the review (an outfit before the homework comes first)
+- [ ] Watch three new testers go through the first five minutes
+
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:

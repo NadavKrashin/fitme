@@ -61,7 +61,8 @@ enum ClaudeError: Error, Equatable {
         case .refusal:
             "Claude declined to describe this photo. Tag it by hand."
         case .truncated, .noTextOutput, .invalidResponse:
-            "Claude returned an unusable answer. Try again or tag it by hand."
+            // Shown by tagging, the stylist and the bag check alike, so it names no next step of one of them.
+            "Claude's answer couldn't be read. Try again."
         }
     }
 }

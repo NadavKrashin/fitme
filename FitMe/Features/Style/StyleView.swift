@@ -79,7 +79,7 @@ struct StyleView: View {
                             Text("Set the fit of your pieces")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Theme.terracotta)
-                            Text("\(fits.regular) of \(fits.total) are tagged Regular")
+                            Text("\(fits.regular) of \(fits.total) pieces are marked Regular")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.inkMuted)
                         }

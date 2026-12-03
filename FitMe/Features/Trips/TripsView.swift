@@ -5,7 +5,9 @@ import SwiftUI
 /// Every trip: on the road now, coming up, and past.
 struct TripsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppNavigation.self) private var navigation
     @Query(sort: \TripRecord.startDate) private var trips: [TripRecord]
+    @Query private var closet: [ItemRecord]
     @State private var isPlanning = false
     @State private var path: [UUID] = []
 
@@ -27,7 +29,8 @@ struct TripsView: View {
             .navigationTitle("Trips")
             .editorialCanvas()
             .toolbar {
-                if !trips.isEmpty {
+                // With no clothes the wizard would end at a disabled "Pack my bag"; existing trips stay open.
+                if !trips.isEmpty, closet.contains(where: \.category.isCore) {
                     Button("Plan a trip", systemImage: "plus") { isPlanning = true }
                 }
             }
@@ -56,9 +59,23 @@ struct TripsView: View {
             )
             .font(.callout)
             .foregroundStyle(Theme.inkMuted)
-            Button("Plan a trip") { isPlanning = true }
-                .buttonStyle(.pill(.accent))
+            if !closet.contains(where: \.category.isCore) {
+                // Said here, not at the end of the wizard, where it used to be found out after planning every day.
+                Text("A bag is packed from your closet, so add your clothes first.")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(Theme.ink)
+                HStack(spacing: 10) {
+                    Button("Take photos") { navigation.addClothes(.camera) }
+                        .buttonStyle(.pill(.accent))
+                    Button("Choose from library") { navigation.addClothes(.library) }
+                        .buttonStyle(.pill(.quiet))
+                }
                 .padding(.top, 4)
+            } else {
+                Button("Plan a trip") { isPlanning = true }
+                    .buttonStyle(.pill(.accent))
+                    .padding(.top, 4)
+            }
         }
         .card(padding: 22)
     }

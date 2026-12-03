@@ -62,6 +62,10 @@ enum ScreenshotStage {
 
 /// A mild, dry day that warms up by the afternoon.
 private struct SteadyWeather: WeatherProviding {
+    var locationAccess: LocationAccess {
+        .granted
+    }
+
     func forecastHere() async throws -> DayForecast {
         DayForecast(feelsLikeNowC: 18, feelsLikeMinC: 15, feelsLikeMaxC: 22, precipitationChance: 0.1)
     }

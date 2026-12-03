@@ -25,12 +25,25 @@ struct TodayModelTests {
     @Test func withoutSuggestionsItSaysWhatTheClosetIsMissing() {
         let noShoes = closet.filter { $0.category != .shoes }
         #expect(TodayModel.noSuggestionsMessage(closet: noShoes)
-            == "Your closet has no shoes yet, and every outfit needs them. Add some to see suggestions.")
+            == "Add shoes to see your first outfit. An outfit is a top and bottoms, or a one-piece, with shoes.")
+        // A dress needs only shoes, and the sentence about what an outfit is must not say otherwise.
+        let dress = Item(id: "d", name: "Dress", category: .onePiece, colors: [], formality: 3, warmth: 2)
+        #expect(TodayModel.noSuggestionsMessage(closet: [dress])
+            == "Add shoes to see your first outfit. An outfit is a top and bottoms, or a one-piece, with shoes.")
         let onlyShoes = closet.filter { $0.category == .shoes }
         #expect(TodayModel.noSuggestionsMessage(closet: onlyShoes)
-            == "Your closet has no tops or bottoms yet, and every outfit needs them. Add some to see suggestions.")
+            == "Add tops and bottoms to see your first outfit. An outfit is a top and bottoms, or a one-piece, "
+            + "with shoes.")
         #expect(TodayModel.noSuggestionsMessage(closet: closet)
             == "Nothing in your closet suits this occasion and weather yet.")
+    }
+
+    /// Today's settings are one line until changed, so the first outfit is on screen when Today opens.
+    @Test func theConditionsAreSummedUpInOneLine() {
+        #expect(TodayConditionsCard.summary(feelsLikeC: 18.4, isRainy: false, palette: .balanced)
+            == "Dressing for 18° · mixed colors")
+        #expect(TodayConditionsCard.summary(feelsLikeC: -3, isRainy: true, palette: .neutral)
+            == "Dressing for -3° · rain · neutral colors")
     }
 
     @Test func whenNothingIsWarmEnoughItSaysACoatIsMissing() {
@@ -230,6 +243,55 @@ struct TodayModelTests {
         #expect(model.context().weather.dayRange == nil)
     }
 
+    /// "Not now" on the weather step means not now: opening Today doesn't bring up the system's location question.
+    /// The card offers it, and a tap asks.
+    @Test func todayNeverAsksForLocationByItself() async {
+        let weather = FakeWeather(locationAccess: .notAsked)
+        let model = makeTodayModel(weather: weather)
+
+        await model.loadWeatherIfAllowed()
+        #expect(model.weather == .needsLocation)
+        #expect(weather.requests.total == 0)
+
+        await model.loadWeather()
+        #expect(weather.requests.total == 1)
+        guard case .loaded = model.weather else {
+            Issue.record("expected loaded weather, got \(model.weather)")
+            return
+        }
+    }
+
+    @Test func todayGetsTheWeatherByItselfOnceLocationIsAllowed() async {
+        let allowed = FakeWeather()
+        let model = makeTodayModel(weather: allowed)
+        await model.loadWeatherIfAllowed()
+        #expect(allowed.requests.total == 1)
+        #expect(model.feelsLikeC == 9)
+
+        // Refused in the system's settings: no question comes up, and the card says why there is no weather.
+        let refused = FakeWeather(result: .failure(.locationDenied), locationAccess: .denied)
+        let other = makeTodayModel(weather: refused)
+        await other.loadWeatherIfAllowed()
+        #expect(other.weather == .locationOff)
+    }
+
+    /// "Open Settings" leads out of the app. Back in it with location turned on, the weather comes by itself; with
+    /// it still off, nothing is asked and the card stays as it was.
+    @Test func comingBackFromSettingsWithLocationOnGetsTheWeather() async {
+        let weather = FakeWeather(result: .failure(.locationDenied), locationAccess: .denied)
+        let model = makeTodayModel(weather: weather)
+        await model.loadWeatherIfAllowed()
+        #expect(model.weather == .locationOff)
+
+        await model.locationAccessMayHaveChanged()
+        #expect(model.weather == .locationOff)
+        #expect(weather.requests.total == 1, "still refused: not tried again")
+
+        weather.access.value = .granted
+        await model.locationAccessMayHaveChanged()
+        #expect(weather.requests.total == 2)
+    }
+
     @Test func weatherFailureKeepsManualValues() async {
         let model = makeTodayModel(weather: FakeWeather(result: .failure(.locationDenied)))
         model.feelsLikeC = 25
@@ -237,7 +299,7 @@ struct TodayModelTests {
         await model.loadWeather()
 
         #expect(model.feelsLikeC == 25)
-        #expect(model.weather == .failed(WeatherError.locationDenied.userMessage))
+        #expect(model.weather == .locationOff, "refused: the card offers Settings, not another try")
     }
 
     @Test func stylistPicksComeFromTheCandidates() async throws {

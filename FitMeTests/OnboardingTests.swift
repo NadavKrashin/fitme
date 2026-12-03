@@ -48,6 +48,19 @@ struct OnboardingTests {
         #expect(launch(flag).isDone)
     }
 
+    /// Back goes one step and is remembered, so reopening the app lands on the step being looked at.
+    @Test func backGoesOneStepAndStopsAtTheFirst() {
+        let flag = Flag()
+        let model = launch(flag)
+        model.back()
+        #expect(model.step == .welcome)
+        model.advance()
+        model.advance()
+        model.back()
+        #expect(model.step == .ai)
+        #expect(launch(flag).step == .ai)
+    }
+
     /// Someone with clothes in the closet used FitMe before onboarding existed, whatever else is on record.
     @Test func someoneWithAClosetSkipsIt() {
         let flag = Flag()
@@ -93,16 +106,19 @@ struct OnboardingTests {
         #expect(flag.step == OnboardingModel.Step.weather.rawValue)
     }
 
-    /// The answer is saved a moment before the step is. Closed in between, the question isn't asked twice; closed
-    /// before answering, it is asked again.
-    @Test func anAIQuestionAlreadyAnsweredIsNotAskedAgain() {
-        let answered = Flag()
-        answered.step = OnboardingModel.Step.ai.rawValue
-        #expect(launch(answered, hasAnsweredAI: true).step == .weather)
+    /// A step on record is where the run goes on, whatever was answered on it: Back to the AI question shows it
+    /// again, and so does reopening the app there. Back and a relaunch must agree (Codex review, 2026-12-03).
+    @Test func backToAnAnsweredQuestionAndARelaunchAgree() {
+        let flag = Flag()
+        let model = launch(flag)
+        model.advance()
+        model.advance()
+        #expect(model.step == .weather)
 
-        let unanswered = Flag()
-        unanswered.step = OnboardingModel.Step.ai.rawValue
-        #expect(launch(unanswered).step == .ai)
+        model.back()
+        #expect(model.step == .ai)
+        #expect(launch(flag, hasAnsweredAI: true).step == .ai)
+        #expect(!launch(flag, hasAnsweredAI: true).isDone)
     }
 
     @Test func theStepIsStoredInUserDefaults() {

@@ -145,13 +145,36 @@ struct FakeWeather: WeatherProviding {
     var result: Result<DayForecast, WeatherError> = .success(
         DayForecast(feelsLikeNowC: 8.6, feelsLikeMinC: 5, feelsLikeMaxC: 12, precipitationChance: 0.7)
     )
+    /// What the system says about location; a test can change it, as someone does in Settings.
+    let access = Box(LocationAccess.granted)
+    /// How often the forecast (and with it, the location) was asked for.
+    let requests = Counter()
+
+    init(
+        result: Result<DayForecast, WeatherError> = .success(
+            DayForecast(feelsLikeNowC: 8.6, feelsLikeMinC: 5, feelsLikeMaxC: 12, precipitationChance: 0.7)
+        ),
+        locationAccess: LocationAccess = .granted
+    ) {
+        self.result = result
+        access.value = locationAccess
+    }
+
+    var locationAccess: LocationAccess {
+        access.value
+    }
 
     func forecastHere() async throws -> DayForecast {
-        try result.get()
+        requests.add()
+        return try result.get()
     }
 }
 
 struct FakeLocator: Locating {
+    var access: LocationAccess {
+        .granted
+    }
+
     func currentCoordinate() async throws -> CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: 32.08532, longitude: 34.78177)
     }
@@ -263,21 +286,6 @@ final class FakeCamera: PhotoCapturing {
             return state.shotsTaken
         }
         return Data([UInt8(number)])
-    }
-}
-
-/// What a search was asked to build around, for tests that pass their own search.
-final class AnchorLog: @unchecked Sendable {
-    // Unchecked: guarded by the lock.
-    private let lock = NSLock()
-    private var anchors: [Item?] = []
-
-    func record(_ anchor: Item?) {
-        lock.withLock { anchors.append(anchor) }
-    }
-
-    var last: Item? {
-        lock.withLock { anchors.last.flatMap(\.self) }
     }
 }
 

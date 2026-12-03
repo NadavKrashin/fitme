@@ -56,6 +56,9 @@ struct OutfitsWithItemView: View {
 private struct OutfitPlanner: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(OnboardingModel.self) private var onboarding
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(AIConsentModel.self) private var consent
+    @Environment(\.scenePhase) private var scenePhase
     @Bindable var model: TodayModel
     /// Today's screen also points to the trip in progress (whose outfits come from the bag) and reads the calendar.
     var isToday = false
@@ -95,11 +98,14 @@ private struct OutfitPlanner: View {
                 if isToday, !wornToday.isEmpty {
                     wornTodayCard(recordsByID: recordsByID)
                 }
-                WeatherCard(state: model.weather) { Task { await model.loadWeather() } }
                 if closet.isEmpty {
+                    // Nothing to dress yet, so nothing about the weather: just the way to add clothes.
                     StartClosetCard()
                 } else {
-                    if isToday {
+                    WeatherCard(state: model.weather) { Task { await model.loadWeather() } }
+                    // Events to dress for come first. The invitation to connect the calendar waits below the
+                    // suggestions: a new user should meet an outfit before another question.
+                    if isToday, model.calendarHints != .notAsked {
                         CalendarHintsCard(model: model)
                     }
                     occasionChips
@@ -109,7 +115,10 @@ private struct OutfitPlanner: View {
                 if closet.isEmpty {
                     EmptyView()
                 } else if model.suggestions.isEmpty {
-                    emptyCard(TodayModel.noSuggestionsMessage(closet: closet))
+                    emptyCard(
+                        TodayModel.noSuggestionsMessage(closet: closet),
+                        offersAdding: TodayModel.needsMoreClothes(closet)
+                    )
                 } else {
                     if let note = model.coldNote(profile: profile) {
                         Label(note, systemImage: "thermometer.snowflake")
@@ -127,6 +136,9 @@ private struct OutfitPlanner: View {
                 }
 
                 if !closet.isEmpty {
+                    if isToday, model.calendarHints == .notAsked {
+                        CalendarHintsCard(model: model)
+                    }
                     stylistSection(image: image, savedIDs: savedIDs)
                 }
             }
@@ -141,12 +153,18 @@ private struct OutfitPlanner: View {
         // After onboarding, which asks for location when its reason is on screen.
         .task(id: onboarding.isDone) {
             if onboarding.isDone, model.weather == .idle {
-                await model.loadWeather()
+                await model.loadWeatherIfAllowed()
             }
         }
         .task(id: onboarding.isDone) {
             if onboarding.isDone, isToday {
                 await model.loadCalendarHints()
+            }
+        }
+        // Back from Settings, where location may just have been turned on.
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                Task { await model.locationAccessMayHaveChanged() }
             }
         }
         .task(id: TodayRefreshKey(model: model, closet: closet, profile: profile)) {
@@ -237,11 +255,23 @@ private struct OutfitPlanner: View {
         .card()
     }
 
-    private func emptyCard(_ message: String) -> some View {
-        Text(message)
-            .font(.callout)
-            .foregroundStyle(Theme.inkMuted)
-            .card()
+    /// Why there are no suggestions, with the way to add clothes when that is what's missing.
+    private func emptyCard(_ message: String, offersAdding: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(Theme.inkMuted)
+            if offersAdding {
+                HStack(spacing: 10) {
+                    Button("Take photos") { navigation.addClothes(.camera) }
+                        .buttonStyle(.pill(.accent))
+                    Button("Choose from library") { navigation.addClothes(.library) }
+                        .buttonStyle(.pill(.quiet))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     // MARK: Stylist
@@ -259,8 +289,17 @@ private struct OutfitPlanner: View {
                 )
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
-                Button("Get stylist picks") { askStylist() }
-                    .buttonStyle(.pill(.accent))
+                if consent.isAllowed {
+                    Button("Get stylist picks") { askStylist() }
+                        .buttonStyle(.pill(.accent))
+                } else {
+                    // Offering the button and then failing would read as broken: say what it needs instead.
+                    Text("It's off because AI is off. Turn on Use Claude in Settings to try it.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkMuted)
+                    Button("Open Settings") { navigation.tab = .settings }
+                        .buttonStyle(.pill(.quiet))
+                }
             }
             .card()
         case .loading:
@@ -374,69 +413,13 @@ private struct TripInProgressCard: View {
     }
 }
 
-private struct WeatherCard: View {
-    let state: TodayModel.WeatherState
-    let onRetry: () -> Void
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(Theme.sageInk)
-                .frame(width: 48, height: 48)
-                .background(Theme.sage, in: .circle)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(headline)
-                    .font(Theme.title(17))
-                    .foregroundStyle(Theme.ink)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.inkMuted)
-            }
-            Spacer(minLength: 0)
-            if case .failed = state {
-                Button("Retry", action: onRetry)
-                    .buttonStyle(.pill(.quiet))
-            }
-        }
-        .card()
-    }
-
-    private var symbol: String {
-        switch state {
-        case let .loaded(forecast): forecast.precipitationChance >= 0.5 ? "cloud.rain" : "sun.max"
-        case .failed: "location.slash"
-        case .idle, .loading: "cloud.sun"
-        }
-    }
-
-    private var headline: String {
-        switch state {
-        case let .loaded(forecast): "\(Int(forecast.feelsLikeNowC.rounded()))° now"
-        case .failed: "No weather"
-        case .idle, .loading: "Checking the weather…"
-        }
-    }
-
-    private var detail: String {
-        switch state {
-        case let .loaded(forecast):
-            let low = Int(forecast.feelsLikeMinC.rounded())
-            let high = Int(forecast.feelsLikeMaxC.rounded())
-            let rain = Int((forecast.precipitationChance * 100).rounded())
-            return "Feels \(low)–\(high)° rest of today · \(rain)% chance of rain"
-        case let .failed(message): return message
-        case .idle, .loading: return "Using your approximate location"
-        }
-    }
-}
-
 #if DEBUG
 #Preview {
     TodayView()
         .environment(\.dependencies, .preview())
         .environment(PreviewData.captureModel)
         .environment(PreviewData.onboardingDone)
+        .environment(AIConsentModel(store: PreviewConsent()))
         .environment(AppNavigation())
         .modelContainer(PreviewData.container)
 }

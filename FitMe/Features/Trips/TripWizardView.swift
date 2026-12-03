@@ -61,12 +61,19 @@ private struct StopsStep: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button { showsDays = true } label: {
-                Text("Next: plan your days").frame(maxWidth: .infinity)
+            VStack(spacing: 6) {
+                if !model.canContinue {
+                    Text("Choose a city to continue.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkMuted)
+                }
+                Button { showsDays = true } label: {
+                    Text("Next: plan your days").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.pill(.primary))
+                // The pill dims itself when disabled; dimmed twice, its label couldn't be read.
+                .disabled(!model.canContinue)
             }
-            .buttonStyle(.pill(.primary))
-            .disabled(!model.canContinue)
-            .opacity(model.canContinue ? 1 : 0.4)
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 8)
         }
@@ -209,7 +216,7 @@ private struct DaysStep: View {
         .task { await model.layOutDays() }
         .sheet(isPresented: $isPickingMustPack) {
             ItemPickerSheet(
-                title: "Bringing for sure",
+                title: "Must-pack pieces",
                 note: "Pick the pieces you'll bring whatever the plan says. FitMe packs them, plans days around "
                     + "them, and fills the bag with the rest.",
                 items: records.map(\.item).filter(\.category.isStyled),
@@ -320,7 +327,7 @@ private struct MustPackCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Bringing for sure")
+            Text("Must-pack pieces")
                 .font(Theme.title(18))
                 .foregroundStyle(Theme.ink)
             if items.isEmpty {
@@ -367,79 +374,6 @@ private struct PackingProgress: View {
 }
 
 // MARK: City search
-
-struct PlaceSearchView: View {
-    @Environment(\.dependencies) private var dependencies
-    @Environment(\.dismiss) private var dismiss
-    let onPick: (Place) -> Void
-    @State private var query = ""
-    @State private var results: [Place] = []
-    @State private var message: String?
-    @FocusState private var isSearchFocused: Bool
-
-    var body: some View {
-        NavigationStack {
-            List(results, id: \.self) { place in
-                Button {
-                    onPick(place)
-                    dismiss()
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(place.name).foregroundStyle(Theme.ink)
-                        Text(place.detail).font(.caption).foregroundStyle(Theme.inkMuted)
-                    }
-                }
-                .editorialRow()
-            }
-            .overlay {
-                if let message {
-                    ContentUnavailableView(message, systemImage: "magnifyingglass")
-                }
-            }
-            .safeAreaInset(edge: .top) { searchField }
-            .editorialCanvas()
-            .navigationTitle("Add a city")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-            .onAppear { isSearchFocused = true }
-            .task(id: query) { await search() }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Theme.inkMuted)
-            TextField("City", text: $query)
-                .focused($isSearchFocused)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .foregroundStyle(Theme.ink)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Theme.card, in: .capsule)
-        .overlay(Capsule().strokeBorder(Theme.line))
-        .padding(.horizontal, Theme.gutter)
-        .padding(.vertical, 8)
-    }
-
-    private func search() async {
-        do {
-            try await Task.sleep(for: .milliseconds(300)) // wait for typing to pause
-            results = try await dependencies.places.places(matching: query)
-            message = results.isEmpty && query.count >= 2 ? "No cities match \"\(query)\"" : nil
-        } catch is CancellationError {
-            // A newer query replaced this one.
-        } catch {
-            message = "Couldn't search. Check your connection."
-        }
-    }
-}
 
 #if DEBUG
 #Preview {

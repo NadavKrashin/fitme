@@ -54,12 +54,12 @@ enum StyleSummary {
             : "no outfit can move up for it. Outfits with pieces cut the other way move down.")
     }
 
-    /// On a suggestion the fit the user likes counted for: "Favored for its relaxed fit". From what the engine
+    /// On a suggestion the fit the user likes counted for: "Matches the relaxed fit you like". From what the engine
     /// reports (`ScoreBreakdown.fitPoints`, and the leaning it was scored with); nothing is worked out here. Nil
     /// when the card was scored for another leaning than today's, as right after the user switched.
     static func fitNote(for breakdown: ScoreBreakdown, leaning: FitLeaning?) -> String? {
         guard let leaning, breakdown.fitLeaning == leaning, breakdown.fitPoints > 0.05 else { return nil }
-        return "Favored for its \(leaning.title.lowercased()) fit"
+        return "Matches the \(leaning.title.lowercased()) fit you like"
     }
 
     /// The clothes in the order the fit list shows them. A piece already listed (`keeping`) stays where it is, so

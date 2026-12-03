@@ -58,12 +58,25 @@ struct FitStyleTests {
         context.profile = StyleProfile(preferences: StylePreferences(fit: .fitted))
         let disliked = OutfitScorer().score(loose, context: context)
 
-        #expect(StyleSummary.fitNote(for: liked, leaning: .relaxed) == "Favored for its relaxed fit")
+        #expect(StyleSummary.fitNote(for: liked, leaning: .relaxed) == "Matches the relaxed fit you like")
         #expect(StyleSummary.fitNote(for: disliked, leaning: .fitted) == nil)
         #expect(StyleSummary.fitNote(for: plain, leaning: nil) == nil)
         #expect(StyleSummary.fitNote(for: liked, leaning: .fitted) == nil, "scored before the switch to fitted")
         #expect(StyleSummary.fitNote(for: liked, leaning: nil) == nil, "the leaning was cleared")
         #expect(MatchRating(score: liked.total) == MatchRating(score: plain.total), "the match is what it was")
+    }
+
+    /// Colors are marked on the list in plain sight: a tap adds a color to it or takes it off, and a color on the
+    /// other list moves over.
+    @Test func aTapMarksAColorOnTheChosenList() {
+        #expect(StylePreferencesEditor.opinion(after: .loved, on: .fine) == .loved)
+        #expect(StylePreferencesEditor.opinion(after: .loved, on: .loved) == .fine)
+        #expect(StylePreferencesEditor.opinion(after: .loved, on: .avoided) == .loved)
+        #expect(StylePreferencesEditor.opinion(after: .avoided, on: .fine) == .avoided)
+        #expect(StylePreferencesEditor.opinion(after: .avoided, on: .avoided) == .fine)
+        #expect(StylePreferencesEditor.opinion(after: .avoided, on: .loved) == .avoided)
+        #expect(StylePreferencesEditor.colorNote(.loved, showsCounts: false).hasPrefix("Tap the colors you love"))
+        #expect(StylePreferencesEditor.colorNote(.avoided, showsCounts: true).contains("how many of your pieces"))
     }
 
     @Test func theSummaryLineNamesTheFit() {

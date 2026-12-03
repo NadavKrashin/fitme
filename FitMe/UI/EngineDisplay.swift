@@ -219,15 +219,6 @@ extension StyleTag {
 }
 
 extension ColorOpinion {
-    /// The opinion a tap moves to: fine, then loved, then avoided, then back.
-    var next: ColorOpinion {
-        switch self {
-        case .fine: .loved
-        case .loved: .avoided
-        case .avoided: .fine
-        }
-    }
-
     /// For VoiceOver, where the chip's look can't say it.
     var spoken: String {
         switch self {

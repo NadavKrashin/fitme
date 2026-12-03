@@ -290,7 +290,7 @@ final class CaptureModel {
         case let error as ClaudeError:
             return error.userMessage
         case TaggingError.invalidTags:
-            return "Claude returned an unusable answer. Try again or tag it by hand."
+            return "FitMe couldn't fill in the details. Add them yourself or try again."
         case is URLError:
             return offlineMessage
         case let error as DCError:

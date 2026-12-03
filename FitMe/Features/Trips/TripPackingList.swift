@@ -8,6 +8,16 @@ struct TripPackingList: View {
     let recordsByID: [String: ItemRecord]
     @State private var isAdding = false
 
+    /// "19 pieces from your closet and 3 essentials", so the number here agrees with the trip's "19 pieces".
+    /// `missing` are packed pieces since deleted from the closet: the headline still counts them, so this says so.
+    static func checklistBreakdown(pieces: Int, essentials: Int, missing: Int = 0) -> String {
+        var line = "\(pieces) \(pieces == 1 ? "piece" : "pieces") from your closet"
+        if essentials > 0 {
+            line += " and \(essentials) \(essentials == 1 ? "essential" : "essentials")"
+        }
+        return missing > 0 ? line + ". \(missing) more \(missing == 1 ? "is" : "are") no longer in your closet." : line
+    }
+
     var body: some View {
         let closet = recordsByID.values.map(\.item)
         let packed = model.details.packedItemIDs.compactMap { recordsByID[$0]?.item }
@@ -19,9 +29,17 @@ struct TripPackingList: View {
             CapsuleReviewCard(model: model, recordsByID: recordsByID)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("\(done) of \(keys.count) in the bag")
+                Text("\(done) of \(keys.count) packed")
                     .font(Theme.title(18))
                     .foregroundStyle(Theme.ink)
+                // The trip's headline counts the pieces from the closet; this list also has the essentials.
+                Text(Self.checklistBreakdown(
+                    pieces: packed.count,
+                    essentials: essentials.count,
+                    missing: model.details.packedItemIDs.count - packed.count
+                ))
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
                 ProgressView(value: Double(done), total: Double(max(keys.count, 1)))
                     .tint(Theme.sageInk)
             }
@@ -178,8 +196,8 @@ private struct CapsuleReviewCard: View {
                 .foregroundStyle(Theme.ink)
             switch model.review {
             case .idle:
-                Text("Claude looks over the whole bag against your days: anything missing, a weak day, or a piece "
-                    + "that isn't pulling its weight.")
+                Text("Claude looks over the whole bag against your days: anything missing, a day that needs a "
+                    + "better outfit, or something you could leave at home.")
                     .font(.callout)
                     .foregroundStyle(Theme.inkMuted)
                 Button("Check my bag") { Task { await model.askForReview(closet: closet) } }

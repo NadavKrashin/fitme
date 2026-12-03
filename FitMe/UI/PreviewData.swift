@@ -145,6 +145,10 @@ struct PreviewTaggingService: TaggingService {
 
 /// Mild and dry, instantly.
 struct PreviewWeatherService: WeatherProviding {
+    var locationAccess: LocationAccess {
+        .granted
+    }
+
     func forecastHere() async throws -> DayForecast {
         DayForecast(feelsLikeNowC: 17, feelsLikeMinC: 12, feelsLikeMaxC: 21, precipitationChance: 0.2)
     }

@@ -13,7 +13,8 @@ struct StartClosetCard: View {
             Text("Outfits start with your clothes")
                 .font(Theme.title(22))
                 .foregroundStyle(Theme.ink)
-            Text("Add a few tops, bottoms and shoes, and FitMe suggests what to wear for today's weather.")
+            Text("Three photos are enough to start: a top, bottoms and shoes. FitMe then suggests what to wear "
+                + "for today's weather.")
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
             HStack(spacing: 10) {
