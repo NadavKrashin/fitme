@@ -59,7 +59,8 @@ public struct OutfitGenerator: Sendable {
     /// When nothing in the pool is warm enough for the day, the warmest outfits that are right in every other way,
     /// marked `isWarmEnough == false` so the app can say a coat is missing. While packing, only for days nothing in the
     /// closet dresses, or a bag would stop growing before it has something warm. `usable` filters before the warmest
-    /// are chosen, so a warmer outfit that can't be used doesn't hide the ones that can.
+    /// are chosen, so a warmer outfit that can't be used doesn't hide the ones that can. Stated taste is set aside,
+    /// as on Today's cold days: it must not put a colder outfit first for its color or its cut.
     func warmestFallback(
         from pool: [Item],
         context: OutfitContext,
@@ -68,8 +69,14 @@ public struct OutfitGenerator: Sendable {
         where usable: (Outfit) -> Bool = { _ in true }
     ) -> [ScoredOutfit] {
         Self.warmest(
-            of: build(from: pool, context: context, mustInclude: mustInclude, beam: beam, acceptingCold: true)
-                .filter { usable($0.outfit) }
+            of: build(
+                from: pool,
+                context: context.withoutStatedTaste,
+                mustInclude: mustInclude,
+                beam: beam,
+                acceptingCold: true
+            )
+            .filter { usable($0.outfit) }
         )
     }
 

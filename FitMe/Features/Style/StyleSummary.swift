@@ -10,6 +10,74 @@ enum StyleSummary {
             .reduce(into: [:]) { counts, family in counts[family, default: 0] += 1 }
     }
 
+    /// How the closet's clothes are cut, as tagged: the pieces a fit leaning has to work with. "Regular" is also
+    /// what a piece says when nobody looked.
+    struct FitCounts: Equatable {
+        var fitted = 0
+        var regular = 0
+        var relaxed = 0
+
+        var total: Int {
+            fitted + regular + relaxed
+        }
+
+        func count(for leaning: FitLeaning) -> Int {
+            leaning == .fitted ? fitted : relaxed
+        }
+
+        /// Pieces cut the opposite way, which the leaning counts against.
+        func count(against leaning: FitLeaning) -> Int {
+            leaning == .fitted ? relaxed : fitted
+        }
+    }
+
+    /// Clothes only: shoes and accessories have no fit.
+    static func fitCounts(in closet: [Item]) -> FitCounts {
+        closet.filter(\.category.hasFit).reduce(into: FitCounts()) { counts, piece in
+            if FitLeaning.fitted.likes(piece.fit) {
+                counts.fitted += 1
+            } else if FitLeaning.relaxed.likes(piece.fit) {
+                counts.relaxed += 1
+            } else {
+                counts.regular += 1
+            }
+        }
+    }
+
+    /// Said under the fit choice when no piece is tagged that way, so nothing can move up for it yet. Pieces cut
+    /// the opposite way still move down, and then it doesn't claim that nothing changes.
+    static func fitHint(_ leaning: FitLeaning?, counts: FitCounts) -> String? {
+        guard let leaning, counts.total > 0, counts.count(for: leaning) == 0 else { return nil }
+        let none = "None of your pieces is tagged \(leaning.title.lowercased()) yet, so "
+        return none + (counts.count(against: leaning) == 0
+            ? "this changes nothing until some are."
+            : "no outfit can move up for it. Outfits with pieces cut the other way move down.")
+    }
+
+    /// On a suggestion the fit the user likes counted for: "Favored for its relaxed fit". From what the engine
+    /// reports (`ScoreBreakdown.fitPoints`, and the leaning it was scored with); nothing is worked out here. Nil
+    /// when the card was scored for another leaning than today's, as right after the user switched.
+    static func fitNote(for breakdown: ScoreBreakdown, leaning: FitLeaning?) -> String? {
+        guard let leaning, breakdown.fitLeaning == leaning, breakdown.fitPoints > 0.05 else { return nil }
+        return "Favored for its \(leaning.title.lowercased()) fit"
+    }
+
+    /// The clothes in the order the fit list shows them. A piece already listed (`keeping`) stays where it is, so
+    /// a row doesn't move when its fit is changed; one no longer in the closet, or no longer clothing, drops out.
+    /// New pieces follow: the ones tagged Regular first (nobody may have looked at them), tops and bottoms before
+    /// the rest (their fit is what a silhouette is made of), then by name.
+    static func fitListOrder(_ closet: [Item], keeping listed: [String] = []) -> [String] {
+        let kinds: [ItemCategory] = [.top, .bottom, .onePiece, .midLayer, .outerwear]
+        let place = { (piece: Item) in
+            (piece.fit == .regular ? 0 : 1, kinds.firstIndex(of: piece.category) ?? kinds.count, piece.name, piece.id)
+        }
+        let clothes = closet.filter(\.category.hasFit)
+        let present = Set(clothes.map(\.id))
+        let kept = listed.filter(present.contains)
+        let new = clothes.filter { !kept.contains($0.id) }.sorted { place($0) < place($1) }.map(\.id)
+        return kept + new
+    }
+
     /// Up to `limit` of the user's outfits that wear a pairing's two colors, from lists of item ids (saved outfits
     /// first, then worn ones), each outfit once. They illustrate the pairing; they aren't where it was learned.
     static func outfits(
@@ -64,6 +132,9 @@ enum StyleSummary {
         var rest: [String] = []
         if !preferences.styles.isEmpty {
             rest.append(preferences.styles.map(\.title).sorted().joined(separator: ", ").lowercased())
+        }
+        if let fit = preferences.fit {
+            rest.append("\(fit.title.lowercased()) fit")
         }
         let pairings = learned.liked.count + learned.disliked.count
         if pairings > 0 {

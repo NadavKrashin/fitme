@@ -187,10 +187,14 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
   - workhorses
   - resting (never worn after 14 days, or not worn for 60)
   - your taste: a one-line summary that opens Your style
-- **Your style:** `Features/Style/` (`StyleView`, `StylePreferencesEditor`, and `StyleSummary` for the parts worked
-  out apart from the screen). Opened from Settings, Insights and a card on Today.
-  - Stated taste is `StylePreferences` inside `StyleProfile`. It changes `ScoreBreakdown.ranked`, which every
-    ordering reads (`ScoredOutfit.rankScore`), and never `total`, which ratings and thresholds read.
+- **Your style:** `Features/Style/` (`StyleView`, `StylePreferencesEditor`, `PieceFitsView`, and `StyleSummary`
+  for the parts worked out apart from the screen). Opened from Settings and Insights; a new user sets it in
+  onboarding.
+  - Stated taste is `StylePreferences` inside `StyleProfile`: colors loved and avoided, styles, and a fit leaning
+    (fitted or relaxed). It changes `ScoreBreakdown.ranked`, which every ordering reads
+    (`ScoredOutfit.rankScore`), and never `total`, which ratings and thresholds read.
+  - `ScoreBreakdown.fitPoints` says how much of `ranked` the fit leaning added, so Today's card can say why an
+    outfit moved up.
   - Corrections (`StyleProfile+Corrections.swift`) are dated, so taking back an older reaction leaves them alone,
     and Today re-runs its suggestions when `correctedAt` changes (`TodayRefreshKey`).
   - The plan, the rules and the review history: [STYLE_PLAN.md](STYLE_PLAN.md).

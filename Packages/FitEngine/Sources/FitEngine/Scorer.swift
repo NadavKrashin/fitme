@@ -45,6 +45,13 @@ public struct ScoreBreakdown: Equatable, Sendable {
     public var total: Double
     /// What outfits are ordered by: `total`, moved by the stated taste. Equal to `total` with nothing stated.
     public var ranked: Double
+    /// The points of `ranked` that come from the fit the user said they like (or dislike, when negative): its share
+    /// of the stated taste, plus the silhouette it isn't marked down for. 0 with no leaning. For saying why an
+    /// outfit moved; nothing is ordered by it.
+    public var fitPoints = 0.0
+    /// The leaning those points were worked out for, so a card scored before the user changed it doesn't speak for
+    /// the new one.
+    public var fitLeaning: FitLeaning?
 }
 
 /// Soft styling judgement: how good an outfit looks, assuming it already passed `Rules`.
@@ -91,7 +98,16 @@ public struct OutfitScorer: Sendable {
             profile.preferences.avoidedColors.isEmpty
                 ? nil : profile.affinityScore(core, on: context.date, heedingAvoidedColors: true)
         } ?? b.affinity
-        b.ranked = blend + (2 * heeded - 1) * w.learnedPoints + (2 * b.preference - 1) * w.statedPoints
+        let stated = (2 * b.preference - 1) * w.statedPoints
+        // The blend prefers a balanced silhouette. For someone who said they like their clothes relaxed (or
+        // fitted), a top and bottom both cut that way is their look: in the order, and only there, it gets back
+        // what the blend took for it. It is part of the stated taste, so it never takes the move past its points.
+        let preferences = context.profile?.preferences
+        let taken = (1 - b.fit) * w.fit / sum * 100 * (0.85 + 0.15 * b.kit)
+        let relief = preferences?.likesSilhouette(of: outfit) == true ? max(0, min(taken, w.statedPoints - stated)) : 0
+        b.ranked = blend + (2 * heeded - 1) * w.learnedPoints + stated + relief
+        b.fitPoints = StylePreferences.fitShare * (preferences?.fitSignal(core) ?? 0) * w.statedPoints + relief
+        b.fitLeaning = preferences?.fit
         return b
     }
 

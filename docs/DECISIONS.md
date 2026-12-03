@@ -5,6 +5,26 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: A fit leaning reorders outfits, and gives your silhouette back in the order only
+
+- **Decision:**
+  - Your style has a third choice beside colors and styles: fitted or relaxed, one or neither. It has its own share
+    (0.3) of the 6 points stated taste can move an outfit; Regular pieces count for neither side.
+  - The match score still prefers a balanced silhouette. In the order, an outfit whose top and bottom are both cut
+    the way the user likes gets back what the score took for that, within the same 6 points.
+  - The reason is shown: a suggestion the leaning moved up says so on its card.
+  - A list sets the fit of every piece with one tap each and saves them together.
+  - Nadav's answer on "avoid": an outfit with an avoided color can still rank near the top when the rest of it is
+    what the person likes. That is how the shares already work, so nothing changed; a test holds it.
+- **Why:**
+  - "Regular" is both a cut and the tag of a piece nobody looked at, so the setting alone would have done nothing
+    he could see. He asked to "set it and see that it works": the list makes the tags real, and the line on the
+    card shows the effect where a moved count wouldn't.
+  - Without the relief, someone who likes relaxed clothes would see their all-relaxed outfits ranked below
+    half-relaxed ones, because the score marks loose over loose down by more than the leaning adds.
+  - Changing the score itself would break "what you say reorders outfits; it never grades them" (below).
+- **Reviewed by Codex (gpt-6.2-sol)** as a plan and as code; see [STYLE_PLAN.md](STYLE_PLAN.md).
+
 ### 2026-12-03: Watches and jewelry are extras judged by metal, one of each per outfit
 
 - **Context:** step 2 of accessories, asked for by Nadav. Plan and Codex's review of it:

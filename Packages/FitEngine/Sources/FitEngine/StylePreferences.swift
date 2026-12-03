@@ -5,13 +5,31 @@ public enum ColorOpinion: String, CaseIterable, Sendable {
     case loved, fine, avoided
 }
 
+/// How someone likes their clothes to sit: a leaning, not a rule.
+public enum FitLeaning: String, Codable, CaseIterable, Sendable {
+    case fitted, relaxed
+
+    /// A piece cut the way they like: slim for fitted, relaxed or oversized for relaxed. Regular is neither liked
+    /// nor disliked: it is also what a piece is tagged when nobody looked.
+    public func likes(_ fit: Fit) -> Bool {
+        self == .fitted ? fit == .slim : fit.isLoose
+    }
+
+    /// A piece cut the opposite way.
+    public func dislikes(_ fit: Fit) -> Bool {
+        self == .fitted ? fit.isLoose : fit == .slim
+    }
+}
+
 /// Taste the user stated themselves (Your style), as opposed to what FitMe learned from their reactions: colors they
-/// love or avoid, and the styles they lean to. It reorders outfits and never removes one: a small closet must still
-/// dress every day. Colors are the main color of each piece of clothing and of the shoes.
+/// love or avoid, the styles they lean to, and whether they like their clothes fitted or relaxed. It reorders outfits
+/// and never removes one: a small closet must still dress every day. Colors are the main color of each piece of
+/// clothing and of the shoes.
 public struct StylePreferences: Codable, Equatable, Sendable {
     public private(set) var lovedColors: Set<ColorFamily>
     public private(set) var avoidedColors: Set<ColorFamily>
     public private(set) var styles: Set<StyleTag>
+    public private(set) var fit: FitLeaning?
 
     /// Holds what `set` and `toggle` hold, also for preferences built or decoded whole: a color given as both loved
     /// and avoided is loved (what its chip shows), and styles beyond `maxStyles` are dropped, last in `styleChoices`
@@ -19,8 +37,10 @@ public struct StylePreferences: Codable, Equatable, Sendable {
     public init(
         lovedColors: Set<ColorFamily> = [],
         avoidedColors: Set<ColorFamily> = [],
-        styles: Set<StyleTag> = []
+        styles: Set<StyleTag> = [],
+        fit: FitLeaning? = nil
     ) {
+        self.fit = fit
         self.lovedColors = lovedColors
         self.avoidedColors = avoidedColors.subtracting(lovedColors)
         self.styles = Set(Self.styleChoices.filter(styles.contains).prefix(Self.maxStyles))
@@ -32,7 +52,8 @@ public struct StylePreferences: Codable, Equatable, Sendable {
         try self.init(
             lovedColors: c.decodeIfPresent(Set<ColorFamily>.self, forKey: .lovedColors) ?? [],
             avoidedColors: c.decodeIfPresent(Set<ColorFamily>.self, forKey: .avoidedColors) ?? [],
-            styles: c.decodeIfPresent(Set<StyleTag>.self, forKey: .styles) ?? []
+            styles: c.decodeIfPresent(Set<StyleTag>.self, forKey: .styles) ?? [],
+            fit: c.decodeIfPresent(FitLeaning.self, forKey: .fit)
         )
     }
 
@@ -50,8 +71,13 @@ public struct StylePreferences: Codable, Equatable, Sendable {
         }
     }
 
+    /// Chooses the leaning, or clears it when it's the one already chosen.
+    public mutating func toggle(_ leaning: FitLeaning) {
+        fit = fit == leaning ? nil : leaning
+    }
+
     public var isEmpty: Bool {
-        lovedColors.isEmpty && avoidedColors.isEmpty && styles.isEmpty
+        lovedColors.isEmpty && avoidedColors.isEmpty && styles.isEmpty && fit == nil
     }
 
     public func opinion(of color: ColorFamily) -> ColorOpinion {
@@ -75,6 +101,9 @@ public struct StylePreferences: Codable, Equatable, Sendable {
     /// so choosing styles doesn't weaken what was said about colors.
     static let colorShare = 0.7
     static let styleShare = 0.3
+    /// With every part at its best the three sum to 0.95, and at their worst to -1: nothing is ever clipped, so a
+    /// fit leaning takes nothing from what was said about colors or styles.
+    static let fitShare = 0.3
     /// An outfit all in loved colors earns this much of the color share; one avoided piece that shows can cost all
     /// of it. "Not this" is the stronger statement.
     static let lovedCredit = 0.5
@@ -83,7 +112,30 @@ public struct StylePreferences: Codable, Equatable, Sendable {
     /// preference always gives).
     public func score(_ clothes: [Item]) -> Double {
         let signal = Self.colorShare * colorSignal(clothes) + Self.styleShare * styleSignal(clothes)
+            + Self.fitShare * fitSignal(clothes)
         return 0.5 + 0.5 * min(1, max(-1, signal))
+    }
+
+    /// How much of the outfit is cut the way the user likes, less how much is cut the opposite way: -1...1, by how
+    /// much each piece of clothing shows. Regular pieces count as part of the outfit and for neither side, so one
+    /// relaxed layer over regular clothes is a small lift and an outfit all relaxed a full one. 0 with no leaning.
+    public func fitSignal(_ clothes: [Item]) -> Double {
+        guard let fit else { return 0 }
+        var (liked, opposite, all) = (0.0, 0.0, 0.0)
+        for piece in clothes where piece.category.hasFit {
+            let weight = Self.prominence(of: piece.category)
+            all += weight
+            liked += fit.likes(piece.fit) ? weight : 0
+            opposite += fit.dislikes(piece.fit) ? weight : 0
+        }
+        return all > 0 ? (liked - opposite) / all : 0
+    }
+
+    /// Whether the outfit's top and bottom are both cut the way the user likes: their silhouette, which the order
+    /// then doesn't mark down for being all loose or all slim (`OutfitScorer`).
+    public func likesSilhouette(of outfit: Outfit) -> Bool {
+        guard let fit, let top = outfit.top, let bottom = outfit.bottom else { return false }
+        return fit.likes(top.fit) && fit.likes(bottom.fit)
     }
 
     /// Loved colors by how much of the outfit they are; an avoided color by its most visible piece, so a coat or

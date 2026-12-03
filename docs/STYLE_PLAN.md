@@ -210,7 +210,8 @@ These last two fixes were not sent back to Codex.
 
 ## Fit in Your style: plan (2026-12-03)
 
-Status: **planned**. Nadav: "Build it so I can set it and see that it works. Plan first."
+Status: **built (2026-12-03)**; what's verified is in [HANDOFF.md](HANDOFF.md). Nadav: "Build it so I can set it
+and see that it works. Plan first." Codex reviewed this plan before building; what changed is at the end.
 
 ### The problem with just adding a setting
 
@@ -226,7 +227,14 @@ On Your style, under Colors and Styles, a third group, **Fit**:
   applies to, like the color chips ("Fitted 4", "Relaxed 6").
 - **"Set the fit of your pieces"**, with how many still say Regular. It opens a list of every piece of clothing
   (not shoes or accessories), each with its photo, name and the four Fit buttons from the item editor. One tap
-  per piece, saved as it's made. Pieces that say Regular come first.
+  per piece. Pieces that say Regular come first, tops and bottoms before the rest; a row stays where it is while
+  its fit is changed, and the taps are saved together when the list is left, so Today works its suggestions out
+  again once.
+- **A line when nothing can happen yet:** "None of your pieces is tagged relaxed yet, so this changes nothing
+  until some are."
+- **On Today, the reason:** a suggestion the leaning counted for says "Favored for its relaxed fit". A count
+  that moves shows a tag was saved; this shows the preference did something. Not on a stylist's pick (its line
+  is the stylist's reason), and not on a card scored before the leaning was switched.
 
 The same group shows in the onboarding step, without the list (the closet is empty there).
 
@@ -244,25 +252,34 @@ outfits are allowed.
 - **Your silhouette isn't marked down in the order.** The match score prefers a balanced silhouette: a loose top
   with loose trousers scores lower than a loose top with fitted ones (`OutfitScorer.fitBalance`). For someone who
   said they like relaxed clothes, that is their look. So in the order, and only there, an outfit whose top and
-  bottom are both in the fit you like is ranked as if its silhouette were balanced. The match score and its word
-  ("Great match") stay what they were, by decision 1.
+  bottom are both in the fit you like gets back what the score took for its silhouette (about 2 points for
+  loose over loose, 2.7 for two oversized pieces). That is part of what was said, so the whole move still stops
+  at the 6 points. The match score and its word ("Great match") stay what they were, by decision 1.
+- **A cold trip day sets taste aside**, as a cold day on Today does. The trip's warmest-outfit fallback used to
+  order its candidates by taste, so a color or a cut could put a colder outfit first; found in this review, and
+  true of colors before fit existed.
 - **Nothing set, nothing changes**, as for the rest (decision 4).
 
 ### Engine
 
-- `StylePreferences.fit: FitLeaning?` (`fitted`, `relaxed`), set with `set(fit:)`, in `isEmpty`, stored with
+- `StylePreferences.fit: FitLeaning?` (`fitted`, `relaxed`), chosen with `toggle(_:)`, in `isEmpty`, stored with
   `decodeIfPresent`.
-- `StylePreferences.score` adds `fitShare * fitSignal(clothes)`.
-- `FitLeaning.likes(_ fit: Fit)` and `dislikes(_:)`.
-- `OutfitScorer.score`: `ranked` is computed with the silhouette term the preference heeds
-  (`fitBalance(outfit, liking:)`), `total` with the plain one.
+- `StylePreferences.score` adds `fitShare * fitSignal(clothes)`: liked less opposite, over every piece of clothing
+  with a fit, Regular included in the whole and in neither side.
+- `FitLeaning.likes(_ fit: Fit)` and `dislikes(_:)`; `StylePreferences.likesSilhouette(of:)`.
+- `OutfitScorer.score`: `total` and `fit` are untouched. `ranked` adds the relief, capped at what is left of the
+  stated points. `ScoreBreakdown.fitPoints` reports what the leaning added to `ranked`, for the line on Today;
+  nothing is ordered by it.
+- `OutfitGenerator.warmestFallback` searches with `context.withoutStatedTaste`.
 
 ### App
 
 - `StylePreferencesEditor`: the Fit group; `fitCounts` beside `pieceCounts`.
-- `StyleSummary.fitCounts(in:)`; the one-line summary names the fit.
-- `PieceFitsView` (new, `Features/Style/`): the list. Writes through `ItemRecord.update(from:)`, as the item
-  editor does.
+- `StyleSummary`: `fitCounts(in:)`, `fitHint`, `fitNote(for:leaning:)`, `fitListOrder`; the one-line summary names
+  the fit.
+- `PieceFitsView` (new, `Features/Style/`): the list. It keeps the taps and writes only the changed `fit` fields,
+  once, when it's left or the app goes to the background.
+- `OutfitCard.tasteNote`, set on Today from `fitNote`.
 - Today already refreshes on a change of preferences and on a change of a piece's tags.
 
 ### Checks
@@ -277,3 +294,36 @@ outfits are allowed.
 ### Not in this version
 
 Fit per category ("fitted tops, relaxed trousers"); length and rise; shoes; learning a fit from reactions.
+
+### From Codex's review of this plan (2026-12-03)
+
+Adopted: the silhouette relief kept inside the stated points (waived in full it could move an outfit 8.45 points
+where the rule says 6); taste set aside in the trip's cold fallback; the reason on Today's card, from a number the
+engine reports, because a count that moves doesn't show the preference did anything; the list's taps staged and
+written once, with a fixed row order and only the fit written; Regular counted in the whole of the outfit, so one
+relaxed layer isn't worth as much as an outfit all relaxed; the line for a leaning with no pieces to work with.
+
+Not adopted: starting with a shortcut to "a few familiar pieces" instead of the list. Choosing which few would be
+a guess, and the list with Regular first is that shortcut.
+
+### From Codex's review of the code (2026-12-03)
+
+Eight findings on the first pass, all confirmed and fixed:
+
+- **The fit list.** A failed save cleared the taps and left the screen showing fits that weren't stored; the
+  taps are now kept, the records put back, and the failure said. The list's rows were fixed at first sight, so a
+  piece added behind it never appeared; they now follow the closet without moving. It saved on any interruption
+  (a glance at Control Center); now only in the background or on leaving. Its logic moved into `PieceFits`, with a
+  test that several taps are one save, one change for Today, and nothing but the fit written.
+- **The line on Today.** It said "Ranked higher" also on a stylist's pick and after a swap, where the card's
+  place wasn't the engine's doing; it now reads "Favored for its relaxed fit" and isn't shown on a stylist's
+  pick. Right after switching from Relaxed to Fitted, old cards claimed the new leaning; the breakdown now
+  records the leaning it was scored for (`ScoreBreakdown.fitLeaning`).
+- **The hint** claimed "this changes nothing" when pieces cut the other way were still being ranked down.
+- **Tests** now pin the relief to the exact points the silhouette cost (with the wrong kit, with an avoided
+  color, and at the cap) and check what `fitPoints` reports against what `ranked` got.
+
+A second pass confirmed those and found four more in `PieceFits`, fixed and not sent back: the list is sorted
+afresh on each visit; a pending tap for a piece since filed as shoes is dropped; every failed save is said, not
+only the first; and the warning clears when nothing is pending. The failed-save path itself has no test.
+

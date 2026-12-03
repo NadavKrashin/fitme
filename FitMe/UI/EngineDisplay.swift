@@ -174,6 +174,15 @@ extension Fit {
     }
 }
 
+extension FitLeaning {
+    var title: String {
+        switch self {
+        case .fitted: "Fitted"
+        case .relaxed: "Relaxed"
+        }
+    }
+}
+
 extension MetalTone {
     var title: String {
         switch self {

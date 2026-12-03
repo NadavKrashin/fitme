@@ -175,7 +175,8 @@ tried on a phone.
 - [x] 3. What FitMe learned (with your outfits in those colors) and hidden outfits
 - [x] 4. Asking for taste: a step in onboarding (first a card on Today; Nadav chose onboarding, 2026-12-03)
 - [x] Real fit: the tagger is told what each fit looks like, and the item editor shows Fit as four buttons
-- [ ] Fit in Your style ("fitted or relaxed"), once pieces carry a real fit
+- [x] Fit in Your style ("fitted or relaxed"), with a list for setting each piece's fit (2026-12-03)
+- [ ] Fit on a real closet: set the fit of your own pieces and judge the order
 - [x] Nadav's answers to the open questions in the plan (2026-12-03; "strength" is still open)
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)

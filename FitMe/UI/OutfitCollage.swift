@@ -88,6 +88,8 @@ struct OutfitCard: View {
     var image: (String) -> Data? = { _ in nil }
     /// The stylist's one-line reason, when this card is one of its picks.
     var reason: String?
+    /// What the user said that counted for this outfit ("Favored for its relaxed fit").
+    var tasteNote: String?
     var isSaved = false
     var isWorn = false
     var onToggleSave: () -> Void = {}
@@ -116,6 +118,12 @@ struct OutfitCard: View {
                         .font(Theme.title(18))
                         .foregroundStyle(Theme.ink)
                     OutfitPiecesCaption(outfit: outfit.outfit)
+                    if let tasteNote {
+                        Label(tasteNote, systemImage: "checkmark.circle")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.sageInk)
+                            .padding(.top, 2)
+                    }
                     if let onOpen {
                         Button(openLabel, action: onOpen)
                             .font(.footnote.weight(.semibold))

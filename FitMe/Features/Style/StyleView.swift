@@ -12,6 +12,9 @@ struct StyleView: View {
     @Query(sort: \WearEntry.wornOn, order: .reverse) private var wears: [WearEntry]
     @State private var isConfirmingReset = false
     @State private var toast: Toast?
+    /// Fits chosen on "Set the fit of your pieces". Held here so a save that failed as that screen closed can
+    /// still be said.
+    @State private var fitEdits = PieceFits()
 
     private var profile: StyleProfile {
         profiles.first?.profile ?? StyleProfile()
@@ -45,18 +48,48 @@ struct StyleView: View {
         .navigationBarTitleDisplayMode(.inline)
         .editorialCanvas()
         .toast(toast) { toast = nil }
+        .onChange(of: fitEdits.failedSaves) {
+            toast = Toast(symbol: "exclamationmark.triangle", message: "Couldn't save the fits. Try again.")
+        }
     }
 
     // MARK: What you told FitMe
 
     @ViewBuilder
     private func told(_ profile: StyleProfile, closet: [Item]) -> some View {
+        let fits = StyleSummary.fitCounts(in: closet)
         SectionTitle(text: "What you told FitMe")
         VStack(alignment: .leading, spacing: 16) {
             StylePreferencesEditor(
                 preferences: Binding(get: { profile.preferences }, set: { recorder.setPreferences($0) }),
-                pieceCounts: StyleSummary.pieceCounts(in: closet)
+                pieceCounts: StyleSummary.pieceCounts(in: closet),
+                fitCounts: fits
             )
+            if let hint = StyleSummary.fitHint(profile.preferences.fit, counts: fits) {
+                Text(hint)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.terracotta)
+            }
+            if fits.total > 0 {
+                NavigationLink {
+                    PieceFitsView(edits: fitEdits)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Set the fit of your pieces")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.terracotta)
+                            Text("\(fits.regular) of \(fits.total) are tagged Regular")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.inkMuted)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.inkMuted)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
             Text("These move outfits up or down the list. A color you avoid can still appear when your closet has "
                 + "little else for the day.")
                 .font(.footnote)

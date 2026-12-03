@@ -192,6 +192,9 @@ private struct OutfitPlanner: View {
             outfit: outfit,
             image: image,
             reason: reason,
+            // Not on a stylist's pick: its line there is the stylist's reason.
+            tasteNote: reason == nil
+                ? StyleSummary.fitNote(for: outfit.breakdown, leaning: profile.preferences.fit) : nil,
             isSaved: isSaved,
             isWorn: wornToday.contains { $0.outfitID == outfit.id },
             onToggleSave: { model.toggleSaved(outfit, isSaved: isSaved, recorder: recorder) },

@@ -1,11 +1,14 @@
 import FitEngine
 import SwiftUI
 
-/// The taste someone states themselves: colors they love or avoid, and the styles they lean to.
+/// The taste someone states themselves: colors they love or avoid, the styles they lean to, and how they like their
+/// clothes to fit.
 struct StylePreferencesEditor: View {
     @Binding var preferences: StylePreferences
     /// How many pieces in the closet each color applies to, shown on its chip. Empty before there's a closet.
     var pieceCounts: [ColorFamily: Int] = [:]
+    /// How many pieces are tagged each way, shown on the fit chips. Nil before there's a closet.
+    var fitCounts: StyleSummary.FitCounts?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -35,7 +38,28 @@ struct StylePreferencesEditor: View {
                     }
                 }
             }
+            group(
+                "Fit",
+                note: "How you like your clothes to sit. A leaning, not a rule: outfits cut that way come first."
+                    + (fitCounts == nil ? "" : " The number is how many of your pieces are tagged that way.")
+            ) {
+                FlowLayout(spacing: 8) {
+                    ForEach(FitLeaning.allCases, id: \.self) { leaning in
+                        ChipButton(
+                            title: Self.title(of: leaning, counts: fitCounts),
+                            isOn: preferences.fit == leaning
+                        ) {
+                            preferences.toggle(leaning)
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    /// "Relaxed", or "Relaxed · 6" with the closet's count.
+    static func title(of leaning: FitLeaning, counts: StyleSummary.FitCounts?) -> String {
+        counts.map { "\(leaning.title) · \($0.count(for: leaning))" } ?? leaning.title
     }
 
     private func group(_ title: String, note: String, @ViewBuilder content: () -> some View) -> some View {

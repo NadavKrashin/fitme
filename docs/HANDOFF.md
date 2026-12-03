@@ -832,6 +832,45 @@ next. He didn't follow the "strength" question, which is asked again under Next 
 - **Seen on the way, not changed:** a trip's "19 pieces" counts the watch and the chain, though they're worn, not
   packed. And the jewelry tile without a photo is a plain diamond outline (there is no ring or necklace symbol).
 
+## Fit in Your style, demo photos, and "avoid" (2026-12-03, last)
+
+Nadav's second round of answers: yes to the photos; an outfit with an avoided color may still show near the top
+when the rest of it is what the person likes; and build the fit preference "so I can set it and see that it
+works", plan first.
+
+- **Demo photos (`25141c2`):** the three demo watches and two pieces of jewelry have generated photos (3.75
+  credits) and are in the demo closet.
+- **"Avoid":** no change. It already works as he described; a test now holds it
+  (`anOutfitWithAnAvoidedColorCanStillRankWellWhenTheRestIsLiked`).
+- **Fit in Your style** (plan and Codex's review of it: [STYLE_PLAN.md](STYLE_PLAN.md)):
+  - Your style has a Fit choice, Fitted or Relaxed, with how many pieces are tagged each way. It's in the
+    onboarding step too.
+  - Outfits cut the way you like come first. A suggestion it counted for says "Favored for its relaxed fit". The
+    match shown never changes.
+  - "Set the fit of your pieces" lists every piece of clothing with four buttons; taps are saved together on
+    leaving.
+  - A top and bottom both cut the way you like aren't ranked down for being all loose (or all slim), within the
+    same 6 points.
+  - Also fixed, found by Codex: a trip's cold-day fallback let stated colors (and now fit) pick a colder outfit.
+- **Codex (gpt-6.2-sol):** reviewed the plan (five notes, all but one adopted) and the code twice: eight findings, then
+  four in the fixes. All twelve were confirmed and fixed; STYLE_PLAN lists them. The last four fixes (the fit
+  list's order on a new visit and its handling of a failed save) were not sent back.
+- **Verified:**
+  - `make lint`; 315 engine tests; 281 app tests (iPhone 18 Pro Max simulator); 34 proxy tests;
+    `make verify-release`.
+  - In the Simulator (iPhone 18 Pro, demo closet with its new photos): the Fit group with its counts; choosing
+    Relaxed changed Today's first suggestion and put the line on the cards it counted for; the choice survived a
+    relaunch; the fit list (tops first, four buttons per piece); two taps there changed its header to "28 of 42"
+    without moving a row, and after leaving, Your style read "Relaxed · 9" and "28 of 42 are tagged Regular".
+- **Not verified:**
+  - Nothing on a phone, and not on a real closet, where most pieces say Regular. That is the test that matters:
+    set the fit of your own pieces and judge the order.
+  - The fit group in onboarding was not opened in the Simulator (it is the same editor).
+  - A failed save of the fit list (the path that keeps the choices, puts the records back and shows a toast) has
+    no test: a save can't be made to fail in a unit test. Its second Codex pass was about exactly that path.
+  - The Simulator check was made before the last four fixes.
+  - The cold-day trip fix is covered by a test only.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**

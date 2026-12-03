@@ -42,6 +42,12 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - New closet categories: Watches and Jewelry. New photos are filed there; move older ones out of Other accessories
   with the item's Category. Sunglasses, gloves and ties stay there and aren't part of outfits yet.
 - An outfit with more than three extras names three and counts the rest, and its picture fits all of them.
+- Your style: say whether you like your clothes **fitted or relaxed**. Outfits cut that way come first, and a
+  suggestion it counted for says so ("Favored for its relaxed fit"). The match shown doesn't change.
+- Your style → "Set the fit of your pieces": every piece of clothing with four buttons, one tap each, for closets
+  where most pieces still say Regular.
+- Trips: on a day colder than anything in your closet, the colors and fit you like no longer decide which of the
+  warmest outfits is packed.
 - Today now makes its suggestions again when you edit a piece or send it to the laundry from an outfit's detail,
   not only when you add or remove one. "Outfits with this" does too.
 - First run: closing FitMe part way through the welcome screens no longer skips the rest of them.
