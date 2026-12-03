@@ -7,6 +7,7 @@ struct OnboardingTests {
     private final class Flag: OnboardingStoring, @unchecked Sendable {
         // Unchecked: tests touch it from one task at a time.
         var done = false
+        var step: Int?
 
         func isDone() -> Bool {
             done
@@ -15,11 +16,23 @@ struct OnboardingTests {
         func markDone() {
             done = true
         }
+
+        func savedStep() -> Int? {
+            step
+        }
+
+        func save(step: Int) {
+            self.step = step
+        }
+    }
+
+    private func launch(_ flag: Flag, hasClothes: Bool = false, hasAnsweredAI: Bool = false) -> OnboardingModel {
+        OnboardingModel(store: flag, hasClothes: hasClothes, hasAnsweredAI: hasAnsweredAI)
     }
 
     @Test func aNewUserWalksThroughEachStepOnce() {
         let flag = Flag()
-        let model = OnboardingModel(store: flag, alreadySetUp: false)
+        let model = launch(flag)
         #expect(!model.isDone)
         #expect(model.step == .welcome)
         model.advance()
@@ -32,14 +45,72 @@ struct OnboardingTests {
         #expect(model.step == .closet)
         model.advance()
         #expect(model.isDone)
-        #expect(OnboardingModel(store: flag, alreadySetUp: false).isDone)
+        #expect(launch(flag).isDone)
     }
 
-    /// Someone with clothes, or who already answered the AI question, used FitMe before onboarding existed.
-    @Test func existingUsersSkipIt() {
+    /// Someone with clothes in the closet used FitMe before onboarding existed, whatever else is on record.
+    @Test func someoneWithAClosetSkipsIt() {
         let flag = Flag()
-        #expect(OnboardingModel(store: flag, alreadySetUp: true).isDone)
+        #expect(launch(flag, hasClothes: true).isDone)
         #expect(flag.done)
+
+        let midRun = Flag()
+        midRun.step = OnboardingModel.Step.closet.rawValue
+        #expect(launch(midRun, hasClothes: true, hasAnsweredAI: true).isDone)
+    }
+
+    /// Answering the AI question and then closing the app must not end the first run: the next launch goes on from
+    /// the step it stopped at, so the weather, the taste and the first photos are still asked (Codex review,
+    /// 2026-12-03).
+    @Test func aFirstRunClosedPartWayGoesOnFromWhereItStopped() {
+        let flag = Flag()
+        let firstLaunch = launch(flag)
+        firstLaunch.advance()
+        firstLaunch.advance()
+        #expect(firstLaunch.step == .weather)
+
+        let secondLaunch = launch(flag, hasAnsweredAI: true)
+        #expect(!secondLaunch.isDone)
+        #expect(secondLaunch.step == .weather)
+        secondLaunch.advance()
+        #expect(secondLaunch.step == .style)
+
+        // Closed on the very first page, before any answer: it starts there again.
+        let untouched = Flag()
+        _ = launch(untouched)
+        #expect(!launch(untouched).isDone)
+        #expect(launch(untouched).step == .welcome)
+    }
+
+    /// A first run left on a build that didn't record its step: the AI question is answered, the closet is empty,
+    /// and nothing else is known. The rest of the run is right for that person, and for someone from before
+    /// onboarding who never added clothes.
+    @Test func aRunWithNoStepOnRecordGoesOnAfterTheAIQuestion() {
+        let flag = Flag()
+        let model = launch(flag, hasAnsweredAI: true)
+        #expect(!model.isDone)
+        #expect(model.step == .weather)
+        #expect(flag.step == OnboardingModel.Step.weather.rawValue)
+    }
+
+    /// The answer is saved a moment before the step is. Closed in between, the question isn't asked twice; closed
+    /// before answering, it is asked again.
+    @Test func anAIQuestionAlreadyAnsweredIsNotAskedAgain() {
+        let answered = Flag()
+        answered.step = OnboardingModel.Step.ai.rawValue
+        #expect(launch(answered, hasAnsweredAI: true).step == .weather)
+
+        let unanswered = Flag()
+        unanswered.step = OnboardingModel.Step.ai.rawValue
+        #expect(launch(unanswered).step == .ai)
+    }
+
+    @Test func theStepIsStoredInUserDefaults() {
+        let suite = "OnboardingTests-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        #expect(UserDefaultsOnboarding(suiteName: suite).savedStep() == nil)
+        UserDefaultsOnboarding(suiteName: suite).save(step: 2)
+        #expect(UserDefaultsOnboarding(suiteName: suite).savedStep() == 2)
     }
 
     @Test func addingClothesFromAnywhereOpensTheCloset() {

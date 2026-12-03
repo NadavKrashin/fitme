@@ -110,7 +110,8 @@ was removed. Someone who finished onboarding before this isn't asked again; the 
   before a refresh. The ✕ toast's Undo undoes that hide only: after a correction it does nothing, and tapped while
   a search is under way it searches again, since the result on its way still has the outfit hidden.
 - **Onboarding:** a `style` step between the weather and the first photos, with the same editor as Your style;
-  each tap is saved as it's made.
+  each tap is saved as it's made. The step reached is stored, so a first run closed part way goes on from there
+  instead of being taken for an install from before onboarding existed.
 - A profile that fails to decode is logged before the empty one is used.
 
 ## Stored data

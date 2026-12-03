@@ -16,6 +16,7 @@ struct ItemTests {
         ("styleTags", { $0.styleTags.formSymmetricDifference([.minimal]) }),
         ("waterResistant", { $0.waterResistant.toggle() }),
         ("fabric", { $0.fabric = $0.fabric == .wool ? .linen : .wool }),
+        ("metal", { $0.metal = $0.metal == .gold ? .silver : .gold }),
         ("isAvailable", { $0.isAvailable.toggle() }),
         ("wearCount", { $0.wearCount += 1 }),
         ("lastWorn", { $0.lastWorn = Date(timeIntervalSince1970: 0) }),
@@ -36,6 +37,28 @@ struct ItemTests {
     /// Fit is how a piece of clothing is cut; shoes and accessories have none to judge.
     @Test func onlyClothesHaveAFit() {
         #expect(ItemCategory.allCases.filter(\.hasFit) == [.outerwear, .midLayer, .top, .onePiece, .bottom])
+    }
+
+    /// Wearing a piece changes its history, not its tags; every other edit is a change of tags.
+    @Test(arguments: edits.map(\.0))
+    func onlyTheWearHistoryIsNotATag(field: String) throws {
+        let original = Fixtures.item("t01")
+        var edited = original
+        try #require(Self.edits.first { $0.0 == field }).1(&edited)
+
+        #expect(edited.hasSameTags(as: original) == ["wearCount", "lastWorn"].contains(field))
+    }
+
+    @Test func aMetalPiecesMeasuredColorsAreNotShown() {
+        var watch = makeItem("w", .watch, ["#B83A32"])
+        #expect(watch.trustedColors.isEmpty, "not known: it may be metal")
+        watch.metal = .silver
+        #expect(watch.trustedColors.isEmpty)
+        watch.metal = .noMetal
+        #expect(watch.trustedColors == watch.significantColors)
+        var shirt = makeItem("t", .top, ["#B83A32"])
+        shirt.metal = .gold
+        #expect(shirt.trustedColors == shirt.significantColors, "only a watch or jewelry is judged by metal")
     }
 
     @Test func everyFieldIsCompared() {

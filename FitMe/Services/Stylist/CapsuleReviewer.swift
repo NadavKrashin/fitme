@@ -77,6 +77,9 @@ struct ClaudeCapsuleReviewer: CapsuleReviewing {
     makes more outfits work together. A change leaves out a packed piece, brings a closet piece, or both (a swap). \
     Use "\(none)" for the side a change doesn't use. Explain each in one short, plain sentence. Suggest no \
     changes if the bag is already right.
+
+    Bags, hats, scarves, belts, watches and jewelry finish an outfit that already works. They never fix a day \
+    with no outfit or a weak one, so don't bring one for that.
     """
 
     static func brief(_ details: TripDetails, labels: Labels) -> String {

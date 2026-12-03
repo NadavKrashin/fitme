@@ -36,8 +36,9 @@ struct ItemThumbnail: View {
         }
     }
 
+    /// A watch or jewelry is drawn in its metal: the colors a photo measured on it are reflections.
     private var swatch: some View {
-        let colors = item.significantColors
+        let colors = item.isJudgedByMetal ? item.metal?.swatch ?? [] : item.significantColors
         return HStack(spacing: 0) {
             ForEach(colors, id: \.hex) { $0.swiftUIColor }
         }

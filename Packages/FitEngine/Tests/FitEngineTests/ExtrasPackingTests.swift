@@ -165,6 +165,38 @@ struct ExtrasPackingTests {
         #expect(extras(in: finished) == ["tote"], "room for one: the first kind in the finishing order that suits")
     }
 
+    /// A cold casual day that all six kinds could finish, with room for five pieces: the kinds are taken in the
+    /// finishing order, so the watch gets the last place and the ring stays home. A ring the user brings stays
+    /// whatever the limit, and then it's the watch that finds no room.
+    @Test func withAllSixKindsTheLastPlaceGoesInFinishingOrderAndBroughtPiecesStay() {
+        let (result, trip) = planned([Day(.casual, casual, 5)])
+        let ring = Wardrobe.extra("ring", .jewelry, Wardrobe.grey)
+        let closet = [
+            Wardrobe.extra("scarf", .scarf, Wardrobe.grey, warmth: 4),
+            Wardrobe.extra("beanie", .hat, Wardrobe.grey, warmth: 4),
+            Wardrobe.extra("tote", .bag),
+            Wardrobe.extra("belt", .belt, Wardrobe.brown),
+            Wardrobe.extra("watch", .watch, Wardrobe.grey),
+            ring,
+        ]
+        var options = PackingOptions()
+        options.maxItems = result.items.count + 5
+        let packer = PackingOptimizer(options: options)
+
+        let unlimited = PackingOptimizer().finished(result, trip: trip, profile: nil, choosingFrom: closet)
+        #expect(extras(in: unlimited) == ["beanie", "belt", "ring", "scarf", "tote", "watch"])
+
+        let limited = packer.finished(result, trip: trip, profile: nil, choosingFrom: closet)
+        #expect(extras(in: limited) == ["beanie", "belt", "scarf", "tote", "watch"])
+        #expect(limited.items.count == options.maxItems)
+
+        var bringing = result
+        bringing.items.append(ring)
+        let withTheRing = packer.finished(bringing, trip: trip, profile: nil, choosingFrom: closet)
+        #expect(extras(in: withTheRing) == ["beanie", "belt", "ring", "scarf", "tote"])
+        #expect(withTheRing.assignments.first?.outfit?.outfit.extras.contains(ring) == true)
+    }
+
     @Test func aBagThatKeepsComingHomeUnwornLosesToItsTwin() {
         let (result, trip) = planned([Day(.casual, casual, 20)])
         var options = PackingOptions()

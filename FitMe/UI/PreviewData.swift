@@ -116,7 +116,7 @@ enum PreviewData {
     )
 
     /// Previews skip onboarding.
-    static let onboardingDone = OnboardingModel(store: PreviewOnboarding(), alreadySetUp: true)
+    static let onboardingDone = OnboardingModel(store: PreviewOnboarding(), hasClothes: true, hasAnsweredAI: true)
 }
 
 struct PreviewOnboarding: OnboardingStoring {
@@ -125,6 +125,12 @@ struct PreviewOnboarding: OnboardingStoring {
     }
 
     func markDone() {}
+
+    func savedStep() -> Int? {
+        nil
+    }
+
+    func save(step _: Int) {}
 }
 
 /// Answers instantly with plausible tags, so previews never call the network.

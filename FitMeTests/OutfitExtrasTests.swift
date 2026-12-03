@@ -18,6 +18,27 @@ struct OutfitExtrasTests {
         try #require(try DemoCloset.items().first { $0.id == id })
     }
 
+    private static let steelWatch = Item(
+        id: "w1",
+        name: "Steel watch",
+        category: .watch,
+        colors: [ItemColor(hex: "#B4B8BE")],
+        formality: 3,
+        warmth: 1,
+        metal: .silver
+    )
+
+    private static let tracker = Item(
+        id: "w2",
+        name: "Black fitness tracker",
+        category: .watch,
+        colors: [ItemColor(hex: "#1A1A1A")],
+        formality: 1,
+        warmth: 1,
+        styleTags: [.sporty],
+        metal: .noMetal
+    )
+
     @Test func everyCategoryHasItsOwnName() {
         #expect(Set(ItemCategory.allCases.map(\.title)).count == ItemCategory.allCases.count)
     }
@@ -40,13 +61,13 @@ struct OutfitExtrasTests {
     /// A dress with a jacket and a bag is three wide columns: on a narrow card they shrink together instead of
     /// spilling past the backdrop (Codex review, 2026-12-03). Two columns that fit are drawn as before.
     @Test func theCollageShrinksToFitItsWidth() {
-        let wide = OutfitCollage.ColumnSizes(height: 240, mainPieces: 1, hasSide: true, hasExtras: true, fitting: 500)
-        let narrow = OutfitCollage.ColumnSizes(height: 240, mainPieces: 1, hasSide: true, hasExtras: true, fitting: 300)
+        let wide = OutfitCollage.ColumnSizes(height: 240, mainPieces: 1, hasSide: true, extras: 1, fitting: 500)
+        let narrow = OutfitCollage.ColumnSizes(height: 240, mainPieces: 1, hasSide: true, extras: 1, fitting: 300)
         let asBefore = OutfitCollage.ColumnSizes(
             height: 240,
             mainPieces: 2,
             hasSide: true,
-            hasExtras: false,
+            extras: 0,
             fitting: 300
         )
 
@@ -58,10 +79,63 @@ struct OutfitExtrasTests {
         #expect(abs(asBefore.side - 240 / 3.1) < 0.001)
     }
 
+    /// Six extras (one of each kind) share the height four used to: each is drawn smaller, never past the backdrop.
+    @Test func sixExtrasStillFitTheCollagesHeight() {
+        let four = OutfitCollage.ColumnSizes(height: 240, mainPieces: 2, hasSide: true, extras: 4, fitting: 500)
+        let six = OutfitCollage.ColumnSizes(height: 240, mainPieces: 2, hasSide: true, extras: 6, fitting: 500)
+        let one = OutfitCollage.ColumnSizes(height: 240, mainPieces: 2, hasSide: true, extras: 1, fitting: 500)
+
+        #expect(one.extra == four.extra)
+        #expect(four.extra * 4 <= 240)
+        #expect(six.extra * 6 <= 240)
+        #expect(six.extra < four.extra)
+        #expect(six.main == four.main)
+    }
+
+    /// The caption names three extras and counts the rest, so six don't make it a paragraph.
+    @Test func theCaptionNamesThreeExtrasAndCountsTheRest() throws {
+        let clothes = try demo("t07", "b04", "s03")
+        let two = try Outfit(items: clothes.items + [item("x02"), item("x07")])
+        let five = try Outfit(items: two.allItems + [item("x05"), Self.steelWatch, Self.tracker])
+
+        #expect(OutfitCard.finishingTouches(for: clothes) == nil)
+        #expect(OutfitCard.finishingTouches(for: two) == "With navy canvas tote and brown leather belt")
+        #expect(
+            OutfitCard.finishingTouches(for: five)
+                == "With navy canvas tote, navy baseball cap, brown leather belt, and 2 more"
+        )
+    }
+
+    /// The colors measured on a watch are reflections, so it's described by its metal, to the user and to Claude.
+    @Test func aWatchIsDescribedByItsMetalNotItsMeasuredColors() {
+        let steel = Self.steelWatch
+        let tracker = Self.tracker
+        var unknown = steel
+        unknown.metal = nil
+
+        #expect(OutfitDetailView.details(of: steel) == "Silver · Smart casual")
+        #expect(OutfitDetailView.details(of: unknown) == "Smart casual")
+        #expect(OutfitDetailView.details(of: tracker) == "Black · Lounge")
+        #expect(ClaudeStylist.describe(steel).contains("silver metal"))
+        #expect(!ClaudeStylist.describe(steel).contains("#"))
+        #expect(ClaudeStylist.describe(unknown).contains("metal tone not known"))
+        #expect(ClaudeStylist.describe(tracker).contains("#1A1A1A"))
+    }
+
     @Test func aBagHasNoWarmthOrFitToDescribeAndAHatOnlyWarmth() throws {
         #expect(try OutfitDetailView.details(of: item("x02")) == "Navy · Casual")
         #expect(try OutfitDetailView.details(of: item("x04")) == "Grey · Casual · Warm")
         #expect(try OutfitDetailView.details(of: item("b04")).hasSuffix("fit"))
+    }
+
+    /// The silhouette is scored between the top and the trousers (`OutfitScorer.fitBalance`), so a coat's or a
+    /// dress's editor doesn't promise it (Codex review, 2026-12-03).
+    @Test func onlyTopsAndBottomsAreToldTheirFitIsBalanced() {
+        for category in ItemCategory.allCases where category.hasFit {
+            let note = ItemEditorSections.fitNote(for: category)
+            #expect(note.hasPrefix("How it's cut to sit on you."))
+            #expect(note.contains("balances") == (category == .top || category == .bottom), "\(category)")
+        }
     }
 
     /// Fit is how clothing is cut. Shoes have none, and "Regular fit" on a pair of sneakers says nothing.

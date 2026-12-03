@@ -1,15 +1,15 @@
 import Foundation
 
 public enum ItemCategory: String, Codable, CaseIterable, Sendable {
-    /// `accessory` holds what isn't styled yet (jewelry, watches, sunglasses): it's kept in the closet and never worn
-    /// by an outfit.
-    case outerwear, midLayer, top, onePiece, bottom, shoes, bag, hat, scarf, belt, accessory
+    /// `accessory` holds what isn't styled yet (sunglasses, gloves, ties): it's kept in the closet and never worn by
+    /// an outfit.
+    case outerwear, midLayer, top, onePiece, bottom, shoes, bag, hat, scarf, belt, watch, jewelry, accessory
 
     /// Items that make up the outfit itself: the clothes and the shoes.
     public var isCore: Bool {
         switch self {
         case .outerwear, .midLayer, .top, .onePiece, .bottom, .shoes: true
-        case .bag, .hat, .scarf, .belt, .accessory: false
+        case .bag, .hat, .scarf, .belt, .watch, .jewelry, .accessory: false
         }
     }
 
@@ -21,9 +21,14 @@ public enum ItemCategory: String, Codable, CaseIterable, Sendable {
     /// Accessories chosen to finish an outfit once its clothes are (`Finishing`).
     public var isExtra: Bool {
         switch self {
-        case .bag, .hat, .scarf, .belt: true
+        case .bag, .hat, .scarf, .belt, .watch, .jewelry: true
         case .outerwear, .midLayer, .top, .onePiece, .bottom, .shoes, .accessory: false
         }
+    }
+
+    /// A watch or a piece of jewelry: small, often metal, and never one of an outfit's colors.
+    public var isAdornment: Bool {
+        self == .watch || self == .jewelry
     }
 
     /// Everything outfits and trips use: clothes, shoes and extras.
@@ -44,7 +49,9 @@ public enum ItemCategory: String, Codable, CaseIterable, Sendable {
         case .hat: 7
         case .scarf: 8
         case .belt: 9
-        case .accessory: 10
+        case .watch: 10
+        case .jewelry: 11
+        case .accessory: 12
         }
     }
 }
@@ -62,6 +69,28 @@ public enum Fit: String, Codable, CaseIterable, Sendable {
 
     public var isLoose: Bool {
         self == .relaxed || self == .oversized
+    }
+}
+
+/// What the metal of a watch or a piece of jewelry looks like (not what it's made of): steel and white gold are
+/// both `silver`. `noMetal` is a piece known to show none (beads, cord, a rubber sports watch); a piece whose metal
+/// isn't known has no `MetalTone` at all.
+public enum MetalTone: String, Codable, CaseIterable, Sendable {
+    case gold, silver, rose, mixed
+    /// Not named `none`, which would read as "no value" on an optional.
+    case noMetal = "none"
+
+    /// How well two metals sit together, 0...1: the same tone best, the two warm ones (or anything with a two-tone
+    /// piece) almost as well, gold or rose with silver a little less. A preference between pieces, never a reason to
+    /// leave one out, and the same whichever is asked first.
+    public static func agreement(_ a: MetalTone, _ b: MetalTone) -> Double {
+        if a == b || a == .noMetal || b == .noMetal {
+            return 1
+        }
+        if a == .mixed || b == .mixed || Set([a, b]) == [.gold, .rose] {
+            return 0.97
+        }
+        return 0.9
     }
 }
 
@@ -149,6 +178,9 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
     public var waterResistant: Bool
     /// Unknown for items tagged before fabric was recorded; unknown fabric changes nothing.
     public var fabric: Fabric?
+    /// The metal a watch or a piece of jewelry shows. Nil when it isn't known, as for every piece from before it was
+    /// recorded.
+    public var metal: MetalTone?
     /// False while the item is in the laundry or otherwise unavailable.
     public var isAvailable: Bool
     public var wearCount: Int
@@ -168,6 +200,7 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
         styleTags: Set<StyleTag> = [],
         waterResistant: Bool = false,
         fabric: Fabric? = nil,
+        metal: MetalTone? = nil,
         isAvailable: Bool = true,
         wearCount: Int = 0,
         lastWorn: Date? = nil
@@ -185,6 +218,7 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
         self.styleTags = styleTags
         self.waterResistant = waterResistant
         self.fabric = fabric
+        self.metal = metal
         self.isAvailable = isAvailable
         self.wearCount = wearCount
         self.lastWorn = lastWorn
@@ -192,7 +226,7 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, category, subcategory, colors, pattern, formality, warmth, fit
-        case isStatement, styleTags, waterResistant, fabric, isAvailable, wearCount, lastWorn
+        case isStatement, styleTags, waterResistant, fabric, metal, isAvailable, wearCount, lastWorn
     }
 
     /// Optional fields fall back to defaults so hand-written fixtures and AI tagging output stay short.
@@ -212,6 +246,7 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
             styleTags: c.decodeIfPresent(Set<StyleTag>.self, forKey: .styleTags) ?? [],
             waterResistant: c.decodeIfPresent(Bool.self, forKey: .waterResistant) ?? false,
             fabric: c.decodeIfPresent(Fabric.self, forKey: .fabric),
+            metal: c.decodeIfPresent(MetalTone.self, forKey: .metal),
             isAvailable: c.decodeIfPresent(Bool.self, forKey: .isAvailable) ?? true,
             wearCount: c.decodeIfPresent(Int.self, forKey: .wearCount) ?? 0,
             lastWorn: c.decodeIfPresent(Date.self, forKey: .lastWorn)
@@ -225,11 +260,17 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
     /// Whether every field matches. `==` is identity (the same piece of clothing however it's tagged), so an editor
     /// compares with this to notice that a tag changed.
     public func hasSameDetails(as other: Item) -> Bool {
+        hasSameTags(as: other) && wearCount == other.wearCount && lastWorn == other.lastWorn
+    }
+
+    /// Whether everything a person sets on a piece matches: all its details but the wear history, which changes by
+    /// wearing it. What a list of suggestions watches, so it's made again after an edit and not after "Wear this".
+    public func hasSameTags(as other: Item) -> Bool {
         id == other.id && name == other.name && category == other.category && subcategory == other.subcategory
             && colors == other.colors && pattern == other.pattern && formality == other.formality
             && warmth == other.warmth && fit == other.fit && isStatement == other.isStatement
             && styleTags == other.styleTags && waterResistant == other.waterResistant && fabric == other.fabric
-            && isAvailable == other.isAvailable && wearCount == other.wearCount && lastWorn == other.lastWorn
+            && metal == other.metal && isAvailable == other.isAvailable
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -252,6 +293,18 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
         colors.enumerated().filter { $0.offset == 0 || $0.element.proportion >= 0.25 }.map(\.element)
     }
 
+    /// A watch or a piece of jewelry whose measured colors mean nothing: polished metal photographs as whatever it
+    /// reflects, and a piece whose metal isn't known may be metal. Only one known to show none is judged by its colors.
+    public var isJudgedByMetal: Bool {
+        category.isAdornment && metal != .noMetal
+    }
+
+    /// The colors to show for the piece and to find it by: `significantColors`, or none for a watch or jewelry
+    /// judged by its metal, whose measured colors are reflections.
+    public var trustedColors: [ItemColor] {
+        isJudgedByMetal ? [] : significantColors
+    }
+
     /// Relative suitcase space, used by the packing optimizer.
     public var packingCost: Double {
         switch category {
@@ -262,6 +315,8 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
         case .shoes: return 3.0
         case .scarf, .accessory: return 0.5
         case .belt: return 0.3
+        case .watch: return 0.2
+        case .jewelry: return 0.1
         }
     }
 

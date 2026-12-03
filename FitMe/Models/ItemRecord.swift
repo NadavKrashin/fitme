@@ -19,6 +19,9 @@ final class ItemRecord {
     var waterResistant: Bool
     /// Nil for items tagged before fabric was recorded.
     var fabric: Fabric?
+    /// The metal a watch or a piece of jewelry shows. Nil when it isn't known, as for items from before it was
+    /// recorded.
+    var metal: MetalTone?
     var isAvailable: Bool
     var wearCount: Int
     var lastWorn: Date?
@@ -47,6 +50,7 @@ final class ItemRecord {
         styleTags = item.styleTags.sorted { $0.rawValue < $1.rawValue }
         waterResistant = item.waterResistant
         fabric = item.fabric
+        metal = item.metal
         isAvailable = item.isAvailable
         wearCount = item.wearCount
         lastWorn = item.lastWorn
@@ -69,6 +73,7 @@ final class ItemRecord {
         styleTags = item.styleTags.sorted { $0.rawValue < $1.rawValue }
         waterResistant = item.waterResistant
         fabric = item.fabric
+        metal = item.metal
         isAvailable = item.isAvailable
     }
 
@@ -108,6 +113,7 @@ final class ItemRecord {
             styleTags: Set(styleTags),
             waterResistant: waterResistant,
             fabric: fabric,
+            metal: metal,
             isAvailable: isAvailable,
             wearCount: wearCount,
             lastWorn: lastWorn

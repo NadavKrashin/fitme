@@ -19,6 +19,7 @@ struct ItemRecordTests {
             styleTags: [.classic, .preppy],
             waterResistant: true,
             fabric: .cotton,
+            metal: .rose,
             isAvailable: false,
             wearCount: 7,
             lastWorn: Date(timeIntervalSince1970: 1_790_000_000)
@@ -41,6 +42,7 @@ struct ItemRecordTests {
         #expect(roundTripped.styleTags == item.styleTags)
         #expect(roundTripped.waterResistant == item.waterResistant)
         #expect(roundTripped.fabric == item.fabric)
+        #expect(roundTripped.metal == item.metal)
         #expect(roundTripped.isAvailable == item.isAvailable)
         #expect(roundTripped.wearCount == item.wearCount)
         #expect(roundTripped.lastWorn == item.lastWorn)
@@ -59,5 +61,27 @@ struct ItemRecordTests {
         edited.fabric = .linen
         record.update(from: edited)
         #expect(record.item.fabric == .linen)
+    }
+
+    /// Changing only the metal is an edit: the editor sees it, and saving keeps it.
+    @Test func editingOnlyTheMetalIsSeenAndSaved() {
+        let record = ItemRecord(item: Item(
+            id: "w1",
+            name: "Watch",
+            category: .watch,
+            colors: [],
+            formality: 3,
+            warmth: 1
+        ))
+        #expect(record.item.metal == nil)
+        var edited = record.item
+        edited.metal = .gold
+
+        #expect(EditableItem(edited) != EditableItem(record.item))
+        record.update(from: edited)
+        #expect(record.item.metal == .gold)
+        edited.metal = nil
+        record.update(from: edited)
+        #expect(record.item.metal == nil)
     }
 }

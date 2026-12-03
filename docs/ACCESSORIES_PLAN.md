@@ -1,7 +1,6 @@
 # Accessories: plan
 
-Status: **step 1 is built (2026-12-03)**; what's verified and what isn't is in [HANDOFF.md](HANDOFF.md). Step 2
-(watches and jewelry) is planned below.
+Status: **steps 1 and 2 are built (2026-12-03)**; what's verified and what isn't is in [HANDOFF.md](HANDOFF.md).
 
 ## Why
 
@@ -172,7 +171,8 @@ suggestion; both are fixed (the two bullets under Stylist above).
 
 ## Step 2 design: watches and jewelry
 
-Status: **planned (2026-12-03)**, reviewed by Codex before building (its notes are at the end of this section).
+Status: **built (2026-12-03)**; the plan was reviewed by Codex before building and the code after (both at the end
+of this section). What's verified and what isn't is in [HANDOFF.md](HANDOFF.md).
 Nadav asked for it next. Sunglasses, gloves and ties stay in `accessory`; nobody asked for them and each needs its
 own rule (sun, cold hands, a collar).
 
@@ -206,6 +206,7 @@ own rule (sun, cold hands, a collar).
 | Both | Everything that holds for all extras in step 1: available, formality within the occasion's range ±1 and the dress code, within a step and a half of the clothes, no `sporty` or `outdoor` gear on dressed-up occasions, pattern and statement budgets, style mix. |
 | Watch | A run or the gym: only a `sporty` one. A hike or the beach: `sporty` or `outdoor`. A `sporty` watch (a fitness tracker, a rubber sports watch) elsewhere only for casual and travel. |
 | Jewelry | Not suggested for sport, a hike or the beach. That's a cautious default, not a verdict on studs or a ring; it can't be added there either (see "Not in step 2"). |
+| Both, at a formal event | Smart casual (3) and up, where other extras need dressy (4): people own one watch, and an everyday steel one goes with a suit. Not on a canvas strap or other casual-only material. |
 
 The beach means dry wear: FitMe doesn't judge whether a watch can go in the water. And the table isn't the whole
 test: an everyday steel watch (formality 3) is inside the beach's range but two steps from swim shorts, so the
@@ -255,8 +256,17 @@ and ordinary links are neither a bold pattern nor a statement.
 - **Stylist**: Today's stylist still sees the clothes only. The trip reviewer sees everything packed: a metal piece
   is described by its metal tone instead of measured colors, and the prompt says extras finish an outfit and never
   fix a day without one.
-- **Demo closet**: two watches (steel, brown leather strap) and two pieces of jewelry (a silver chain, a gold
-  bracelet), without photos until Nadav approves the image credits.
+- **Demo closet**: three watches (steel, a gold dress watch, a black fitness tracker) and two pieces of jewelry (a
+  silver chain, a gold cuff) are written and wait for photos: every demo piece must have one
+  (`DemoClosetTests`), and photos cost image credits that need Nadav's OK. Until then the demo closet has none.
+
+  ```json
+  {"id": "x09", "name": "Steel watch", "category": "watch", "subcategory": "watch", "colors": [{"hex": "#B4B8BE"}], "metal": "silver", "formality": 3, "warmth": 1, "styleTags": ["classic"], "waterResistant": true},
+  {"id": "x10", "name": "Gold dress watch", "category": "watch", "subcategory": "dress watch", "colors": [{"hex": "#5C3B26"}], "fabric": "leather", "metal": "gold", "formality": 4, "warmth": 1, "styleTags": ["classic"]},
+  {"id": "x11", "name": "Black fitness tracker", "category": "watch", "subcategory": "fitness tracker", "colors": [{"hex": "#1A1A1A"}], "metal": "none", "formality": 1, "warmth": 1, "styleTags": ["sporty"], "waterResistant": true},
+  {"id": "x12", "name": "Silver chain necklace", "category": "jewelry", "subcategory": "necklace", "colors": [{"hex": "#C4C6CA"}], "metal": "silver", "formality": 3, "warmth": 1, "styleTags": ["minimal"]},
+  {"id": "x13", "name": "Gold cuff bracelet", "category": "jewelry", "subcategory": "bracelet", "colors": [{"hex": "#C9A44C"}], "metal": "gold", "formality": 3, "warmth": 1, "styleTags": ["classic"]}
+  ```
 
 ### Stored data
 
@@ -292,6 +302,57 @@ order; the packing limits written as limits on what FitMe adds; the trip reviewe
 aren't fixes; one jewelry category, with the limit stated as a rule of suggesting.
 
 Dropped on its advice: the leather-strap rule and the warm/cool table (both under "Not in step 2").
+
+### From Codex's review of the code (2026-12-03)
+
+Nine findings on the first pass, all confirmed. One was already fixed while it reviewed (a shirt's "none" from the
+tagger was kept as "no metal", so a watch re-filed from another category started as "No metal"; metal is now kept
+for watches and jewelry only). The rest, fixed with tests:
+
+- **Reflections still showed outside the engine.** A steel watch photographed near a red shirt was offered and
+  found under Red in the closet's filters, drawn as a red tile when it had no photo, and listed under Colors in
+  its editor. `Item.trustedColors` is what those read now; a metal piece's tile is drawn in its metal.
+- **Today didn't notice an edit made from an outfit's detail.** Its refresh key held the closet's item IDs, so
+  changing a watch's metal (or, as it turned out, any tag, or sending a piece to the laundry) with Today still on
+  screen left the old suggestions up. The key now compares the pieces by their tags (`Item.hasSameTags`:
+  everything but the wear history, so "Wear this" still doesn't reshuffle the list). This gap is older than
+  watches.
+- **A first run closed part way never asked for taste** (from the onboarding change, `495c540`): answering the AI
+  question and closing the app made the next launch treat the person as someone from before onboarding existed.
+  Onboarding now records the step it reached and goes on from there.
+- **The rubric called a black case "no metal"**, which sends a coated steel watch back to its measured colors. It
+  now says "unknown" for a black or coated case.
+- **The Fit note promised silhouette balancing on a coat or a dress**, where only the top and trousers are
+  scored. The second sentence shows for those two only.
+- **Three tests asserted too little:** the store test read back through the context that wrote; the "outfits with
+  this watch" test had one watch and clothes its measured color didn't clash with; the trip test had no item
+  limit. Each now fails without the code it covers.
+
+A second pass confirmed those and found five more, in what the fixes opened up. All fixed with tests seen failing
+first:
+
+- **Today refreshing on an edit exposed two stale copies.** "Outfits with this watch" kept searching with the watch
+  as it was when the screen opened, so one just sent to the laundry was still required in every result; the
+  search now takes the item from the closet as it is. And an outfit's detail left open during the edit kept its
+  old pieces, so a swap made there afterwards could put the watch back on Today; the open outfit now follows its
+  pieces' tags and drops an extra that became unavailable (`OutfitDetailView.current`).
+- **A new photo of a metal watch re-ran Today** though its measured colors style nothing. The refresh key ignores
+  them for a piece judged by its metal.
+- **Onboarding's resume had two gaps:** a first run left on the build before this one has no step on record, and
+  was still taken for an old install; and the AI answer is saved a moment before the step, so closing in between
+  asked the question twice. A launch now reads three things (clothes, a step on record, the AI answer) and the
+  four cases are written out on `OnboardingModel.init`.
+
+A third pass, on those five, found three more in the open outfit's detail; fixed with tests seen failing first,
+and not sent back again:
+
+- An extra filed as clothing from there (a scarf as a layer) joined the outfit's clothes and changed which outfit
+  it was. An extra filed under another category, deleted or sent to the laundry now leaves the open outfit.
+- One piece of clothing filed elsewhere froze every other piece at its old tags. Each piece now follows its own
+  edits, and only the re-filed one keeps its place as it was.
+- When the edit took the outfit off Today (its shoes in the laundry), the detail still offered swaps that changed
+  nothing. It now offers swaps only while the outfit is still suggested (`TodayModel.isSuggested`), and says so
+  when it isn't.
 
 ## Checks
 

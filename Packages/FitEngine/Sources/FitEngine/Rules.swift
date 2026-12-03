@@ -60,7 +60,7 @@ public enum Rules {
         case .onePiece:
             // A light dress leaves the legs bare, like shorts.
             return !(item.warmth >= 3 && weather.warmestC >= 27) && !(item.warmth <= 1 && legs < 15)
-        case .bag, .hat, .scarf, .belt, .accessory:
+        case .bag, .hat, .scarf, .belt, .watch, .jewelry, .accessory:
             return false
         }
     }

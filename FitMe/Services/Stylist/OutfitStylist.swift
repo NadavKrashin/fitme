@@ -89,8 +89,11 @@ struct ClaudeStylist: OutfitStylist {
         return lines.joined(separator: "\n")
     }
 
+    /// A watch or jewelry is described by the metal it shows: the colors measured on metal are reflections.
     static func describe(_ item: Item) -> String {
-        let colors = item.significantColors.map { "\($0.name) \($0.hex)" }.joined(separator: " and ")
+        let colors = item.isJudgedByMetal
+            ? item.metal.map { "\($0.title.lowercased()) metal" } ?? "metal tone not known"
+            : item.significantColors.map { "\($0.name) \($0.hex)" }.joined(separator: " and ")
         var details = [colors, item.pattern.title.lowercased()]
         if item.category.hasFit {
             details.append("\(item.fit.rawValue) fit")

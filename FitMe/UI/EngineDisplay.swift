@@ -96,7 +96,28 @@ extension ItemCategory {
         case .hat: "Hats"
         case .scarf: "Scarves"
         case .belt: "Belts"
+        case .watch: "Watches"
+        case .jewelry: "Jewelry"
         case .accessory: "Other accessories"
+        }
+    }
+
+    /// What a piece of this category is in an outfit, as the outfit's detail labels it.
+    var role: String {
+        switch self {
+        case .top: "Top"
+        case .onePiece: "One-piece"
+        case .bottom: "Bottoms"
+        case .midLayer: "Layer over the top"
+        case .outerwear: "Jacket or coat"
+        case .shoes: "Shoes"
+        case .bag: "Bag"
+        case .hat: "Hat"
+        case .scarf: "Scarf"
+        case .belt: "Belt"
+        case .watch: "Watch"
+        case .jewelry: "Jewelry"
+        case .accessory: "Accessory"
         }
     }
 
@@ -113,6 +134,8 @@ extension ItemCategory {
         case .hat: "hat.cap"
         case .scarf: "wind"
         case .belt: "minus.rectangle"
+        case .watch: "watch.analog"
+        case .jewelry: "diamond"
         case .accessory: "eyeglasses"
         }
     }
@@ -148,6 +171,29 @@ extension ItemPattern {
 extension Fit {
     var title: String {
         rawValue.capitalized
+    }
+}
+
+extension MetalTone {
+    var title: String {
+        switch self {
+        case .gold: "Gold"
+        case .silver: "Silver"
+        case .rose: "Rose gold"
+        case .mixed: "Two-tone"
+        case .noMetal: "No metal"
+        }
+    }
+
+    /// What a piece in this metal is drawn as when it has no photo.
+    var swatch: [ItemColor] {
+        switch self {
+        case .gold: [ItemColor(hex: "#CCA954")]
+        case .silver: [ItemColor(hex: "#BFC2C7")]
+        case .rose: [ItemColor(hex: "#D19E8C")]
+        case .mixed: [ItemColor(hex: "#BFC2C7"), ItemColor(hex: "#CCA954")]
+        case .noMetal: []
+        }
     }
 }
 

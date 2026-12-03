@@ -315,7 +315,7 @@ public struct OutfitGenerator: Sendable {
         case .top, .onePiece: 3
         case .bottom: 2
         case .midLayer, .outerwear: 1.5
-        case .shoes, .bag, .hat, .scarf, .belt, .accessory: 1
+        case .shoes, .bag, .hat, .scarf, .belt, .watch, .jewelry, .accessory: 1
         }
     }
 }

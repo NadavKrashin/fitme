@@ -72,6 +72,54 @@ struct TaggingServiceTests {
         #expect(rubric.contains("3 to 5 for a beanie"))
     }
 
+    /// The model says what metal a watch or a piece of jewelry shows, or that it can't tell. "unknown" is kept as
+    /// "not known" (nil), which the engine treats as metal; "none" is a piece known to show no metal.
+    @Test func metalIsTaggedAndUnknownIsKeptAsNotKnown() throws {
+        let data = try JSONEncoder().encode(ClaudeTaggingService.schema)
+        let schema = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let properties = try #require(schema["properties"] as? [String: [String: Any]])
+        #expect(properties["metal"]?["enum"] as? [String] == ["gold", "silver", "rose", "mixed", "none", "unknown"])
+        #expect((schema["required"] as? [String])?.contains("metal") == true)
+
+        let tagged = { (metal: String) in
+            try ClaudeTaggingService.decode(Self.validJSON.replacingOccurrences(
+                of: #""fabric":"cotton""#,
+                with: #""fabric":"other","metal":"\#(metal)""#
+            )).tags
+        }
+        #expect(try tagged("gold").metal == .gold)
+        #expect(try tagged("none").metal == .noMetal)
+        #expect(try tagged("unknown").metal == nil)
+        #expect(try tagged("unknown").name == "Navy chinos")
+        // The fixture is a pair of chinos: metal belongs to watches and jewelry only.
+        #expect(try tagged("none").item(id: "c", colors: []).metal == nil)
+        var watch = try tagged("gold")
+        watch.category = .watch
+        #expect(watch.item(id: "w", colors: []).metal == .gold)
+        #expect(throws: TaggingError.invalidTags) { try tagged("platinum") }
+    }
+
+    /// A draft tagged before metal was recorded has none, and still decodes.
+    @Test func tagsFromBeforeMetalStillDecode() throws {
+        #expect(try ClaudeTaggingService.decode(Self.validJSON).tags.metal == nil)
+        #expect(ItemTags.blank.metal == nil)
+    }
+
+    @Test func theRubricCoversWatchesAndJewelry() throws {
+        let rubric = ClaudeTaggingService.systemPrompt
+        let start = try #require(rubric.range(of: "- metal: "))
+        let line = rubric[start.upperBound...].prefix { $0 != "\n" }
+        for tone in MetalTone.allCases {
+            #expect(line.contains("\(tone.rawValue) ("), "\(tone.rawValue) should be described: \(line)")
+        }
+        #expect(line.contains(ClaudeTaggingService.unknownMetal))
+        // A black case may be coated steel: "none" is for pieces known to show no metal.
+        #expect(line.contains("unknown when you can't tell, as with a black or coated case"))
+        #expect(rubric.contains("watch (wristwatches"))
+        #expect(rubric.contains("jewelry (necklaces"))
+        #expect(!rubric.contains("anything else: jewelry"))
+    }
+
     /// "Regular" is also what a piece gets when nobody looked, so the rubric says what each fit looks like in a
     /// photo and keeps regular for a cut that is plainly standard.
     @Test func fitRubricSaysWhatEachFitLooksLike() throws {

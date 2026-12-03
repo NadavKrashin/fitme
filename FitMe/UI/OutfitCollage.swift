@@ -2,7 +2,7 @@ import FitEngine
 import SwiftUI
 
 /// A flat-lay of an outfit: the main pieces large on the left (top over bottom, or the one-piece), layers and shoes
-/// smaller beside them, and the extras (bag, hat, scarf, belt) smallest on the right.
+/// smaller beside them, and the extras (bag, hat, scarf, belt, watch, jewelry) smallest on the right.
 struct OutfitCollage: View {
     let outfit: Outfit
     /// Cutout photo for an item id, when one exists.
@@ -15,7 +15,7 @@ struct OutfitCollage: View {
                 height: height,
                 mainPieces: mainPieces.count,
                 hasSide: !sidePieces.isEmpty,
-                hasExtras: !outfit.extras.isEmpty,
+                extras: outfit.extras.count,
                 fitting: proxy.size.width
             )
             HStack(alignment: .center, spacing: ColumnSizes.spacing) {
@@ -42,8 +42,9 @@ struct OutfitCollage: View {
     }
 
     /// How large each column's pieces are drawn: the main pieces fill the height between them, up to three layers and
-    /// shoes fill it beside them, and up to four extras (one of each kind) beside those. When the three columns would
-    /// be wider than the collage (a dress with a jacket and a bag on a narrow phone), all shrink together.
+    /// shoes fill it beside them, and the extras beside those: up to four at one size, and more of them smaller, so
+    /// six (one of each kind) still fit the height. When the three columns would be wider than the collage (a dress
+    /// with a jacket and a bag on a narrow phone), all shrink together.
     struct ColumnSizes: Equatable {
         static let spacing: CGFloat = 4
         /// The top overlaps the trousers a little, as in a flat-lay.
@@ -53,10 +54,11 @@ struct OutfitCollage: View {
         let side: CGFloat
         let extra: CGFloat
 
-        init(height: CGFloat, mainPieces: Int, hasSide: Bool, hasExtras: Bool, fitting width: CGFloat) {
+        init(height: CGFloat, mainPieces: Int, hasSide: Bool, extras: Int, fitting width: CGFloat) {
+            let hasExtras = extras > 0
             let main = height / CGFloat(max(mainPieces, 1)) * 1.05
             let side = height / 3.1
-            let extra = height / 4.4
+            let extra = height / max(4.4, CGFloat(extras))
             let pieces = main + (hasSide ? side : 0) + (hasExtras ? extra : 0)
             let gaps = Self.spacing * CGFloat((hasSide ? 1 : 0) + (hasExtras ? 1 : 0))
             let scale = min(1, max(0, width - gaps) / pieces)
@@ -172,11 +174,18 @@ struct OutfitCard: View {
         return pieces.isEmpty ? nil : pieces.joined(separator: " · ")
     }
 
-    /// The extras, if any: "With navy canvas tote and brown leather belt".
+    /// How many extras the caption names before it counts the rest.
+    static let namedExtras = 3
+
+    /// The extras, if any: "With navy canvas tote and brown leather belt". The first three are named, in the order
+    /// the outfit's detail lists them (bag, hat, scarf, belt, watch, jewelry), and the rest counted: "With navy
+    /// canvas tote, grey wool beanie, brown leather belt, and 2 more".
     static func finishingTouches(for outfit: Outfit) -> String? {
         guard !outfit.extras.isEmpty else { return nil }
+        let named = outfit.extras.prefix(namedExtras).map { $0.name.lowercased() }
+        let more = outfit.extras.count - named.count
         // The app's text is English, so the list is too, whatever the phone's language.
-        return "With " + outfit.extras.map { $0.name.lowercased() }
+        return "With " + (named + (more > 0 ? ["\(more) more"] : []))
             .formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
     }
 }

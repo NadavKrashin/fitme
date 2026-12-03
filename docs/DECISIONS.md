@@ -5,6 +5,28 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-03: Watches and jewelry are extras judged by metal, one of each per outfit
+
+- **Context:** step 2 of accessories, asked for by Nadav. Plan and Codex's review of it:
+  [ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md).
+- **Decision:**
+  - Two categories, `watch` and `jewelry`, both extras: chosen after the clothes, outside `Outfit.id`, never in
+    the score. At most one of each is suggested for an outfit.
+  - A new stored field, `Item.metal` (`gold`, `silver`, `rose`, `mixed`, `none`; nil when not known). A piece with
+    a metal tone, or an unknown one, is never judged by its measured colors and never counts as a color worn.
+  - Metals worn together are a small, symmetric preference (0.9 to 1), never a reason to leave a piece out.
+  - A sports watch for a run; a sports or outdoor watch for a hike or the beach; no jewelry suggested for those
+    three. At a formal event a watch or jewelry from smart casual up is worn, where other extras need dressy.
+- **Why:**
+  - Polished metal photographs as what it reflects, so the color pipeline that works for a bag gives noise here.
+  - People own one watch. Rules strict enough to pick the perfect one would leave most people with none shown.
+  - A veto on mixed metals gave different answers depending on which piece was chosen first (Codex's finding on
+    the plan); a symmetric preference can't.
+  - One jewelry category keeps every "one extra per kind" assumption in the engine and the app true. The cost,
+    studs and a ring on the same outfit, is accepted for now.
+- **Left out on Codex's advice:** a leather strap that follows the shoes (the measured color may be the dial), and
+  choosing gold or silver by the clothes' colors (no reliable rule).
+
 ### 2026-12-03: Taste is asked in onboarding; fit is made real before it becomes a preference
 
 - **Decision (Nadav's, answering the open questions of Your style):**

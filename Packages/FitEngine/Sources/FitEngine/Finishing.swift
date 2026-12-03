@@ -1,16 +1,17 @@
 import Foundation
 
-/// Chooses the extras that finish an outfit: at most one bag, hat, scarf and belt, and only ones that suit the
-/// clothes, the occasion and the weather. Extras are chosen after the clothes and never change an outfit's score or
-/// which outfit it is.
+/// Chooses the extras that finish an outfit: at most one bag, hat, scarf, belt, watch and piece of jewelry, and only
+/// ones that suit the clothes, the occasion and the weather. Extras are chosen after the clothes and never change an
+/// outfit's score or which outfit it is.
 ///
 /// After accessory guides: a bag and a scarf sit with the outfit's colors like any accent; a belt follows the shoes;
-/// a warm hat and scarf are for the cold, a cap or sun hat for a hot dry day outdoors. Hard rules decide whether an
-/// extra is worn at all (no extra is better than a wrong one); among those that pass, the best blend wins.
+/// a warm hat and scarf are for the cold, a cap or sun hat for a hot dry day outdoors; a watch and jewelry go by
+/// the occasion and their metal. Hard rules decide whether an extra is worn at all (no extra is better than a wrong
+/// one); among those that pass, the best blend wins.
 public enum Finishing {
     /// The order kinds are chosen in. Each is judged against the extras already chosen, so the scarf by the face
     /// comes first and a second statement or patterned extra is the one left out.
-    public static let order: [ItemCategory] = [.scarf, .hat, .bag, .belt]
+    public static let order: [ItemCategory] = [.scarf, .hat, .bag, .belt, .watch, .jewelry]
 
     /// A warm hat (warmth 3 and up) when the coldest the day gets feels colder than this.
     static let warmHatBelowC = 8.0
@@ -26,6 +27,9 @@ public enum Finishing {
     static let sportyBagOccasions: Set<Occasion> = [.sport, .hike, .beach, .travel]
     /// Occasions with a dress code that training and trail gear doesn't belong in.
     static let dressedUpOccasions: Set<Occasion> = [.smartCasual, .work, .date, .formal]
+    /// Where a watch has to be made for it: a run, a hike, the beach. Jewelry isn't suggested there at all, which is
+    /// caution (it gets lost or in the way), not a verdict on a ring.
+    static let activeOccasions: Set<Occasion> = [.sport, .hike, .beach]
 
     /// An extra a step away from the clothes' dress code still works (`OutfitScorer.formalityMatch`); further is out.
     static let minimumFormalityMatch = 0.85
@@ -113,7 +117,8 @@ public enum Finishing {
     /// color: shoes in its leather, which come later, settle it whatever the rest is.
     static func mayStillSuit(_ extra: Item, _ partial: Outfit, context: OutfitContext) -> Bool {
         guard keepsBudgets(extra, with: partial) else { return false }
-        return extra.category == .belt || colorFit(extra, with: partial, palette: context.palette) >= minimumColorFit
+        return extra.category == .belt || extra.isJudgedByMetal
+            || colorFit(extra, with: partial, palette: context.palette) >= minimumColorFit
     }
 
     /// How well an extra finishes an outfit, 0...1; nil when it shouldn't be worn with it.
@@ -129,7 +134,9 @@ public enum Finishing {
             guard (outfit.items.meanFormality ?? 0) < smartFromFormality else { return nil }
             color = mismatchedLeatherFit
         case nil:
-            color = colorFit(extra, with: outfit, palette: context.palette)
+            // Metal goes with any clothes, as a neutral does; what a photo measured on it is a reflection.
+            let own = extra.isJudgedByMetal ? neutralFit : colorFit(extra, with: outfit, palette: context.palette)
+            color = own * metalAgreement(extra, with: outfit)
         }
         guard formality >= minimumFormalityMatch, style >= minimumStyleFit, color >= minimumColorFit else { return nil }
         return colorWeight * min(color, 1) + formalityWeight * formality + styleWeight * style
@@ -153,13 +160,7 @@ public enum Finishing {
                 && (!extra.styleTags.contains(.sporty) || sportyBagOccasions.contains(occasion))
                 && !(weather.isRainy && extra.fabric == .suede)
         case .hat:
-            guard occasion != .sport || extra.styleTags.contains(.sporty) else { return false }
-            if isWarm {
-                return weather.lowestC < warmHatBelowC
-            }
-            guard sunHatOccasions.contains(occasion) else { return false }
-            let sunFrom = occasion == .hike ? hikeSunHatFromC : sunHatFromC
-            return weather.isRainy ? extra.waterResistant : weather.highestC >= sunFrom
+            return isHatWeather(extra, occasion: occasion, weather: weather)
         case .scarf:
             guard occasion != .sport, occasion != .beach else { return false }
             if isWarm {
@@ -168,9 +169,33 @@ public enum Finishing {
             return occasion != .hike && (warmScarfBelowC ..< lightScarfBelowC).contains(weather.lowestC)
         case .belt:
             return occasion != .sport && occasion != .beach && outfit.bottom?.takesABelt == true
+        case .watch:
+            return isMadeFor(occasion, extra)
+        case .jewelry:
+            return !activeOccasions.contains(occasion)
         default:
             return false
         }
+    }
+
+    /// A warm hat for the cold; a cap or sun hat for a hot dry day outdoors, or a wet one if it keeps the rain off. A
+    /// run wears only a sports one.
+    private static func isHatWeather(_ hat: Item, occasion: Occasion, weather: Weather) -> Bool {
+        guard occasion != .sport || hat.styleTags.contains(.sporty) else { return false }
+        if hat.warmth >= 3 {
+            return weather.lowestC < warmHatBelowC
+        }
+        guard sunHatOccasions.contains(occasion) else { return false }
+        let sunFrom = occasion == .hike ? hikeSunHatFromC : sunHatFromC
+        return weather.isRainy ? hat.waterResistant : weather.highestC >= sunFrom
+    }
+
+    /// A sports watch for a run, a sports or field watch for the trail and the beach (worn dry: whether it can go in
+    /// the water isn't judged); any watch elsewhere. That a sports watch stays home on dressed-up occasions is the
+    /// rule for all gear.
+    private static func isMadeFor(_ occasion: Occasion, _ watch: Item) -> Bool {
+        guard activeOccasions.contains(occasion) else { return true }
+        return !watch.styleTags.isDisjoint(with: occasion == .sport ? [.sporty] : [.sporty, .outdoor])
     }
 
     /// One bold pattern and one statement piece at most, counting the clothes: an extra never adds a second.
@@ -185,8 +210,11 @@ public enum Finishing {
     /// neutral goes with anything, and an accent has to go with all of them, since a small bright piece is where the
     /// eye lands. An accent that leaves the look with three accent colors or more looks busy. In the Neutral mood no
     /// accent is worn at all, however muted. An extra with no measured color is taken as neutral.
+    ///
+    /// A watch or a piece of jewelry already worn is never one of the colors: it's too small to set the palette, and
+    /// on metal the color measured is a reflection.
     static func colorFit(_ extra: Item, with outfit: Outfit, palette: Palette) -> Double {
-        let worn = outfit.allItems.flatMap(\.significantColors).map(\.lch)
+        let worn = outfit.allItems.filter { !$0.category.isAdornment }.flatMap(\.significantColors).map(\.lch)
         let wornStyles = Set(worn.map(StyleColor.init))
         let own = extra.significantColors.map(\.lch)
         let accents = own.filter { !StyleColor($0).isNeutral }
@@ -201,6 +229,18 @@ public enum Finishing {
             return weakest - (accentsInTheLook.count >= 3 ? thirdAccentCost : 0)
         }
         return OutfitScorer.mood(fits.min() ?? neutralFit, accents: accents, palette: palette)
+    }
+
+    /// How well a watch's or a piece of jewelry's metal sits with the other one worn: 1 with none, or when either
+    /// shows no metal or it isn't known. It scales the color, and the lowest it goes still passes, so jewelry follows
+    /// the watch (and a watch the jewelry) without either being left out for it.
+    static func metalAgreement(_ extra: Item, with outfit: Outfit) -> Double {
+        guard extra.category.isAdornment, let own = extra.metal else { return 1 }
+        return outfit.extras
+            .filter { $0.category.isAdornment && $0.category != extra.category }
+            .compactMap(\.metal)
+            .map { MetalTone.agreement(own, $0) }
+            .min() ?? 1
     }
 
     /// A belt follows the shoes: brown with brown, black with black. Nil when the two can't be compared (a woven

@@ -34,7 +34,17 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - A photo of a coiled belt, or of a bag with handles, on a plain background no longer keeps the background inside
   the loop, and its color is measured from the item alone.
 - New closet categories: Hats, Scarves and Belts. New photos are filed there; move older ones with the item's
-  Category. Jewelry, watches and sunglasses stay under Other accessories for now and aren't part of outfits yet.
+  Category.
+- Watches and jewelry are part of outfits: a watch and one piece of jewelry finish an outfit when they suit the
+  occasion. A sports watch goes on a run, an everyday watch goes with a suit, and jewelry is left off for sport,
+  a hike and the beach. Each has a Metal (gold, silver, rose gold, two-tone or none), and jewelry follows the
+  watch's metal when you own both. Trips pack them, and you can swap one, take it off or add it back.
+- New closet categories: Watches and Jewelry. New photos are filed there; move older ones out of Other accessories
+  with the item's Category. Sunglasses, gloves and ties stay there and aren't part of outfits yet.
+- An outfit with more than three extras names three and counts the rest, and its picture fits all of them.
+- Today now makes its suggestions again when you edit a piece or send it to the laundry from an outfit's detail,
+  not only when you add or remove one. "Outfits with this" does too.
+- First run: closing FitMe part way through the welcome screens no longer skips the rest of them.
 - Trips: a day the bag can't dress but your closet could now says "pieces left at home" instead of "something your
   closet doesn't have" or "colder than anything in your closet". And when nothing is warm enough, FitMe packs the
   warmest outfit that fits the bag instead of none.

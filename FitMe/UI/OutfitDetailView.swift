@@ -13,12 +13,20 @@ struct OutfitDetailView: View {
         let additions: (_ kind: ItemCategory, _ outfit: Outfit) -> [ScoredOutfit]
         /// Replaces `from` with the swapped version wherever the outfit came from.
         let apply: (_ from: Outfit, _ to: ScoredOutfit) -> Void
+        /// Whether the outfit is still where it came from. It can leave while its detail is open (a piece of it
+        /// edited from here and sent to the laundry), and then a swap would have nowhere to go.
+        var isCurrent: (_ outfit: Outfit) -> Bool = { _ in true }
     }
 
     @Environment(\.dismiss) private var dismiss
     @Query private var records: [ItemRecord]
     var occasion: Occasion?
     var swapping: Swapping?
+    /// The swaps on offer: none once the outfit is no longer where it came from.
+    private var offered: Swapping? {
+        swapping.flatMap { $0.isCurrent(outfit) ? $0 : nil }
+    }
+
     @State private var outfit: Outfit
     /// The piece whose replacements are showing.
     @State private var swappingPiece: Item?
@@ -52,7 +60,7 @@ struct OutfitDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Self.wearingOrder(outfit)) { item in
                             pieceRow(item, record: recordsByID[item.id])
-                            if let swapping, swappingPiece == item {
+                            if let swapping = offered, swappingPiece == item {
                                 options(
                                     swapping.options(item, outfit),
                                     of: item.category,
@@ -61,8 +69,14 @@ struct OutfitDetailView: View {
                                 )
                             }
                         }
-                        if let swapping {
+                        if let swapping = offered {
                             additions(swapping: swapping, recordsByID: recordsByID)
+                        } else if swapping != nil {
+                            Text("This outfit is no longer one of the suggestions, so its pieces can't be swapped "
+                                + "here.")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.inkMuted)
+                                .padding(.top, 8)
                         }
                     }
                     .card()
@@ -74,6 +88,14 @@ struct OutfitDetailView: View {
             .editorialCanvas()
             .navigationTitle("The outfit")
             .navigationBarTitleDisplayMode(.inline)
+            // Only where swaps are offered: a saved or worn outfit shows what it was.
+            .onChange(of: records.map { EditableItem($0.item) }) {
+                guard swapping != nil else { return }
+                outfit = Self.current(
+                    outfit,
+                    in: Dictionary(records.map { ($0.itemID, $0.item) }) { first, _ in first }
+                )
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -110,7 +132,7 @@ struct OutfitDetailView: View {
             } else {
                 row
             }
-            if swapping != nil {
+            if offered != nil {
                 let isOpen = swappingPiece == item
                 Button(isOpen ? "Close" : "Swap") {
                     swappingPiece = isOpen ? nil : item
@@ -216,30 +238,34 @@ struct OutfitDetailView: View {
             .compactMap(\.self) + outfit.extras
     }
 
+    /// The outfit as the closet has it now: each piece with its tags of today (it can be edited from here, with the
+    /// outfit still open), so a swap made afterwards starts from what is true.
+    /// - The clothes all stay, since they are what the outfit is: one deleted from the closet, or filed under
+    ///   another category since, keeps its place as it was.
+    /// - An extra that went to the laundry, was deleted or was filed under another category leaves, so a swap
+    ///   doesn't put it back and it never becomes a second hat or one of the clothes.
+    static func current(_ outfit: Outfit, in closet: [String: Item]) -> Outfit {
+        let asFiled = { (was: Item) in closet[was.id].flatMap { $0.category == was.category ? $0 : nil } }
+        let clothes = outfit.items.map { asFiled($0) ?? $0 }
+        let extras = outfit.extras.compactMap(asFiled).filter(\.isAvailable)
+        return Outfit(items: clothes + extras)
+    }
+
     static func role(of item: Item) -> String {
         role(of: item.category)
     }
 
     static func role(of category: ItemCategory) -> String {
-        switch category {
-        case .top: "Top"
-        case .onePiece: "One-piece"
-        case .bottom: "Bottoms"
-        case .midLayer: "Layer over the top"
-        case .outerwear: "Jacket or coat"
-        case .shoes: "Shoes"
-        case .bag: "Bag"
-        case .hat: "Hat"
-        case .scarf: "Scarf"
-        case .belt: "Belt"
-        case .accessory: "Accessory"
-        }
+        category.role
     }
 
     /// "Beige and white · Casual · Light · Relaxed fit" for clothes; a bag or belt has no warmth or fit to speak of,
-    /// and shoes, a hat or a scarf only warmth.
+    /// and shoes, a hat or a scarf only warmth. A watch or jewelry is described by its metal ("Silver · Smart
+    /// casual"): the colors measured on metal are reflections, so they aren't shown.
     static func details(of item: Item) -> String {
-        let colors = item.significantColors.map(\.name).joined(separator: " and ")
+        let colors = item.isJudgedByMetal
+            ? item.metal?.title ?? ""
+            : item.significantColors.map(\.name).joined(separator: " and ")
         var details = [colors.capitalizingFirstLetter, ScaleLabels.formality(item.formality)]
         if item.category.isCore || item.category == .hat || item.category == .scarf {
             details.append(ScaleLabels.warmth(item.warmth))

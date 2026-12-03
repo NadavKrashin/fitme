@@ -118,11 +118,23 @@ final class TodayModel {
         latestStylistRequest += 1
         stylist = .idle
         closetBeingSearched = closet
-        let found = await search(closet, context(profile: profile), Self.suggestionCount, anchor)
+        let found = await search(closet, context(profile: profile), Self.suggestionCount, anchor(in: closet))
         guard refresh == latestRefresh else { return }
         closetBeingSearched = nil
         // `dismissed` as it is now: an outfit hidden while the search ran isn't in the profile the search used.
         suggestions = found.filter { !dismissed.contains($0.id) }
+    }
+
+    /// Whether the outfit (by its clothes) is on this screen now, as a suggestion or a stylist pick: where a swap
+    /// made in its detail would land.
+    func isSuggested(_ outfit: Outfit) -> Bool {
+        suggestions.contains { $0.id == outfit.id } || stylistPicks.contains { $0.outfit.id == outfit.id }
+    }
+
+    /// The item this screen builds outfits around, as the closet has it now: it may have been edited, or sent to
+    /// the laundry, since the screen opened. One deleted since is searched for as it was.
+    private func anchor(in closet: [Item]) -> Item? {
+        anchor.map { held in closet.first { $0 == held } ?? held }
     }
 
     /// Stops hiding the outfits the profile no longer rejects: ones brought back on Your style, or all of them after
@@ -325,7 +337,7 @@ final class TodayModel {
         let request = latestStylistRequest
         stylist = .loading
         let context = context(profile: profile)
-        let candidates = await search(closet, context, Self.stylistCandidateCount, anchor)
+        let candidates = await search(closet, context, Self.stylistCandidateCount, anchor(in: closet))
         guard request == latestStylistRequest else { return }
         guard !candidates.isEmpty else {
             stylist = .failed("Nothing in your closet fits this occasion and weather.")

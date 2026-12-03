@@ -771,14 +771,84 @@ built without his review, and its open choices are his to revisit: the five ques
   pair of pieces, not once per outfit. It worked this way before; Your style makes it visible and removable.
   Question 5 in the plan.
 
+## Nadav's answers, and watches and jewelry (2026-12-03, later)
+
+Nadav answered the open questions of Your style from his phone: one ✕ teaching a color pairing is fine as it is;
+the tagger and editor should push for a real fit; taste should be asked in onboarding; and jewelry and watches are
+next. He didn't follow the "strength" question, which is asked again under Next steps. Styles got no answer and stay.
+
+- **Asking for taste (`495c540`, resume added after):** onboarding has a fifth step, "What do you like to wear?",
+  between the weather and the first photos, with the editor from Your style. Each tap is saved as it's made; the
+  button reads "Skip for now" until something is chosen. The one-time card on Today is gone. Someone who finished
+  onboarding before this is never asked. A first run closed part way now goes on from the step it reached, instead
+  of ending (that was true of the weather and closet steps before today too).
+- **Real fit (`495c540`):** the tagging rubric says what slim, regular, relaxed and oversized look like in a photo
+  and keeps "regular" for a plainly standard cut. The item editor shows Fit as four buttons with a line on what
+  it's for. Shoes no longer have a fit. Pieces already in a closet keep the fit they have until edited, so the
+  "fitted or relaxed" preference in Your style still waits.
+- **Watches and jewelry (step 2 of [ACCESSORIES_PLAN.md](ACCESSORIES_PLAN.md)):**
+  - Two closet categories and two more extras on an outfit, at most one of each. A sports watch for a run, a sports
+    or outdoor watch for a hike or the beach, an everyday watch with a suit, and no jewelry suggested for sport, a
+    hike or the beach.
+  - A new field, Metal (gold, silver, rose gold, two-tone, none, or not sure). A piece with metal is never judged
+    by the colors a photo measured on it. Jewelry follows the watch's metal as a preference, never a rule.
+  - Trips pack them; the outfit's detail swaps, removes and adds them; the trip reviewer is told their metal.
+  - Stored: `ItemRecord.metal` and `ItemTags.metal`, both optional. `StoreUpgradeTests` writes a store with the
+    models as they were before and opens it with today's.
+- **Today after an edit (older than watches, found by Codex):** Today's suggestions are made again when a piece
+  is edited or sent to the laundry, also from an outfit's detail with Today still on screen. Before, they only
+  noticed a piece added or removed. Wearing a piece still doesn't reshuffle the list. "Outfits with this" searches
+  with the item as it is now, and an open outfit's detail follows its pieces.
+- **Codex (gpt-6.2-sol) reviewed the plan and the code three times.** Plan: nine notes, adopted (the plan lists
+  them, and what was dropped on its advice). Code: nine findings, then five in the fixes, then three in those. All
+  17 were confirmed against the code and fixed; ACCESSORIES_PLAN lists them. The last three fixes (an outfit's
+  detail left open while a piece is re-filed or goes to the laundry) were not sent back for a fourth look. The fixes for behaviour each have a test
+  that was seen failing first; the new engine rules were written with their tests, and removing three of them at
+  once made the tests fail.
+- **Verified:**
+  - `make lint`; 301 engine tests; 274 app tests (iPhone 18 Pro Max simulator); 34 proxy tests;
+    `make verify-release`.
+  - In the Simulator (iPhone 18 Pro): the onboarding step on a fresh install (Navy loved, the button changed to
+    Continue, the next step opened); closing the app after the AI question and reopening it at the weather step;
+    the Fit buttons in an item's editor. With five photo-less watches and jewelry
+    added to a local copy of the demo closet (not committed): Today's cards with a watch and a chain, the caption
+    "…, steel watch, and 1 more", the outfit's detail ("Steel watch · Silver · Smart casual"), the watch's swap
+    options, the Watches and Jewelry chips in the closet, the Metal picker, and a trip day.
+- **Not verified:**
+  - Nothing on a phone. Above all: whether the camera cut-out keeps a watch or a thin chain, and what metal and
+    formality the tagger gives real pieces. The tagging prompt changed (fit, metal, two categories) and was not run
+    against Claude.
+  - That the onboarding choice reaches Today was not followed past the step itself (it is saved through the same
+    call as Your style, which was).
+  - The packing list's sections and the trip wizard's "bring for sure" picker with watches were not opened.
+  - Of the fixes from Codex's passes, two were run in the Simulator: the onboarding resume, and sending a sweater
+    to the laundry from an open outfit's detail (Today dropped the outfit, and the detail replaced its Swap buttons
+    with a line saying why). Not run: the closet's color filter with a watch, the metal-colored tile, re-filing a
+    piece with its outfit open, and "Outfits with this" after an edit.
+  - CI for these commits: not seen yet.
+- **Waiting for Nadav:** photos for the demo closet's three watches and two pieces of jewelry (about 4 image
+  credits). They're written and tested but left out of `DemoCloset.json`, because every demo piece must have a
+  photo. The five entries are in ACCESSORIES_PLAN under "Demo closet".
+- **Seen on the way, not changed:** a trip's "19 pieces" counts the watch and the chain, though they're worn, not
+  packed. And the jewelry tile without a photo is a plain diamond outline (there is no ring or necklace symbol).
+
 ## Next steps, in order
 
-0. **Try Your style on FitMe β:** set two or three colors you love and one you avoid, and judge Today's order. React
-   to a few days of suggestions and look at what it says it learned. Then answer the five questions at the end of
-   [STYLE_PLAN.md](STYLE_PLAN.md).
+0. **Three things only Nadav can decide:**
+   - *Photos for the demo watches and jewelry* (three watches, two pieces of jewelry; about 4 image credits). Until
+     then FitMe β's demo closet has none.
+   - *How strongly "avoid" should count.* Asked as "6 points" he couldn't answer it. Ask after he has tried it, in
+     these words: "You marked a color as avoid and an outfit with it still shows near the top. Should that never
+     happen, happen only when little else fits (today), or is it fine?"
+   - *Fit in Your style* ("fitted or relaxed"): build it now, or after he has corrected the fit on his own pieces?
 
-0. **Try the new extras on FitMe β:** photograph a bag, a belt, a hat and a scarf, check the category and warmth the
-   tagger gives them, and judge the picks on Today and in a trip. Then decide on step 2 (jewelry and watches).
+0. **Try on FitMe β:**
+   - Delete and reinstall to see onboarding ask for taste; then judge Today's order with two or three colors loved
+     and one avoided.
+   - Photograph a watch and a chain or ring: does the cut-out keep them, and are the category, metal and dress
+     code right? Then judge the picks on Today and in a trip.
+   - Photograph a bag, a belt, a hat and a scarf and check the category and warmth the tagger gives them.
+   - Open a few of your own pieces and set their Fit; see whether new photos get a fit other than Regular.
 
 0. **Try Find online on real items** on the phone with the API key: J.Crew, Uniqlo, Levi's and COS especially, and
    judge the re-tags.

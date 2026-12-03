@@ -23,11 +23,12 @@ struct FitMeApp: App {
         let dependencies = AppEnvironment.stagingScreenshots(AppDependencies.live(), container: container)
         self.dependencies = dependencies
         _consent = State(initialValue: AIConsentModel(store: dependencies.aiConsent))
-        // People who used FitMe before onboarding existed skip it.
+        // People who used FitMe before onboarding existed skip it; a first run closed part way goes on.
         let hasClothes = ((try? container.mainContext.fetchCount(FetchDescriptor<ItemRecord>())) ?? 0) > 0
         _onboarding = State(initialValue: OnboardingModel(
             store: UserDefaultsOnboarding(),
-            alreadySetUp: hasClothes || dependencies.aiConsent.read() != .notAsked
+            hasClothes: hasClothes,
+            hasAnsweredAI: dependencies.aiConsent.read() != .notAsked
         ))
         _capture = State(initialValue: CaptureModel(
             processor: dependencies.photoProcessor,

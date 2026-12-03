@@ -112,7 +112,7 @@ public struct StylePreferences: Codable, Equatable, Sendable {
         case .bottom: 0.8
         case .midLayer: 0.7
         case .shoes: 0.4
-        case .bag, .hat, .scarf, .belt, .accessory: 0
+        case .bag, .hat, .scarf, .belt, .watch, .jewelry, .accessory: 0
         }
     }
 

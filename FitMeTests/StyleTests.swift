@@ -182,6 +182,129 @@ struct StyleTests {
         #expect(recorder.profile().pairAffinity.isEmpty, "the dislike of the re-filed shoes' pairs goes too")
     }
 
+    /// Editing a piece (its metal, whether it's in the wash) re-runs Today's suggestions, also when it's edited from
+    /// an outfit's detail with Today still on screen. Wearing one, which only changes its wear history, doesn't:
+    /// the list must not reshuffle under "Wear this" (Codex review, 2026-12-03).
+    @Test func todayRefreshesWhenAPieceIsEditedAndNotWhenItIsWorn() {
+        let model = makeTodayModel()
+        let key = { (closet: [Item]) in TodayRefreshKey(model: model, closet: closet, profile: StyleProfile()) }
+        let before = key(closet)
+
+        var retagged = closet
+        retagged[0].metal = .gold
+        #expect(key(retagged) != before)
+        var inTheWash = closet
+        inTheWash[0].isAvailable = false
+        #expect(key(inTheWash) != before)
+
+        var worn = closet
+        worn[0].wearCount += 1
+        worn[0].lastWorn = TripFixtures.now
+        #expect(key(worn) == before)
+        #expect(key(closet) == before)
+
+        // A new photo of a steel watch measures new colors, which style nothing; a beaded bracelet's are its own.
+        let watch = Item(id: "w", name: "Watch", category: .watch, colors: [], formality: 3, warmth: 1, metal: .silver)
+        let beads = Item(
+            id: "j", name: "Beads", category: .jewelry, colors: [], formality: 2, warmth: 1, metal: .noMetal
+        )
+        var rephotographed = [watch, beads]
+        rephotographed[0].colors = [ItemColor(hex: "#B83A32")]
+        #expect(key(rephotographed) == key([watch, beads]))
+        rephotographed[1].colors = [ItemColor(hex: "#B83A32")]
+        #expect(key(rephotographed) != key([watch, beads]))
+    }
+
+    /// "Outfits with this watch" searches with the watch as the closet has it now, not as it was when the screen
+    /// opened: sent to the laundry from an outfit's detail, it is no longer worn in every result.
+    @Test func outfitsWithThisSearchWithTheItemAsItIsNow() async throws {
+        let seen = AnchorLog()
+        let sweater = try #require(closet.first { $0.category == .top })
+        let model = makeTodayModel(anchor: sweater) { _, _, _, anchor in
+            seen.record(anchor)
+            return []
+        }
+        var edited = closet
+        let index = try #require(edited.firstIndex(of: sweater))
+        edited[index].isAvailable = false
+        edited[index].name = "Renamed"
+
+        await model.refresh(closet: edited, profile: StyleProfile())
+        #expect(seen.last?.name == "Renamed")
+        #expect(seen.last?.isAvailable == false)
+
+        // Deleted from the closet: the item as it was is all there is.
+        await model.refresh(closet: closet.filter { $0 != sweater }, profile: StyleProfile())
+        #expect(seen.last?.name == sweater.name)
+    }
+
+    /// An outfit's detail is open while one of its pieces is edited behind it: a swap made there afterwards starts
+    /// from the pieces as they are now, and a watch since sent to the laundry isn't put back on Today.
+    @Test func anOpenOutfitFollowsEditsToItsPieces() {
+        let watch = Item(id: "w", name: "Watch", category: .watch, colors: [], formality: 2, warmth: 1, metal: .gold)
+        let ring = Item(id: "r", name: "Ring", category: .jewelry, colors: [], formality: 2, warmth: 1)
+        let open = Outfit(items: outfit("t07", "b04", "s03").items + [watch, ring])
+        var now = Dictionary(uniqueKeysWithValues: (closet + [watch, ring]).map { ($0.id, $0) })
+        #expect(OutfitDetailView.current(open, in: now).compositionID == open.compositionID)
+
+        now["w"]?.isAvailable = false
+        now["r"]?.metal = .silver
+        now["t07"]?.name = "Renamed"
+        now["b04"] = nil
+        let current = OutfitDetailView.current(open, in: now)
+
+        #expect(current.extras.map(\.id) == ["r"], "the watch is in the wash")
+        #expect(current.extras.first?.metal == .silver)
+        #expect(current.top?.name == "Renamed")
+        #expect(current.id == open.id, "the clothes stay, also one deleted from the closet")
+    }
+
+    /// A piece filed under another category while its outfit is open: the outfit must stay the outfit it was
+    /// (same clothes, same ID), or the next swap looks for a suggestion that never existed (Codex review,
+    /// 2026-12-03).
+    @Test func refilingAPieceDoesNotChangeWhichOutfitIsOpen() throws {
+        let ring = Item(id: "r", name: "Ring", category: .jewelry, colors: [], formality: 2, warmth: 1)
+        let tote = try #require(itemsByID["x02"])
+        let open = Outfit(items: outfit("t07", "b04", "s03").items + [ring, tote])
+        var now = Dictionary(uniqueKeysWithValues: (closet + [ring]).map { ($0.id, $0) })
+
+        // An extra filed as clothing, or as another kind of extra, leaves the outfit; one deleted does too.
+        now["r"]?.category = .midLayer
+        now["x02"] = nil
+        var current = OutfitDetailView.current(open, in: now)
+        #expect(current.id == open.id)
+        #expect(current.extras.isEmpty)
+        #expect(current.midLayer == nil)
+        now["r"]?.category = .hat
+        #expect(OutfitDetailView.current(open, in: now).extras.isEmpty)
+
+        // Clothing filed elsewhere keeps its place as it was; the pieces beside it still follow their edits.
+        now["t07"]?.category = .midLayer
+        now["b04"]?.name = "Renamed trousers"
+        current = OutfitDetailView.current(open, in: now)
+        #expect(current.id == open.id)
+        #expect(current.top?.id == "t07")
+        #expect(current.bottom?.name == "Renamed trousers")
+    }
+
+    /// Swaps in an outfit's detail are offered while the outfit is still one of Today's: after an edit took it off
+    /// the list, a swap there would change nothing on Today.
+    @Test func swapsAreOfferedWhileTheOutfitIsStillSuggested() async throws {
+        let model = makeTodayModel()
+        await model.refresh(closet: closet, profile: StyleProfile())
+        let first = try #require(model.suggestions.first)
+        #expect(model.isSuggested(first.outfit))
+        #expect(model.isSuggested(Outfit(items: first.outfit.items)), "whatever extras it wears")
+
+        var edited = closet
+        let shoes = try #require(first.outfit.shoes)
+        let index = try #require(edited.firstIndex(of: shoes))
+        edited[index].isAvailable = false
+        await model.refresh(closet: edited, profile: StyleProfile())
+
+        #expect(!model.isSuggested(first.outfit))
+    }
+
     /// Removing a learned pairing, bringing an outfit back or forgetting everything re-runs Today's suggestions. A
     /// ♥, a ✕ or the Undo of one doesn't, so the list (and the stylist's picks) stay put after a reaction (Codex
     /// review, 2026-12-03).

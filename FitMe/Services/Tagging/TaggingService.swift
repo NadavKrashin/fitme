@@ -15,6 +15,9 @@ struct ItemTags: Codable, Hashable, Sendable {
     var waterResistant: Bool
     /// Optional so drafts saved before fabric was tagged still decode.
     var fabric: Fabric?
+    /// The metal a watch or a piece of jewelry shows; nil when the tagger couldn't tell, and in drafts saved before
+    /// it was tagged.
+    var metal: MetalTone?
 
     /// Starting values when nothing could be tagged automatically.
     static let blank = ItemTags(
@@ -28,7 +31,8 @@ struct ItemTags: Codable, Hashable, Sendable {
         isStatement: false,
         styleTags: [],
         waterResistant: false,
-        fabric: nil
+        fabric: nil,
+        metal: nil
     )
 
     func item(id: String, colors: [ItemColor]) -> Item {
@@ -45,7 +49,9 @@ struct ItemTags: Codable, Hashable, Sendable {
             isStatement: isStatement,
             styleTags: Set(styleTags),
             waterResistant: waterResistant,
-            fabric: fabric
+            fabric: fabric,
+            // The model answers "none" for a shirt; only a watch or jewelry has a metal to speak of.
+            metal: category.isAdornment ? metal : nil
         )
     }
 }
@@ -104,8 +110,11 @@ struct ClaudeTaggingService: TaggingService {
         return try Self.decode(json)
     }
 
+    /// What the model answers for `metal` when it can't tell. Kept as "not known" (nil), not as a tone.
+    static let unknownMetal = "unknown"
+
     static func decode(_ json: String) throws -> TaggedPhoto {
-        let data = Data(json.utf8)
+        let data = Self.droppingUnknownMetal(from: Data(json.utf8))
         guard let tags = try? JSONDecoder().decode(ItemTags.self, from: data),
               (1 ... 5).contains(tags.formality),
               (1 ... 5).contains(tags.warmth)
@@ -119,6 +128,15 @@ struct ClaudeTaggingService: TaggingService {
         let itemBox: ItemBox
     }
 
+    /// The same JSON without its `metal` when that is "unknown", so it decodes as nil.
+    private static func droppingUnknownMetal(from data: Data) -> Data {
+        guard var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object["metal"] as? String == unknownMetal
+        else { return data }
+        object["metal"] = nil
+        return (try? JSONSerialization.data(withJSONObject: object)) ?? data
+    }
+
     static let systemPrompt = """
     You catalog clothing for a personal wardrobe app that builds outfits and packing lists. The photo shows one \
     item, usually with the background removed. It may be worn by a person; describe the clothing item only, never \
@@ -129,7 +147,9 @@ struct ClaudeTaggingService: TaggingService {
     as the main top), midLayer (anything usually worn over a top and taken off when it warms up: quarter-zips, \
     half-zips, hoodies, zip-ups, cardigans, blazers, overshirts, fleeces), outerwear (jackets and coats), bottom, \
     onePiece (dresses, jumpsuits), shoes, bag (handbags, totes, backpacks, briefcases, clutches, gym bags), hat (caps, \
-    beanies, sun hats, fedoras), scarf, belt, accessory (anything else: jewelry, watches, sunglasses, gloves, ties).
+    beanies, sun hats, fedoras), scarf, belt, watch (wristwatches, smartwatches, fitness trackers), jewelry \
+    (necklaces, chains, bracelets, rings, earrings, cufflinks, brooches), accessory (anything else: sunglasses, \
+    gloves, ties).
     - subcategory: one or two lowercase words ("t-shirt", "chinos", "loafers").
     - pattern: solid, textured (visible knit or weave, single color), stripe, check, floral, graphic (print, \
     logo, artwork), print (other repeating print), or other.
@@ -142,6 +162,9 @@ struct ClaudeTaggingService: TaggingService {
     for a beanie or other knitted or lined hat and a wool or cashmere scarf. Formality is 1 for a gym bag or sports \
     cap, 2 for a canvas tote, backpack, baseball cap, beanie or woven belt, 3 for a leather everyday bag or belt, 4 \
     for a structured work bag, a dress belt or a clutch, 5 for an evening bag.
+    For a watch or jewelry: warmth 1. Formality is 1 for a fitness tracker or rubber sports watch, 2 for a field or \
+    dive watch and for beads, cord or leather jewelry, 3 for an everyday steel or leather-strap watch, a plain \
+    chain, studs or a signet ring, 4 for a slim dress watch, pearls or fine jewelry, 5 for evening jewelry.
     - fit: how the piece is cut to sit on the body, read from its shape (how wide the body and sleeves are for \
     their length, a tapered or a wide leg, where the shoulder seam falls): slim (cut close: skinny or slim jeans and \
     chinos, fitted tees and shirts, tailored trousers, leggings, bodycon dresses), regular (a standard straight cut, \
@@ -149,7 +172,9 @@ struct ClaudeTaggingService: TaggingService {
     shirts, flowing dresses and skirts), oversized (meant to hang away from the body: dropped shoulders, extra width \
     or length). Look for those cues first; regular is a cut, not a fallback. Always regular for shoes and anything \
     that isn't clothing.
-    - isStatement: true only if it draws the eye on its own (bold color, loud print, unusual shape).
+    - isStatement: true only if it draws the eye on its own (bold color, loud print, unusual shape). On a watch or \
+    jewelry, reflections, a logo on the dial and ordinary links or chain are neither a pattern nor a statement: \
+    solid and false, unless the piece is large or loud by design.
     - styleTags: zero to three that clearly apply: minimal (plain, clean lines, no logos or prints, mostly \
     neutral), classic (timeless staples: oxford shirts, chinos, blazers, loafers, cable knits, crewneck sweaters), \
     street (streetwear: graphic or logo tees, hoodies, cargo pants, chunky sneakers, oversized or washed pieces), \
@@ -158,11 +183,17 @@ struct ClaudeTaggingService: TaggingService {
     stripes), boho (flowing, earthy, fringe, embroidery), edgy (leather, studs, distressed, mostly black), \
     romantic (soft, lace, ruffles, delicate florals), outdoor (made for trails and weather: fleeces, shells, hiking \
     boots, rugged workwear), swim (swimwear and beach cover-ups). A gym bag or running cap is sporty; a hiking \
-    rucksack or bucket hat for the trail is outdoor.
+    rucksack or bucket hat for the trail is outdoor. A fitness tracker or rubber sports watch is sporty; a field \
+    watch on a canvas strap is outdoor; a steel dive watch is neither.
     - waterResistant: true only for rain jackets, shells, waxed or technical fabrics, rubber or leather boots, and \
     rain hats.
     - fabric: the main cloth: cotton, linen, wool (including merino and tweed), cashmere, flannel, corduroy, denim, \
     silk, leather, suede, canvas, fleece, technical (nylon, polyester shells, performance fabric), or other.
+    - metal: for a watch or jewelry, the tone of the metal that shows, from the listing or the finish you can see: \
+    gold (yellow gold, brass), silver (silver, steel, white gold, platinum), rose (rose gold, copper), mixed \
+    (two-tone), none (known to show no metal: beads, cord, fabric, rubber or plastic), or unknown when you can't \
+    tell, as with a black or coated case. For a watch it is the case and bracelet, not the strap. Always none for \
+    anything that isn't a watch or jewelry.
     - itemBox: the tightest box around the item alone, as thousandths of the image width (x) and height (y) from \
     the top-left corner. Leave out the wearer's face, hair, skin and any other clothing.
 
@@ -189,6 +220,10 @@ struct ClaudeTaggingService: TaggingService {
             "styleTags": .object(["type": .string("array"), "items": enumOf(StyleTag.self)]),
             "waterResistant": .object(["type": .string("boolean")]),
             "fabric": enumOf(Fabric.self),
+            "metal": .object([
+                "type": .string("string"),
+                "enum": .array((MetalTone.allCases.map(\.rawValue) + [unknownMetal]).map(JSONValue.string)),
+            ]),
             "itemBox": .object([
                 "type": .string("object"),
                 "properties": .object(Dictionary(uniqueKeysWithValues: ["x0", "y0", "x1", "y1"].map {

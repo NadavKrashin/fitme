@@ -12,7 +12,8 @@ extension Rules {
         switch context.occasion {
         case .formal:
             guard item.fabric?.isCasualOnly != true else { return false }
-            return item.category == .outerwear || item.formality >= 4
+            // People own one watch and a few pieces of jewelry: an everyday one goes with a suit.
+            return item.category == .outerwear || item.formality >= (item.category.isAdornment ? 3 : 4)
         case .work:
             return !(isCore && isGear) && suitsBusinessCasual(item)
         case .smartCasual, .date:

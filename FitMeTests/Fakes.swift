@@ -266,6 +266,21 @@ final class FakeCamera: PhotoCapturing {
     }
 }
 
+/// What a search was asked to build around, for tests that pass their own search.
+final class AnchorLog: @unchecked Sendable {
+    // Unchecked: guarded by the lock.
+    private let lock = NSLock()
+    private var anchors: [Item?] = []
+
+    func record(_ anchor: Item?) {
+        lock.withLock { anchors.append(anchor) }
+    }
+
+    var last: Item? {
+        lock.withLock { anchors.last.flatMap(\.self) }
+    }
+}
+
 @MainActor
 func makeTodayModel(
     weather: FakeWeather = .init(),

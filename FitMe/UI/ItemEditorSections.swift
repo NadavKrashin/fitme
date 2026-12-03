@@ -36,8 +36,15 @@ struct ItemEditorSections: View {
                 if item.category.hasFit {
                     fit
                 }
+                if item.category.isAdornment {
+                    Picker("Metal", selection: $item.metal) {
+                        Text("Not sure").tag(MetalTone?.none)
+                        ForEach(MetalTone.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                    }
+                }
                 Toggle("Statement piece", isOn: $item.isStatement)
-                if !item.colors.isEmpty {
+                // Not for metal: what a photo measures on it is a reflection, and its Metal says what it looks like.
+                if !item.colors.isEmpty, !item.isJudgedByMetal {
                     LabeledContent("Colors") {
                         HStack(spacing: 4) {
                             ForEach(item.colors, id: \.hex) { color in
@@ -89,10 +96,18 @@ struct ItemEditorSections: View {
                 ForEach(Fit.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            Text("How it's cut to sit on you. FitMe balances a loose piece with a fitted one.")
+            Text(Self.fitNote(for: item.category))
                 .font(.footnote)
                 .foregroundStyle(Theme.inkMuted)
         }
+    }
+
+    /// The silhouette is judged between the top and the trousers, so only they are told about it.
+    static func fitNote(for category: ItemCategory) -> String {
+        let cut = "How it's cut to sit on you."
+        return category == .top || category == .bottom
+            ? cut + " FitMe balances a loose piece with a fitted one."
+            : cut
     }
 
     private var subcategory: Binding<String> {
