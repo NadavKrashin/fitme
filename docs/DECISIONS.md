@@ -5,6 +5,17 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: One way to Your style, from Settings
+
+- **Context:** Nadav: "I found a way to get to the exact same place 'your style' from the closet and from the
+  setting which is weird." It was Settings → Your style, and Closet → Insights → Your style.
+- **Decision:** Settings is the only way in. The card at the bottom of Insights is removed, and its summary line
+  ("2 colors you love, 1 you avoid · minimal · 3 learned pairings") moved under the Settings row.
+- **Why Settings:** Your style is about the person; Insights is about the closet. Settings is one tap from any
+  tab, and onboarding already says "change this any time in Settings, under Your style".
+- **Left open:** nothing on Today leads to Your style (proposal 8 in [UX_REVIEW.md](UX_REVIEW.md)). A second door
+  there would bring this back, so it would have to be a different thing: a note on a suggestion, not a link.
+
 ### 2026-12-04: Stated taste is three questions with one control each, and no counts
 
 - **Context:** Nadav, from his phone: "I dont think this part is very ux. Dont like all those buttons, and what

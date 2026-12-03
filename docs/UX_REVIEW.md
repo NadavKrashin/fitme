@@ -91,6 +91,7 @@ These change how the app is organized, so they weren't done unasked. In the orde
 7. **Insights opens with what to buy.** Lead with what the closet already does ("Easiest to style"); buying
    suggestions after.
 8. **Your style is only in Settings and Insights.** After onboarding nothing on Today leads to it.
+   **Nadav, 2026-12-04:** two ways to the same screen is weird. Now Settings only; nothing was added to Today.
 
 ## What's good and should stay
 

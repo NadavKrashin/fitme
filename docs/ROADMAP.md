@@ -171,12 +171,14 @@ See and personalize what FitMe thinks you like: [STYLE_PLAN.md](STYLE_PLAN.md). 
 tried on a phone.
 
 - [x] 1. Engine: stated colors and styles that reorder outfits, forgetting one pairing, bringing a hidden outfit back
-- [x] 2. The Your style screen: what you told FitMe (Settings, Insights, and a card on Today)
+- [x] 2. The Your style screen: what you told FitMe (then from Settings, Insights and a card on Today; now from
+      Settings only, see below)
 - [x] 3. What FitMe learned (with your outfits in those colors) and hidden outfits
 - [x] 4. Asking for taste: a step in onboarding (first a card on Today; Nadav chose onboarding, 2026-12-03)
 - [x] Real fit: the tagger is told what each fit looks like, and the item editor shows Fit as four buttons
 - [x] Fit in Your style ("fitted or relaxed"), with a list for setting each piece's fit (2026-12-03)
 - [ ] Fit on a real closet: set the fit of your own pieces and judge the order
+- [x] One way in: Settings only; the link under Closet → Insights removed (Nadav, 2026-12-04)
 - [x] The editor redone after Nadav's beta ("don't like all those buttons", 2026-12-04): a color palette, styles
       behind one row with what each means, fit as one choice of three, no counts
 - [x] Nadav's answers to the open questions in the plan (2026-12-03; "strength" is still open)

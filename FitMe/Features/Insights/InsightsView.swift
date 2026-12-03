@@ -2,13 +2,12 @@ import FitEngine
 import SwiftData
 import SwiftUI
 
-/// The closet as a whole: what to buy next, what's hard to style, the workhorses, what's resting, and a way to Your
-/// style.
+/// The closet as a whole: what to buy next, what's hard to style, the workhorses and what's resting. It is about the
+/// clothes; what the person likes is Your style, in Settings, and there is one way there.
 /// Pushed from the Closet tab, whose navigation stack opens item details.
 struct InsightsView: View {
     @Environment(\.dependencies) private var dependencies
     @Query(sort: \ItemRecord.name) private var records: [ItemRecord]
-    @Query private var profiles: [StyleProfileRecord]
     @State private var model: InsightsModel?
     /// The suggested piece whose example outfits are showing.
     @State private var openGap: GapSuggestion?
@@ -18,10 +17,6 @@ struct InsightsView: View {
 
     var body: some View {
         let recordsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.itemID, $0) })
-        let hiddenCount = StyleSummary.hiddenOutfits(
-            profiles.first?.profile ?? StyleProfile(),
-            itemsByID: recordsByID.mapValues(\.item)
-        ).count
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
@@ -41,7 +36,6 @@ struct InsightsView: View {
                     .card()
                 }
                 resting
-                taste(hiddenCount: hiddenCount)
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 80)
@@ -161,33 +155,6 @@ struct InsightsView: View {
         // FitMe only knows what was logged here: "never worn" would be a claim about years it didn't see.
         guard let lastWorn = record.lastWorn else { return "No wears logged" }
         return "Last worn \(lastWorn.formatted(.relative(presentation: .named)))"
-    }
-
-    // MARK: Taste
-
-    /// A summary of what FitMe thinks the user likes, and the way to Your style, where it's seen and changed.
-    @ViewBuilder
-    private func taste(hiddenCount: Int) -> some View {
-        let profile = profiles.first?.profile ?? StyleProfile()
-        SectionTitle(text: "Your style")
-        NavigationLink(value: ClosetRoute.style) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("What you like, and what FitMe learned").font(Theme.title(17)).foregroundStyle(Theme.ink)
-                    Text(StyleSummary.line(for: profile, hiddenCount: hiddenCount))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.inkMuted)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.inkMuted)
-            }
-            .card()
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 }
 

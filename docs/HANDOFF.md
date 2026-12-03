@@ -727,7 +727,8 @@ everything to be finished while he was on a flight with no internet, consulting 
 built without his review, and its open choices are his to revisit: the five questions at the end of
 [STYLE_PLAN.md](STYLE_PLAN.md).
 
-- **What it is:** Settings → Your style (also Closet → Insights → Your taste, and a one-time card on Today).
+- **What it is:** Settings → Your style (at first also Closet → Insights → Your taste, and a one-time card on
+  Today; since 2026-12-04 Settings is the only way in).
   - *What you told FitMe:* each color as a chip (tap once to love, twice to avoid, again to clear) with the number
     of pieces it applies to, and up to three styles.
   - *What FitMe learned:* each color pairing it ranks higher or lower, with a Remove and up to two of your saved or
@@ -953,6 +954,21 @@ does the 5/10 mean on the fitted relaxed. Think through this again."
   - Whether Nadav finds it better. If the palette still feels like too much, the next step would be showing only
     what's chosen, with one "Add a color" row.
 
+## One way to Your style (2026-12-04)
+
+Nadav: two ways to the same screen, from the Closet and from Settings, "which is weird".
+
+- **What changed:** the Your style card at the bottom of Closet → Insights is gone. Settings → Your style is the
+  only way in, and the line under that row says what's there ("1 color you love, 2 you avoid · classic, minimal").
+  `ClosetRoute.style` is removed; `YourStyleSection` is new. Why Settings: [DECISIONS.md](DECISIONS.md).
+- **Verified:** `make lint test` and `make verify-release` pass. In the Simulator, Settings shows the row with
+  "1 color you love, 2 you avoid · classic, minimal" under it and opens Your style; Insights ends at "Resting in
+  the closet", with no link.
+- **Codex's review:** two findings, both fixed and not sent back: Settings rebuilt every piece of the closet to
+  count hidden outfits (it now counts from ids, and only when something is hidden), and the roadmap and style plan
+  still described the old ways in.
+- **Not verified:** nothing on a phone. The count fix was run through the tests, not looked at again on screen.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**
@@ -979,7 +995,7 @@ does the 5/10 mean on the fitted relaxed. Think through this again."
    - load the demo closet, plan a real upcoming trip, and judge the bag and the day plans
    - add the Claude API key and tap "Check my bag"; judge the suggestions
    - on Today, tap "Use my calendar"; check the hints for real events
-   - react to a week of suggestions, then look at Closet → Insights → Your taste
+   - react to a week of suggestions, then look at Settings → Your style → What FitMe learned
    - on the trip: wear from "Today in…", then do the debrief at home
 3. **Fix what that finds.** Likely candidates:
    - the day planner's 8 occasion chips per day make long trips a long scroll; consider presets ("same as

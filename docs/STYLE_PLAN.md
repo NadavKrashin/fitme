@@ -16,7 +16,8 @@ so the open choices below were made with Codex and are his to revisit.
 ## What the user gets
 
 A **Your style** screen, opened from Settings and from Insights (where it replaces the "Your taste" card with a
-summary and a link). Three parts:
+summary and a link). _Since 2026-12-04 it opens from Settings only, and its first part looks different; see "The
+editor, redone" at the end._ Three parts:
 
 1. **What you told FitMe.** Set by hand, changeable any time:
    - **Colors:** every color family as a swatch chip with three states: love, no opinion (the default), avoid.
@@ -103,7 +104,8 @@ was removed. Someone who finished onboarding before this isn't asked again; the 
 - **`Features/Style/`:** `StyleView`, `StylePreferencesEditor`, and `StyleSummary` (the pure parts: counts per color,
   outfits with a pairing's colors, hidden outfits that can still be made, the one-line summary).
 - **`FeedbackRecorder`:** `setPreferences`, `forget(_:)`, `bringBack(_:)`.
-- **Insights:** "Your taste" is a summary and a link. **Settings:** a "Your style" row.
+- **Insights:** "Your taste" is a summary and a link (removed 2026-12-04). **Settings:** a "Your style" row, which
+  now carries that summary.
 - **Today:** refreshes when preferences change or the user corrects what was learned (`TodayRefreshKey` holds
   `correctedAt`), and not on a ♥, a ✕ or the Undo of one. After a correction it stops hiding outfits the profile no
   longer rejects. A search that finishes after a newer one started is dropped, and so is a stylist answer from
@@ -343,3 +345,5 @@ leaning is gone).
   pieces are still Regular, under the link to the fit list.
 - The design was put to Codex with Nadav's screenshots before building; what it changed and what wasn't adopted
   is in [DECISIONS.md](DECISIONS.md).
+- **One way in (2026-12-04):** Settings → Your style. The card on Today went on 2026-12-03 (taste moved into
+  onboarding) and the link under Closet → Insights on 2026-12-04, when Nadav found two ways to one screen weird.

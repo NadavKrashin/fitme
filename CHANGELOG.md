@@ -10,6 +10,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
     in your closet wait behind one line.
   - Styles are one row; it opens a list that says what each style means ("Preppy: collars, chinos and neat knits").
   - Fit is one choice of three, **Fitted / No preference / Relaxed**, with no counts.
+- Your style is reached from Settings only, where its row now says what you've told FitMe. The second link to it,
+  under Closet → Insights, is gone.
 - A new app icon: a bold hanger on warm orange, its hook a ring so it is also a head over shoulders. It replaces
   the thin hanger on a dark background, has its own look for dark and tinted home screens, and greets you on the
   welcome screen.
@@ -25,7 +27,7 @@ User-visible changes per production release. Add entries under **Unreleased** as
   - Trips ask for clothes before you plan one, the wizard's Next button can be read, and the packing list says
     how its count relates to the trip's.
   - Plainer words throughout: Dress code (not "Formality 4"), Must-pack pieces, No wears logged, Easiest to style.
-- New: **Your style** (Settings → Your style, or Closet → Insights). Tell FitMe the colors you love and the ones you
+- New: **Your style** (Settings → Your style). Tell FitMe the colors you love and the ones you
   avoid, and up to three styles you lean to. Outfits in colors you love come first and ones you avoid come last, on
   Today, in swaps and in trips. A color you avoid can still appear when your closet has little else for the day.
 - Your style also shows what FitMe learned from your ♥, ✕ and "Wear this": each color pairing it ranks higher or

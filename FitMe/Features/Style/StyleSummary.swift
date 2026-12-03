@@ -118,10 +118,21 @@ enum StyleSummary {
     /// The outfits hidden with ✕ whose every piece is still in the closet.
     static func hiddenOutfits(_ profile: StyleProfile, itemsByID: [String: Item]) -> [HiddenOutfit] {
         profile.rejectedOutfitIDs.sorted().compactMap { id in
-            let pieces = id.split(separator: "+").map { itemsByID[String($0)] }
-            guard !pieces.isEmpty, !pieces.contains(where: { $0 == nil }) else { return nil }
-            return HiddenOutfit(id: id, outfit: Outfit(items: pieces.compactMap(\.self)))
+            guard let pieces = pieceIDs(ofHidden: id, inCloset: { itemsByID[$0] != nil }) else { return nil }
+            return HiddenOutfit(id: id, outfit: Outfit(items: pieces.compactMap { itemsByID[$0] }))
         }
+    }
+
+    /// How many of those there are, from the closet's ids alone: for a line that only says the number, without
+    /// building every piece.
+    static func hiddenCount(_ profile: StyleProfile, closetIDs: Set<String>) -> Int {
+        profile.rejectedOutfitIDs.count { pieceIDs(ofHidden: $0, inCloset: closetIDs.contains) != nil }
+    }
+
+    /// The pieces an outfit was hidden under, when every one of them is still in the closet.
+    private static func pieceIDs(ofHidden id: String, inCloset: (String) -> Bool) -> [String]? {
+        let ids = id.split(separator: "+").map(String.init)
+        return !ids.isEmpty && ids.allSatisfy(inCloset) ? ids : nil
     }
 
     /// One line for the link to Your style: "2 colors you love, 1 you avoid · 3 learned pairings · 2 hidden outfits".

@@ -81,7 +81,6 @@ struct ClosetView: View {
             .navigationDestination(for: ClosetRoute.self) { route in
                 switch route {
                 case .insights: InsightsView()
-                case .style: StyleView()
                 }
             }
             .searchable(text: $filter.search, prompt: "Search items or brands")
@@ -298,5 +297,4 @@ struct ClosetView: View {
 /// views: an item pushed by value from a view pushed by destination pops that view instead.
 enum ClosetRoute: Hashable {
     case insights
-    case style
 }

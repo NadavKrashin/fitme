@@ -68,6 +68,9 @@ struct StyleTests {
         let hidden = StyleSummary.hiddenOutfits(profile, itemsByID: itemsByID)
 
         #expect(hidden.map(\.id) == ["t07+b04+s03"])
+        // Settings only says how many, and counts them from the closet's ids without building the pieces.
+        #expect(StyleSummary.hiddenCount(profile, closetIDs: Set(itemsByID.keys)) == 1)
+        #expect(StyleSummary.hiddenCount(profile, closetIDs: ["t07", "b04"]) == 0)
     }
 
     @Test func theSummaryLineSaysWhatIsSetAndLearned() {

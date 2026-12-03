@@ -186,10 +186,9 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
   - hard to style
   - workhorses
   - resting (never worn after 14 days, or not worn for 60)
-  - your taste: a one-line summary that opens Your style
 - **Your style:** `Features/Style/` (`StyleView`, `StylePreferencesEditor`, `PieceFitsView`, and `StyleSummary`
-  for the parts worked out apart from the screen). Opened from Settings and Insights; a new user sets it in
-  onboarding.
+  for the parts worked out apart from the screen). Opened from Settings only (`YourStyleSection`, whose footer is
+  `StyleSummary.line`); a new user sets it in onboarding.
   - Stated taste is `StylePreferences` inside `StyleProfile`: colors loved and avoided, styles, and a fit leaning
     (fitted or relaxed). It changes `ScoreBreakdown.ranked`, which every ordering reads
     (`ScoredOutfit.rankScore`), and never `total`, which ratings and thresholds read.
