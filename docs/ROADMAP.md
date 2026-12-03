@@ -189,6 +189,12 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
       ("not now", 2026-12-03); the other seven are open
 - [ ] Watch three new testers go through the first five minutes
 
+## App icon (2026-12-04)
+
+- [x] A new icon with more pop: a checked tee on warm orange, with dark and tinted appearances; staging on blue
+      with a β; the logo on the welcome screen
+- [ ] Nadav looks at it on his own home screen (FitMe β), in light, dark and tinted
+
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:

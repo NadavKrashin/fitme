@@ -65,7 +65,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         page(
-            symbol: "hanger",
+            mark: .logo,
             title: "Welcome to FitMe",
             message: "Your clothes, in one place, and the outfits they make."
         ) {
@@ -80,7 +80,7 @@ struct OnboardingView: View {
 
     private var weather: some View {
         page(
-            symbol: "cloud.sun",
+            mark: .symbol("cloud.sun"),
             title: "Dressed for the weather",
             message: "FitMe uses your approximate location, rounded to about 1 km, to get today's weather. Without "
                 + "it, you set the temperature yourself."
@@ -115,7 +115,7 @@ struct OnboardingView: View {
     private var style: some View {
         let preferences = profiles.first?.profile.preferences ?? StylePreferences()
         return page(
-            symbol: "paintpalette",
+            mark: .symbol("paintpalette"),
             title: "What do you like to wear?",
             message: "FitMe puts the outfits you'd pick first. You can change this any time in Settings, under "
                 + "Your style."
@@ -132,7 +132,7 @@ struct OnboardingView: View {
 
     private var closet: some View {
         page(
-            symbol: "camera",
+            mark: .symbol("camera"),
             title: "Add your first clothes",
             message: "Three photos are enough for a first outfit: a top, bottoms and shoes. Take them now or choose "
                 + "photos you already have. "
@@ -175,17 +175,17 @@ struct OnboardingView: View {
     }
 
     private func page(
-        symbol: String,
+        mark: PageMark,
         title: String,
         message: String,
         @ViewBuilder actions: () -> some View
     ) -> some View {
-        page(symbol: symbol, title: title, message: message, content: { EmptyView() }, actions: actions)
+        page(mark: mark, title: title, message: message, content: { EmptyView() }, actions: actions)
     }
 
     /// `content` goes under the message, for a page that shows or asks for more.
     private func page(
-        symbol: String,
+        mark: PageMark,
         title: String,
         message: String,
         @ViewBuilder content: () -> some View,
@@ -193,10 +193,7 @@ struct OnboardingView: View {
     ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: symbol)
-                    .font(.system(size: 34))
-                    .foregroundStyle(Theme.terracotta)
-                    .accessibilityHidden(true)
+                mark.accessibilityHidden(true)
                 Text(title)
                     .font(Theme.title(32))
                     .foregroundStyle(Theme.ink)
@@ -218,6 +215,26 @@ struct OnboardingView: View {
             .padding(.horizontal, Theme.gutter)
             .padding(.vertical, 12)
             .background(Theme.canvas)
+        }
+    }
+}
+
+/// What sits above a page's title: the app's logo on the welcome page, a symbol on the others.
+private enum PageMark: View {
+    case logo
+    case symbol(String)
+
+    var body: some View {
+        switch self {
+        case .logo:
+            Image(.logo)
+                .resizable()
+                .frame(width: Theme.logoSide, height: Theme.logoSide)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.logoRadius, style: .continuous))
+        case let .symbol(name):
+            Image(systemName: name)
+                .font(.system(size: 34))
+                .foregroundStyle(Theme.terracotta)
         }
     }
 }

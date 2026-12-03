@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-12-03._
+_Last updated: 2026-12-04._
 
 ## Code reviews always include Codex
 
@@ -900,6 +900,28 @@ and what is proposed are in [UX_REVIEW.md](UX_REVIEW.md).
   - The fixes from Codex's code review were made after the Simulator walk, except that Today was looked at again.
   - Whether any of this helps a real new user. Nobody outside has tried the app.
 
+## New app icon (2026-12-04)
+
+Nadav: "Work on the app logo, make it more pop and modern. Consult with codex if needed."
+
+- **What changed:** the icon is a cream T-shirt with a check cut through it, on a warm orange gradient. It replaces
+  Apple's thin `hanger` symbol on navy-brown. The why and the runner-up are in [DECISIONS.md](DECISIONS.md).
+  - Dark and tinted appearances are new (`icon-1024-dark.png`, `icon-1024-tinted.png` in each `.appiconset`).
+  - FitMe β is the tee on blue with a β where the check is.
+  - The welcome screen shows the logo (`Logo.imageset`; size and corner in `Theme`).
+  - `make icons` redraws all of it from `scripts/make-app-icons.swift`. Change the script, never the PNGs.
+- **With Codex (gpt-6.2-sol):** it proposed five directions, judged three contact sheets of eighteen candidates, and
+  reviewed the code. Its two findings were both fixed: the beta icon was identical to production when tinted
+  (hence the β), and the logo's corner radius was hard-coded in the view.
+- **Verified:** `make lint test` and `make verify-release` pass. In the Simulator (iPhone 18 Pro), a Debug and a
+  Release build side by side show the blue and the orange icon on the home screen, and a fresh install shows the
+  logo on the welcome screen.
+- **Not verified:**
+  - Nothing on a phone, and not the dark or tinted home screen anywhere: the Simulator's home screen was left in
+    its default look. The dark and tinted files were only looked at as images.
+  - That App Store Connect accepts the new icon set. The staging upload from this push is the first test.
+  - Whether Nadav likes it. It is a matter of taste, and the old icon comes back with a `git revert`.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**
@@ -907,6 +929,8 @@ and what is proposed are in [UX_REVIEW.md](UX_REVIEW.md).
      fit in Your style is being built from the plan there.
 
 0. **Try on FitMe β:**
+   - Look at the new icon on your home screen, in light, dark and tinted (long-press the home screen → Edit →
+     Customize). Say if you'd rather have another direction; the runner-up was a bold hanger whose hook is a head.
    - Delete and reinstall to see onboarding ask for taste; then judge Today's order with two or three colors loved
      and one avoided.
    - Photograph a watch and a chain or ring: does the cut-out keep them, and are the category, metal and dress

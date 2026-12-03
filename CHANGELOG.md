@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- A new app icon: a T-shirt with a check, on warm orange. It replaces the thin hanger on a dark background, has its
+  own look for dark and tinted home screens, and greets you on the welcome screen.
 - A pass over the whole app for clarity, from a review of every screen:
   - FitMe no longer asks for your location right after you said "Not now". Today's weather card offers it, and
     takes you to Settings if you refused.

@@ -5,6 +5,31 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: The app icon is a checked tee, drawn in code
+
+- **Context:** Nadav asked for a logo with "more pop", more modern. The old icon was Apple's `hanger` symbol, thin
+  and white on a dull navy-to-brown gradient: about 2 px of line at home-screen size, the mark of every closet
+  app, and a symbol Apple's license doesn't allow in an app icon.
+- **Decision:**
+  - The mark is a short-sleeved tee with a check cut through it: your clothes, and an outfit picked for you. It
+    is a solid shape, so it has weight at 60 px.
+  - Production is cream on a warm orange gradient (`#FFA354` to `#F4613D` to `#CE4738`), the app's terracotta
+    turned up. The dark appearance moves the orange into the tee on an espresso field; the tinted one is
+    grayscale.
+  - Staging is the tee on blue with a β cut through it where production has the check, and no "STAGING" band.
+    The two used to be told apart by an orange band. Blue does it at a glance; the β does it on a tinted home
+    screen, where both icons are gray (Codex's review caught that they were identical there).
+  - `scripts/make-app-icons.swift` draws everything as vector paths (`make icons`). There is no drop shadow under
+    the mark: it blurred the hem at small sizes, and iOS adds its own depth.
+  - The welcome screen shows the production icon (`Logo.imageset`, written by the same script) where it showed
+    the hanger symbol. The hanger stays as the Closet tab's symbol.
+- **How it was chosen:** eighteen candidates in three rounds, with Codex (gpt-6.2-sol) proposing directions and
+  then judging contact sheets at 420, 120 and 60 px. Codex and Claude both picked the checked tee. The runner-up
+  was a bold hanger whose hook closes into a ring, so it also reads as a head and shoulders ("fit for me"); it
+  reads as "my closet" first and has less weight when small.
+- **Why not generated art:** a mark this simple is sharper as paths, costs no image credits, and can be re-rendered
+  for any appearance.
+
 ### 2026-12-03: FitMe asks for location only on a tap, and Today leads with an outfit
 
 - **Context:** the UX review ([UX_REVIEW.md](UX_REVIEW.md)). Two of its fixes change behaviour, not words.

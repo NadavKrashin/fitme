@@ -33,7 +33,7 @@ FitMe is a local-first iOS app with two layers:
 | `FitMe/Services/` | Side-effecting services behind protocols: `SecretStore` (Keychain), `Claude/ClaudeClient` (Messages API over an `HTTPTransport`, routed by `ClaudeAccess`: proxy, own key, or unavailable; `AppAttest`), `Tagging/ClaudeTaggingService`, `ImagePipeline` (Vision cutout, box crop, colors), `Weather/OpenMeteoWeatherService` + `CoreLocationLocator`, `Stylist/ClaudeStylist`. |
 | `FitMe/UI/` | Design system (`Theme` tokens, `Components`: cards, pills, toasts, `ChipButton`), shared views (`ItemThumbnail`, `OutfitCollage`/`OutfitCard`, `ItemEditorSections`), display helpers, `PreviewData` (Debug only). |
 | `FitMe/DemoData/` | Staging-only menswear demo closet (`DemoCloset.json`) and its product-photo cutouts (`Images/demo-<id>.png`). Excluded from Release. |
-| `FitMe/Resources/` | Asset catalog: app icons (prod and staging) and the accent color. |
+| `FitMe/Resources/` | Asset catalog: app icons (prod and staging; light, dark and tinted), the logo and the accent color. |
 | `FitMeTests/` | App unit tests (Swift Testing), run in the Debug configuration. |
 | `Packages/FitEngine/` | The engine and its tests, plus a frozen fixture closet. |
 | `server/claude-proxy/` | The Claude proxy, a Cloudflare Worker (TypeScript): App Attest checks, per-device allowances, forwarding to the Messages API. See "Claude proxy" below. |
@@ -70,8 +70,8 @@ this.
 
 ## Environments
 
-- **Debug and Staging** define `STAGING`: bundle ID `…fitme.staging`, display name "FitMe β", orange icon, demo
-  closet available.
+- **Debug and Staging** define `STAGING`: bundle ID `…fitme.staging`, display name "FitMe β", blue icon (production's is
+  orange), demo closet available.
 - **Release** is production: bundle ID `…fitme`. The demo closet resource is excluded and its code is compiled out;
   `scripts/verify-release.sh` enforces this.
 - See [RELEASE_PROCESS.md](RELEASE_PROCESS.md).

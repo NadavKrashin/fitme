@@ -52,6 +52,9 @@ enum Theme {
     // MARK: Shape
 
     static let cardRadius: CGFloat = 22
+    /// The logo is the app icon at 72 points; this is the corner iOS gives an icon that size.
+    static let logoSide: CGFloat = 72
+    static let logoRadius: CGFloat = 16
     static let gutter: CGFloat = 20
 
     /// Serif navigation titles on the paper canvas, applied once at launch to every navigation bar.
