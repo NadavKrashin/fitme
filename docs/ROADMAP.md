@@ -78,6 +78,11 @@ Goal: catalog about 100 items in **under 60–90 minutes**, with at least 85% of
   - re-adding created duplicates → SHA-256 fingerprints skip them
 - [ ] Re-check worn-photo cutouts after the crop fix, and time a full closet (target under 90 minutes for 100
   items).
+- [x] Studio photos (Nadav, 2026-12-05): any casual photo comes out looking like a shop photo. The phone corrects
+  light, picks the piece, turns it upright and frames it; Google's image model redraws it flat and clean, checked
+  by color.
+  - [ ] A real redraw on Nadav's three photos through the staging proxy; tune the prompt and thresholds.
+  - [ ] Production proxy with the Google key, after he's happy with staging.
 
 ## Phase 2: Outfit engine in daily use
 

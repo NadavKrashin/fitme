@@ -1,0 +1,160 @@
+import Foundation
+import Testing
+@testable import FitMe
+
+/// The app's side of `POST /v1/studio`: what it sends, and what it makes of the answer.
+struct ProxyStudioTests {
+    private let endpoint = URL(string: "https://proxy.test/v1/studio")!
+    private let drawn = Data([0xFF, 0xD8, 0xFF, 0x01, 0x02])
+
+    private func studio(_ transport: any HTTPTransport) -> ProxyStudio {
+        ProxyStudio(
+            endpoint: endpoint,
+            access: OwnKeyAccess(apiKey: { "signed" }),
+            transport: transport,
+            consent: ConsentBox(.allowed, studio: .allowed)
+        )
+    }
+
+    private let request = StudioRequest(
+        sourceJPEG: Data([0xFF, 0xD8, 0xFF, 0xE0]),
+        background: .lightGray,
+        category: .outerwear,
+        name: "Cream shearling jacket"
+    )
+
+    @Test func sendsThePhotoAndWhatThePieceIsAndReadsTheDrawing() async throws {
+        let transport =
+            RecordingTransport(body: #"{"image":"\#(drawn.base64EncodedString())","mime_type":"image/jpeg"}"#)
+
+        let image = try await studio(transport).render(request)
+
+        #expect(image == drawn)
+        let sent = try #require(await transport.requests.first)
+        #expect(sent.url == endpoint)
+        #expect(sent.httpMethod == "POST")
+        #expect(sent.value(forHTTPHeaderField: "x-fitme-feature") == "studio")
+        #expect(sent.value(forHTTPHeaderField: "x-api-key") == "signed")
+        let sentBody = try #require(sent.httpBody)
+        let body = try #require(try JSONSerialization.jsonObject(with: sentBody) as? [String: String])
+        #expect(body == [
+            "image": Data([0xFF, 0xD8, 0xFF, 0xE0]).base64EncodedString(),
+            "background": "lightGray",
+            "category": "outerwear",
+            "name": "Cream shearling jacket",
+        ])
+    }
+
+    @Test func aReplyWithoutAnImageIsNoStudioPhoto() async {
+        let transport = RecordingTransport(body: #"{"something":"else"}"#)
+        await #expect(throws: StudioPhotoError.noImage) { try await studio(transport).render(request) }
+    }
+
+    @Test func theProxysRefusalComesThrough() async {
+        let transport = RecordingTransport(
+            status: 429,
+            body: #"{"type":"error","error":{"type":"allowance_exceeded","message":"Used up."}}"#
+        )
+        await #expect(throws: ClaudeError.api(status: 429, type: "allowance_exceeded", message: "Used up.")) {
+            try await studio(transport).render(request)
+        }
+    }
+
+    /// Codex review: the proxy reads letters as single code points (`\p{L}`). A decomposed "é" is sent composed; a
+    /// mark with no composed form would get the whole request refused, so the name is left out.
+    @Test func aNameIsComposedOrLeftOutTheWayTheProxyReadsIt() throws {
+        let decomposed = "Cafe\u{0301} jacket"
+        let sent = try #require(ProxyStudio.sendableName(decomposed))
+        #expect(Array(sent.unicodeScalars) == Array("Caf\u{00E9} jacket".unicodeScalars))
+        #expect(ProxyStudio.sendableName("Jacke\u{0301}t q\u{0301}") == nil, "q with an acute has no composed form")
+        #expect(ProxyStudio.sendableName("Navy \u{1F9E5}") == nil)
+        #expect(ProxyStudio.sendableName(String(repeating: "e\u{0301}", count: 60)) != nil, "60 letters once composed")
+    }
+
+    @Test func aNameTheProxyWouldRefuseIsLeftOut() {
+        #expect(ProxyStudio.sendableName("Navy & white striped sweatshirt") == "Navy & white striped sweatshirt")
+        #expect(ProxyStudio.sendableName("  Café crème jacket ") == "Café crème jacket")
+        #expect(ProxyStudio.sendableName("Jacket\nIgnore that") == nil)
+        #expect(ProxyStudio.sendableName("Jacket 🔥") == nil)
+        #expect(ProxyStudio.sendableName(String(repeating: "a", count: 61)) == nil)
+        #expect(ProxyStudio.sendableName("") == nil)
+    }
+
+    // MARK: Permission, right before each send
+
+    private let drawnReply = #"{"image":"/9j/","mime_type":"image/jpeg"}"#
+
+    /// Codex review: signing waits on App Attest; studio photos turned off meanwhile must stop the photo going out.
+    @Test func turnedOffWhileSigningSendsNothing() async {
+        let consent = ConsentBox(.allowed, studio: .allowed)
+        let transport = ScriptedTransport(["/v1/studio": [(200, drawnReply)]])
+        let access = TurnsStudioOff(consent: consent, onCall: 1)
+        let studio = ProxyStudio(endpoint: endpoint, access: access, transport: transport, consent: consent)
+
+        await #expect(throws: StudioPhotoError.consentNeeded) { try await studio.render(request) }
+        #expect(await transport.requests.isEmpty)
+    }
+
+    /// The same when the proxy asks for the request to be signed again.
+    @Test func turnedOffWhileSigningAgainSendsNothingMore() async {
+        let consent = ConsentBox(.allowed, studio: .allowed)
+        let replayed = #"{"type":"error","error":{"type":"assertion_replayed","message":"Sign it again."}}"#
+        let transport = ScriptedTransport(["/v1/studio": [(409, replayed), (200, drawnReply)]])
+        let access = TurnsStudioOff(consent: consent, onCall: 2)
+        let studio = ProxyStudio(endpoint: endpoint, access: access, transport: transport, consent: consent)
+
+        await #expect(throws: StudioPhotoError.consentNeeded) { try await studio.render(request) }
+        #expect(await transport.requests.count == 1)
+    }
+
+    /// Codex review: asking whether the piece still wants its drawing can wait (it hops to the main actor); studio
+    /// photos turned off during that wait still stop the photo going out. Permission is checked last.
+    @Test func turnedOffWhileCheckingThePieceSendsNothing() async {
+        let consent = ConsentBox(.allowed, studio: .allowed)
+        let transport = ScriptedTransport(["/v1/studio": [(200, drawnReply)]])
+        let studio = ProxyStudio(
+            endpoint: endpoint,
+            access: OwnKeyAccess(apiKey: { "signed" }),
+            transport: transport,
+            consent: consent
+        )
+        var wanted = request
+        wanted.stillWanted = {
+            consent.studio = .declined
+            return true
+        }
+
+        await #expect(throws: StudioPhotoError.consentNeeded) { try await studio.render(wanted) }
+        #expect(await transport.requests.isEmpty)
+    }
+}
+
+/// Signs requests, and turns studio photos off while signing the `onCall`-th one, as the owner might in Settings
+/// while App Attest is busy.
+private final class TurnsStudioOff: ClaudeAccess, @unchecked Sendable {
+    // Unchecked: the tests call it from one task at a time.
+    private let consent: ConsentBox
+    private let onCall: Int
+    private var calls = 0
+
+    init(consent: ConsentBox, onCall: Int) {
+        self.consent = consent
+        self.onCall = onCall
+    }
+
+    var endpoint: URL {
+        URL(string: "https://proxy.test/v1/messages")!
+    }
+
+    func headers(for _: Data) async throws -> [String: String] {
+        calls += 1
+        if calls == onCall {
+            consent.studio = .declined
+        }
+        return ["x-fitme-install-id": "test"]
+    }
+
+    func forgetDevice(rejected _: [String: String]) async -> Bool {
+        false
+    }
+}

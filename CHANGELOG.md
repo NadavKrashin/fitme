@@ -5,6 +5,19 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **Studio photos.** Take a photo of a piece wherever it lies, on the bed, in poor light, crumpled, and FitMe makes
+  it look like a shop's product photo:
+  - On your iPhone, every photo is cleaned first: the light and color are corrected, the piece you're adding is cut
+    away from whatever else is in the shot, turned the right way up and straightened, and framed like the rest of
+    your closet.
+  - Then, if you allow it, an AI image model (Google's) redraws it as a studio photo: laid out flat, no wrinkles,
+    hanger or background, with the same colors and details. If the colors come out different, FitMe keeps your
+    cleaned-up photo.
+  - Switch between **Studio** and **Your photo** on the piece in the inbox or in your closet. **Make a studio
+    photo** tries again.
+  - Studio photos ask for their own permission the first time, need Claude to be on, and can be turned off in
+    Settings. Only the area around the piece is sent, never the whole photo. Pieces already in your closet aren't
+    changed.
 - **Change your outfits during a trip.** Things you add to the bag once the trip has started don't change the
   outfits you've planned:
   - Each new piece shows under **New in your bag**, with the soonest outfit it works in ("Wear it tonight").

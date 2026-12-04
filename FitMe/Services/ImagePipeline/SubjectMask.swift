@@ -7,6 +7,9 @@ import Foundation
 /// as everything that isn't background reachable from the border. The repaired mask keeps what Apple found plus those
 /// plain-background regions that touch it, so a stray logo or watermark stays out. A busy background leaves Apple's
 /// mask as it is.
+///
+/// Where Vision isn't there (the Simulator) or finds nothing, a plain background alone is enough to find the item: the
+/// standalone mode. It also cuts a studio photo out of the plain background it was drawn on.
 enum SubjectMask {
     /// An opaque photo's pixels: RGBA, row by row from the top.
     struct Bitmap {
@@ -15,22 +18,73 @@ enum SubjectMask {
         let rgba: [UInt8]
     }
 
-    /// How far a pixel may be from the background color (largest channel difference, 0...255) and still be background.
-    private static let tolerance = 40
+    /// How background is told from the item on a plain background.
+    struct Keying {
+        /// How far a pixel may be from the background color (largest channel difference, 0...255) and still be
+        /// background.
+        let tolerance: Int
+        /// On a neutral background, a gray no more colorful than `shadowChroma` and at most this much darker is a
+        /// shadow. 0: nothing darker than the background is.
+        let shadowDepth: Int
+
+        /// A photo someone took: a sheet or a shop's backdrop, unevenly lit, with soft shadows around the item.
+        static let photo = Keying(tolerance: 40, shadowDepth: 80)
+        /// A studio photo drawn on white or gray: an even background, so a white or pale gray piece on gray (the
+        /// background chosen for it) is still told apart. A shadow may be only faint, or a light gray piece
+        /// on white would count as one.
+        static let studio = Keying(tolerance: 24, shadowDepth: 30)
+    }
+
     /// Share of border pixels that must be background-colored for the background to count as plain.
     private static let plainBorderShare = 0.9
-    /// On a neutral background, a gray no more colorful than this and at most `shadowDepth` darker is a shadow.
     private static let shadowChroma = 14
-    private static let shadowDepth = 80
+    /// The most parts the standalone mode returns, largest first: as many as Vision's instances are capped at.
+    static let mostParts = 8
+    /// A part of the standalone mode's foreground smaller than this share of the photo is a speck, not a piece.
+    private static let smallestPart = 0.005
 
-    /// Apple's mask (0...1 per pixel), with the parts of the item a plain background shows it missed set to 1.
+    /// Apple's mask (0...255 per pixel), with the parts of the item a plain background shows it missed set to 255.
     /// Background the item encloses stays as Apple judged it: the inside of a coiled belt, or the gap between a bag's
     /// handles, is not the item.
-    static func repaired(_ mask: [Float], photo: Bitmap) -> [Float] {
-        guard mask.count == photo.width * photo.height, let plain = plainBackground(of: photo) else { return mask }
-        let seeds = mask.indices.filter { mask[$0] > 0.5 && plain.foreground[$0] }
-        let item = flood(from: seeds, through: plain.foreground, width: photo.width)
-        return mask.indices.map { item[$0] && !plain.enclosedBackground[$0] ? 1 : mask[$0] }
+    static func repaired(_ mask: [UInt8], photo: Bitmap) -> [UInt8] {
+        repaired([mask], photo: photo)[0]
+    }
+
+    /// Each of several masks of one photo repaired, reading its background once. Masks are a byte a pixel and are
+    /// replaced one at a time, so eight of a 1600-pixel photo stay about 15 MB.
+    static func repaired(_ masks: [[UInt8]], photo: Bitmap) -> [[UInt8]] {
+        let count = photo.width * photo.height
+        guard masks.contains(where: { $0.count == count }), let plain = plainBackground(of: photo, keying: .photo)
+        else { return masks }
+        var repaired = masks
+        for index in repaired.indices where repaired[index].count == count {
+            let mask = repaired[index]
+            let seeds = mask.indices.filter { mask[$0] > 127 && plain.foreground[$0] }
+            let item = flood(from: seeds, through: plain.foreground, width: photo.width)
+            repaired[index] = mask.indices.map { item[$0] && !plain.enclosedBackground[$0] ? 255 : mask[$0] }
+        }
+        return repaired
+    }
+
+    /// The standalone mode: on a photo whose border is one plain color, each separate thing on it (a shirt; each shoe
+    /// of a pair), as a mask of 0 and 255 per pixel, largest first. Background the item encloses is left out, as in
+    /// `repaired`. Empty when the border isn't plain or nothing but specks is on it.
+    static func parts(onPlainBackground photo: Bitmap, keying: Keying) -> [[UInt8]] {
+        guard let plain = plainBackground(of: photo, keying: keying) else { return [] }
+        let item = plain.foreground.indices.map { plain.foreground[$0] && !plain.enclosedBackground[$0] }
+        let smallest = Int(smallestPart * Double(item.count))
+        // Capped before a full mask is built for each: a photo of beads or buttons has hundreds of regions.
+        return regions(of: item, width: photo.width)
+            .filter { $0.count >= smallest }
+            .sorted { $0.count > $1.count }
+            .prefix(mostParts)
+            .map { region in
+                var mask = [UInt8](repeating: 0, count: item.count)
+                for index in region {
+                    mask[index] = 255
+                }
+                return mask
+            }
     }
 
     /// On a photo whose border is one plain color: the foreground (what the border can't reach through
@@ -38,19 +92,26 @@ enum SubjectMask {
     /// A hole is told from a pale patch of the item by what's in it: the background's own color shows through a
     /// hole, along with any shadow beside it, while a light grey print is shadow-colored all over. Nil when the
     /// border isn't one plain color.
-    private static func plainBackground(of photo: Bitmap) -> (foreground: [Bool], enclosedBackground: [Bool])? {
+    private static func plainBackground(
+        of photo: Bitmap,
+        keying: Keying
+    ) -> (foreground: [Bool], enclosedBackground: [Bool])? {
         let count = photo.width * photo.height
         guard photo.width > 2, photo.height > 2, photo.rgba.count == count * 4 else { return nil }
         let border = borderIndices(width: photo.width, height: photo.height)
         let background = medianColor(of: border, in: photo)
-        let colors = (0 ..< count).map { color(at: $0, in: photo) }
-        let passable = colors.map { isBackground($0, comparedWith: background) }
+        // Colors are read as needed, not kept: a list of them for a 1600-pixel photo would take 46 MB.
+        let passable = (0 ..< count).map { isBackground(
+            color(at: $0, in: photo),
+            comparedWith: background,
+            keying: keying
+        ) }
         let plain = border.count { passable[$0] }
         guard Double(plain) >= plainBorderShare * Double(border.count) else { return nil }
         let foreground = flood(from: border, through: passable, width: photo.width).map { !$0 }
         let enclosedPale = (0 ..< count).map { passable[$0] && foreground[$0] }
         let showingBackground = (0 ..< count).filter {
-            enclosedPale[$0] && colors[$0].difference(from: background) <= tolerance
+            enclosedPale[$0] && color(at: $0, in: photo).difference(from: background) <= keying.tolerance
         }
         return (foreground, flood(from: showingBackground, through: enclosedPale, width: photo.width))
     }
@@ -78,12 +139,13 @@ enum SubjectMask {
         return Color(r: Int(photo.rgba[offset]), g: Int(photo.rgba[offset + 1]), b: Int(photo.rgba[offset + 2]))
     }
 
-    private static func isBackground(_ pixel: Color, comparedWith background: Color) -> Bool {
-        if pixel.difference(from: background) <= tolerance {
+    private static func isBackground(_ pixel: Color, comparedWith background: Color, keying: Keying) -> Bool {
+        if pixel.difference(from: background) <= keying.tolerance {
             return true
         }
         return background.chroma <= shadowChroma && pixel.chroma <= shadowChroma
-            && pixel.lightness < background.lightness && pixel.lightness >= background.lightness - shadowDepth
+            && pixel.lightness < background.lightness
+            && pixel.lightness >= background.lightness - keying.shadowDepth
     }
 
     private static func medianColor(of indices: [Int], in photo: Bitmap) -> Color {
@@ -102,6 +164,28 @@ enum SubjectMask {
         return rows + columns
     }
 
+    /// The separate regions of `open` pixels, each as its pixels' indices.
+    private static func regions(of open: [Bool], width: Int) -> [[Int]] {
+        var taken = [Bool](repeating: false, count: open.count)
+        var regions: [[Int]] = []
+        var pending: [Int] = []
+        for start in open.indices where open[start] && !taken[start] {
+            var region: [Int] = []
+            taken[start] = true
+            pending.append(start)
+            while let index = pending.popLast() {
+                region.append(index)
+                forEachNeighbor(of: index, width: width, count: open.count) { neighbor in
+                    guard open[neighbor], !taken[neighbor] else { return }
+                    taken[neighbor] = true
+                    pending.append(neighbor)
+                }
+            }
+            regions.append(region)
+        }
+        return regions
+    }
+
     /// Every pixel reachable from `seeds` through `open` pixels, moving up, down, left and right.
     private static func flood(from seeds: [Int], through open: [Bool], width: Int) -> [Bool] {
         var reached = [Bool](repeating: false, count: open.count)
@@ -113,21 +197,25 @@ enum SubjectMask {
         }
         seeds.forEach(visit)
         while let index = pending.popLast() {
-            let x = index % width
-            if x > 0 {
-                visit(index - 1)
-            }
-            if x < width - 1 {
-                visit(index + 1)
-            }
-            if index >= width {
-                visit(index - width)
-            }
-            if index + width < open.count {
-                visit(index + width)
-            }
+            forEachNeighbor(of: index, width: width, count: open.count, visit)
         }
         return reached
+    }
+
+    private static func forEachNeighbor(of index: Int, width: Int, count: Int, _ body: (Int) -> Void) {
+        let x = index % width
+        if x > 0 {
+            body(index - 1)
+        }
+        if x < width - 1 {
+            body(index + 1)
+        }
+        if index >= width {
+            body(index - width)
+        }
+        if index + width < count {
+            body(index + width)
+        }
     }
 }
 
@@ -148,42 +236,61 @@ extension SubjectMask.Bitmap {
         guard drawn else { return nil }
         self.init(width: width, height: height, rgba: rgba)
     }
+
+    /// The pixels as an opaque image.
+    var image: CGImage? {
+        var copy = rgba
+        return copy.withUnsafeMutableBytes { buffer in
+            SubjectMask.context(width: width, height: height, data: buffer.baseAddress)?.makeImage()
+        }
+    }
 }
 
 extension SubjectMask {
-    /// A Vision mask (one 32-bit float per pixel) as values row by row from the top, or nil if it isn't that format.
-    static func values(of buffer: CVPixelBuffer) -> [Float]? {
+    /// A Vision mask (one 32-bit float per pixel) as a byte per pixel (0...255), row by row from the top, or nil if it
+    /// isn't that format. A byte, not a float: eight masks of a 1600-pixel photo as floats would take 61 MB.
+    static func alpha(of buffer: CVPixelBuffer) -> [UInt8]? {
         guard CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float else { return nil }
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
         let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
         let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
-        return (0 ..< height).flatMap { y in
+        var alpha = [UInt8](repeating: 0, count: width * height)
+        for y in 0 ..< height {
             let row = base.advanced(by: y * rowBytes).assumingMemoryBound(to: Float.self)
-            return (0 ..< width).map { row[$0] }
+            for x in 0 ..< width {
+                alpha[y * width + x] = UInt8((min(max(row[x], 0), 1) * 255).rounded())
+            }
         }
+        return alpha
     }
 
-    /// The photo with `alpha` as its transparency, cropped to the visible pixels; nil if nothing is visible.
-    static func cutout(_ photo: Bitmap, alpha: [Float]) -> CGImage? {
+    /// Below this, a pixel is a faint fringe that shouldn't widen the frame around the item.
+    static let visibleAlpha: Float = 0.1
+
+    /// The photo with `alpha` as its transparency, cropped to the visible pixels, and where those were in the photo
+    /// (pixels, from the top left). Nil if nothing is visible.
+    static func cutout(_ photo: Bitmap, alpha: [Float]) -> (image: CGImage, bounds: CGRect)? {
+        guard alpha.count == photo.width * photo.height else { return nil }
         var rgba = photo.rgba
-        var bounds = CGRect.null
+        var (minX, minY, maxX, maxY) = (Int.max, Int.max, -1, -1)
         for index in alpha.indices {
             let value = min(max(alpha[index], 0), 1)
             for channel in 0 ..< 3 {
                 rgba[index * 4 + channel] = UInt8((Float(rgba[index * 4 + channel]) * value).rounded())
             }
             rgba[index * 4 + 3] = UInt8((value * 255).rounded())
-            guard value > 0.01 else { continue }
-            let pixel = CGRect(x: index % photo.width, y: index / photo.width, width: 1, height: 1)
-            bounds = bounds.union(pixel)
+            guard value > visibleAlpha else { continue }
+            let x = index % photo.width, y = index / photo.width
+            (minX, minY, maxX, maxY) = (min(minX, x), min(minY, y), max(maxX, x), max(maxY, y))
         }
-        guard !bounds.isNull else { return nil }
+        guard maxX >= 0 else { return nil }
+        let bounds = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
         let image = rgba.withUnsafeMutableBytes { buffer in
             context(width: photo.width, height: photo.height, data: buffer.baseAddress)?.makeImage()
         }
-        return image?.cropping(to: bounds)
+        return image?.cropping(to: bounds).map { ($0, bounds) }
     }
 
     fileprivate static func context(width: Int, height: Int, data: UnsafeMutableRawPointer?) -> CGContext? {

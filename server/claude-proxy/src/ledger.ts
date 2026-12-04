@@ -93,3 +93,25 @@ export function addTokens(record: DailyRecord | undefined, tokens: number, now: 
   const today = dayOf(now);
   return { day: today, tokens: (record?.day === today ? record.tokens : 0) + tokens };
 }
+
+/** Studio photos drawn today across every device: each costs the same, so they're counted, not weighed in tokens. */
+export interface DailyImages {
+  day: string;
+  images: number;
+}
+
+/** Takes one of today's studio photos if the budget has room, or returns null. */
+export function takeDailyImage(record: DailyImages | undefined, cap: number, now: Date): DailyImages | null {
+  const today = dayOf(now);
+  const used = record?.day === today ? record.images : 0;
+  return used < cap ? { day: today, images: used + 1 } : null;
+}
+
+/**
+ * Gives one back to the day it was taken from (`day`, from `takeDailyImage`) when the photo wasn't drawn. Google can
+ * answer after midnight; that day's count is someone else's.
+ */
+export function returnDailyImage(record: DailyImages | undefined, day: string): DailyImages | undefined {
+  if (!record || record.day !== day || record.images === 0) return record;
+  return { ...record, images: record.images - 1 };
+}

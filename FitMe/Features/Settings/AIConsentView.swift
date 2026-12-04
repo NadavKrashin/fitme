@@ -27,7 +27,7 @@ struct AIConsentView: View {
                     title: "Descriptions of your clothes",
                     detail: "with the occasion and the weather, when you ask the stylist or check a bag. No photos."
                 )
-                Text("The stylist chat sends more, and asks you first.")
+                Text("The stylist chat sends more, and asks you first. So do studio photos, drawn by Google's AI.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkMuted)
                 Text("Your calendar never leaves your iPhone, and the weather only uses your approximate location.")

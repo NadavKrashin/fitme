@@ -1082,6 +1082,47 @@ when the outfit is suggested.
   with a worn outfit on screen (the Simulator's trip hasn't started), dark mode, VoiceOver, and the largest text
   sizes.
 
+## Studio photos (2026-12-05)
+
+Nadav: "Scan of the clothes photos must be better. Every image should look like studio picture after ingestion so it
+looks good in the fit collage ... the user should just be able to post a simple photo without any planning and the
+upload should show it clean." Critical for him. He chose an AI redraw plus a phone cleanup, new photos only, 100 a
+month per device and 500 a day across everyone. Planned here and with Codex; built by an Opus builder over eight
+rounds; every round read here and reviewed by Codex (seven passes). Decisions: DECISIONS 2026-12-05.
+
+- **Phone pass** (`ImagePipeline`, `PhotoCorrection`, `SubjectInstances`, `SubjectMask`, `ImagePipeline+Turning`):
+  white balance and exposure from the whitest neutral background; Vision instances (byte masks), the piece chosen by
+  Claude's box (everything mostly inside it, so a pair of shoes stays two shoes), or before tagging the likeliest
+  thing and those like it; turned upright by tagging's new `turn` (0/90/180/270); small tilts straightened (real
+  cutouts only); when what was lifted fills Claude's box and spills past it (the bed), the phone version is the
+  corrected photo cropped to the box. Without Vision (the Simulator), a standalone plain-background mode.
+- **Redraw** (`StudioService`, `StudioPhotoMaker`, `StudioFidelity`, proxy `src/studio.ts`): after tagging, the
+  cutout on white or #9A9A9A (by lightness), or the photo cropped to Claude's unpadded box, goes to `/v1/studio` →
+  Gemini (`gemini-nano-banana-2.1`, Interactions API, per Google's docs; not yet called for real). Back on the phone:
+  cut out again, color-checked against what was sent, shown, with the phone version kept. One shared limit of three
+  at a time; a job is re-checked before it starts and right before each send (still wanted, then consent).
+- **Storage:** `ItemRecord` and `CaptureDraft` gained `originalCutout`, `studioCutout`, `studioSource`,
+  `studioSourceIsCrop`, `studioState` (all optional, lightweight migration, tested from a pre-upgrade store). A
+  redraw arriving after Add to closet lands on the piece; pending at launch becomes failed.
+- **Permission:** a separate studio permission, needs "Use Claude" on; Settings switch; privacy page and APP_PRIVACY
+  say what's sent (only the area around the piece) and when (when added, and on Make a studio photo).
+- **Copy:** the inbox tip is now "One piece per photo. FitMe cleans up the light and background."
+- **Verified:** `make lint test` (engine 362, proxy 104, app 545) and `make verify-release` on my runs; the phone
+  pass on Nadav's three photos in a local Mac harness with real Vision and hand-given boxes (nothing sent): biker
+  jacket cut out and collar up; cream shearling as the brightened crop (Vision lifted the bed); striped sweatshirt
+  cut out but with part of the pillow. The builder saw the permission, the switch, retry and Settings in the
+  Simulator with the canned staging redraw.
+- **Not verified:** a real Gemini call (quality, timing, refusals, reply shape); Claude's `turn` answer; Vision's
+  multi-instance masks and memory on a phone; the last rounds in the Simulator; dark mode, VoiceOver.
+- **Thresholds are first guesses** from three photos: crop-instead-of-cutout when coverage > 0.8 and spill ≥ 0.1
+  (the shearling measured 0.15), largest crop 0.85 of the photo, the color tolerances.
+- **Declined from Codex (known):** refunding a studio use to the month it was charged across a month boundary;
+  settling quota when Cloudflare cancels a request after the app disconnects; reading the proxy body with a
+  streaming size limit (it buffers before the 2 MB check); repairing Vision masks with the stricter studio keying;
+  a worn belt (Vision lifting the whole wearer, a tiny box) keeping the wearer as its thumbnail.
+- **Setup:** Nadav set `GOOGLE_API_KEY` on the staging Worker himself. Production needs it too, and a production
+  proxy deploy, both after he's happy with staging.
+
 ## Changing the bag during a trip (2026-12-04)
 
 Nadav: "Buying things in the middle of a trip and want to use them instead of what was packed, as of now the app is
@@ -1280,6 +1321,10 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   the end; fixed with the keyboard, above.)
 
 ## Next steps, in order
+
+0. **Studio photos:** a real redraw of Nadav's three photos through the staging proxy; tune the prompt, the color
+   check and the crop thresholds on what comes back; then he tries it on FitMe β. Production key and proxy deploy
+   after that, with his OK.
 
 0. **Changing the bag during a trip:** Nadav tries it on his next trip on FitMe β. Then, if he wants it, Edit trip
    during a trip (plan from the bag, keep the days already begun).

@@ -1,22 +1,39 @@
-// The Cloudflare Worker: real storage (Durable Objects), real App Attest checks and the real Anthropic API, wired
-// into `handle`. Settings come from wrangler.toml [vars]; the API key and challenge secret are Worker secrets.
+// The Cloudflare Worker: real storage (Durable Objects), real App Attest checks, the real Anthropic API and Google's
+// image model, wired into `handle`. Settings come from wrangler.toml [vars]; the API keys and challenge secret are
+// Worker secrets.
 import Anthropic from "@anthropic-ai/sdk";
 import { DurableObject } from "cloudflare:workers";
 import rootPem from "./apple-app-attestation-root-ca.pem";
 import { verifyAttestation, type AttestEnvironment, type AttestedKey } from "./attest";
 import { DeviceRules } from "./device";
 import { handle, type Config, type Dependencies, type DeviceVerdict } from "./handler";
-import { addTokens, underDailyCap, type Allowance, type DailyRecord, type DeviceRecord } from "./ledger";
+import {
+  addTokens,
+  returnDailyImage,
+  takeDailyImage,
+  underDailyCap,
+  type Allowance,
+  type DailyImages,
+  type DailyRecord,
+  type DeviceRecord,
+} from "./ledger";
+import { callGoogle } from "./studio";
 import type { Feature } from "./validate";
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
+  /** Google's Gemini API key, for studio photos. */
+  GOOGLE_API_KEY: string;
+  /** Google's image model for studio photos, e.g. "gemini-nano-banana-2.1". */
+  STUDIO_MODEL: string;
+  /** Studio photos drawn per day across every device. */
+  DAILY_IMAGE_CAP: string;
   CHALLENGE_SECRET: string;
   /** Team ID and bundle ID, comma-separated when one Worker serves several builds. */
   APP_IDS: string;
   ATTEST_ENVIRONMENTS: string;
   ALLOWED_MODELS: string;
-  /** JSON: uses per device per month, e.g. {"tag":200,"stylist":60,"bag":20}. */
+  /** JSON: uses per device per month, e.g. {"tag":200,"stylist":60,"bag":20,"studio":100}. */
   ALLOWANCE: string;
   /** JSON allowance for devices without App Attest, or "" to require it (production). */
   UNATTESTED_ALLOWANCE: string;
@@ -47,8 +64,13 @@ function config(env: Env): Config {
     paused: env.AI_PAUSED === "true",
     challengeSecret: env.CHALLENGE_SECRET,
     maxBodyBytes: 4_500_000,
+    dailyImageCap: Number(env.DAILY_IMAGE_CAP),
+    maxStudioBytes: 2_000_000,
   };
 }
+
+/** How long Google may take to draw one photo before the use is given back. */
+const studioTimeoutMs = 60_000;
 
 function dependencies(env: Env): Dependencies {
   const settings = config(env);
@@ -76,6 +98,16 @@ function dependencies(env: Env): Dependencies {
       }
       throw lastError;
     },
+    takeDailyImage: () => daily().takeImage(settings.dailyImageCap),
+    returnDailyImage: (day) => daily().returnImage(day),
+    callStudio: (request) =>
+      callGoogle(request, {
+        apiKey: env.GOOGLE_API_KEY,
+        model: env.STUDIO_MODEL,
+        timeoutMs: studioTimeoutMs,
+        // A wrapper, not `fetch` itself: the Workers runtime refuses `fetch` called with another `this`.
+        fetch: (input, init) => fetch(input, init),
+      }),
     async callClaude(body) {
       const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
       try {
@@ -129,7 +161,7 @@ export class DeviceLedgerObject extends DurableObject<Env> {
   }
 }
 
-/** One for everyone: tokens spent today, against the daily cap. */
+/** One for everyone: tokens spent today against the daily cap, and studio photos drawn today against theirs. */
 export class DailyLedgerObject extends DurableObject<Env> {
   async underCap(cap: number): Promise<boolean> {
     return underDailyCap(await this.ctx.storage.get<DailyRecord>("today"), cap, new Date());
@@ -138,5 +170,21 @@ export class DailyLedgerObject extends DurableObject<Env> {
   async add(tokens: number): Promise<void> {
     const storage = this.ctx.storage;
     await storage.put("today", addTokens(await storage.get<DailyRecord>("today"), tokens, new Date()));
+  }
+
+  /** Serialized, so two requests can't both take the last image of the day. The day it counted against, or null. */
+  takeImage(cap: number): Promise<string | null> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const taken = takeDailyImage(await this.ctx.storage.get<DailyImages>("images"), cap, new Date());
+      if (taken) await this.ctx.storage.put("images", taken);
+      return taken?.day ?? null;
+    });
+  }
+
+  returnImage(day: string): Promise<void> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const returned = returnDailyImage(await this.ctx.storage.get<DailyImages>("images"), day);
+      if (returned) await this.ctx.storage.put("images", returned);
+    });
   }
 }

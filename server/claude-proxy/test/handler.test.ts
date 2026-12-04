@@ -20,6 +20,8 @@ function config(overrides: Partial<Config> = {}): Config {
     paused: false,
     challengeSecret: "test secret",
     maxBodyBytes: 4_500_000,
+    dailyImageCap: 100,
+    maxStudioBytes: 2_000_000,
     ...overrides,
   };
 }
@@ -46,6 +48,9 @@ function server(settings: Config, claude: Dependencies["callClaude"] = async () 
     verifyAttestation: (keyId, attestation, challenge): Promise<AttestedKey> =>
       verifyAttestation({ keyId, attestation, challenge, appId, environments: ["production"], rootPem: apple.rootPem }),
     callClaude: vi.fn(claude),
+    takeDailyImage: async () => "2026-12-04",
+    returnDailyImage: async () => {},
+    callStudio: vi.fn(async () => null),
   };
   return { deps, records, tokens: () => tokensToday, fetch: (request: Request) => handle(request, deps) };
 }
@@ -203,6 +208,13 @@ describe("the proxy", () => {
     expect(await errorType(attested)).toBe("allowance_exceeded");
     expect(staging.deps.callClaude).not.toHaveBeenCalled();
     expect(production.deps.callClaude).not.toHaveBeenCalled();
+  });
+
+  it("refuses studio photos on the Claude route", async () => {
+    const staging = server(config({ unattestedAllowance: { tag: 9, stylist: 9, bag: 9, studio: 9 } }));
+    const response = await staging.fetch(messages({ "x-fitme-install-id": installId, "x-fitme-feature": "studio" }));
+    expect(response.status).toBe(400);
+    expect(staging.deps.callClaude).not.toHaveBeenCalled();
   });
 
   it("serves the chat and says how many messages are left", async () => {

@@ -202,6 +202,50 @@ struct TaggingServiceTests {
         #expect(tagged.tags.name == "Navy chinos")
     }
 
+    /// Which way is up: a piece shot upside down or on its side comes out upright. Missing (tags from before it was
+    /// asked) or anything but a quarter turn means upright; the tags are kept either way.
+    @Test(arguments: [
+        (#","turn":180"#, QuarterTurn.halfTurn),
+        (#","turn":90"#, .quarterTurn),
+        (#","turn":270"#, .threeQuarterTurn),
+        (#","turn":0"#, .upright),
+        ("", .upright),
+        (#","turn":45"#, .upright),
+        (#","turn":"upside down""#, .upright),
+    ])
+    func theTurnUprightIsRead(field: String, turn: QuarterTurn) throws {
+        let json = String(Self.validJSON.dropLast()) + field + "}"
+        let tagged = try ClaudeTaggingService.decode(json)
+        #expect(tagged.turn == turn)
+        #expect(tagged.tags.name == "Navy chinos")
+    }
+
+    @Test func theSchemaAsksForAQuarterTurnAndTheRubricSaysWhatUprightIs() throws {
+        let data = try JSONEncoder().encode(ClaudeTaggingService.schema)
+        let schema = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let properties = try #require(schema["properties"] as? [String: [String: Any]])
+        #expect(properties["turn"]?["enum"] as? [Int] == [0, 90, 180, 270])
+        #expect(ClaudeTaggingService.systemPrompt.contains("- turn:"))
+        #expect(ClaudeTaggingService.systemPrompt.contains("collar or neckline at the top"))
+    }
+
+    /// The turn reaches the crop, which is where the phone version and the redraw's source are turned.
+    @Test func readingAPhotoTurnsItTheWayTheTaggerSays() async throws {
+        let json = String(Self.validJSON.dropLast()) + #","turn":180}"#
+        let transport = RecordingTransport(body: messagesResponse(text: json))
+        let service = ClaudeTaggingService(client: ClaudeClient(
+            access: OwnKeyAccess(apiKey: { "k" }),
+            transport: transport
+        ))
+        let processor = FakePhotoProcessor()
+        let photo = try await processor.process(Data([1]))
+
+        let read = try await service.read(photo, listing: nil, processor: processor)
+
+        #expect(read.photo
+            .cutoutPNG == Data("turned 180".utf8) + Data("cropped".utf8) + Data("cutout".utf8) + Data([1]))
+    }
+
     @Test func blankNameFallsBackToSubcategory() {
         var tags = ItemTags.blank
         tags.subcategory = "denim jacket"

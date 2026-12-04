@@ -30,6 +30,14 @@ struct ItemDetailView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
 
+            // Its own row, below the photo it switches: a button in the header's row would never fire, since the
+            // row gives its taps to "Outfits with this".
+            Section {
+                StudioPhotoControls(piece: record) { await capture.makeStudioPhoto(for: record) }
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
             // Its own row: a list gives a row's taps to the navigation link in it, so a button beside
             // "Outfits with this" never fires.
             Section { productMatch }

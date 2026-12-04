@@ -4,7 +4,7 @@ import SwiftData
 
 /// A closet item as stored on device. The styling engine never sees this type; it works on `Item` values.
 @Model
-final class ItemRecord {
+final class ItemRecord: StudioPhotoHolding {
     @Attribute(.unique) var itemID: String
     var name: String
     var category: ItemCategory
@@ -29,7 +29,14 @@ final class ItemRecord {
 
     /// Original photo (JPEG) and the item cut out on a transparent square (PNG). Stored outside the database file.
     @Attribute(.externalStorage) var photo: Data?
+    /// The cutout shown: the phone's, or the studio photo (see `StudioPhotoHolding`). Pieces from before studio
+    /// photos have only this.
     @Attribute(.externalStorage) var cutout: Data?
+    @Attribute(.externalStorage) var originalCutout: Data?
+    @Attribute(.externalStorage) var studioCutout: Data?
+    @Attribute(.externalStorage) var studioSource: Data?
+    var studioSourceIsCrop: Bool?
+    var studioState: StudioState?
     /// SHA-256 of the photo this item was created from, so adding the same photo again is skipped.
     var sourceFingerprint: String?
     /// Set when the item was matched to its product page online.
@@ -81,19 +88,19 @@ final class ItemRecord {
     struct Snapshot {
         let item: Item
         let photo: Data?
-        let cutout: Data?
+        let studio: StudioPhotos
         let brand: String?
         let productURL: URL?
     }
 
     var snapshot: Snapshot {
-        Snapshot(item: item, photo: photo, cutout: cutout, brand: brand, productURL: productURL)
+        Snapshot(item: item, photo: photo, studio: studioPhotos, brand: brand, productURL: productURL)
     }
 
     func restore(_ snapshot: Snapshot) {
         update(from: snapshot.item)
         photo = snapshot.photo
-        cutout = snapshot.cutout
+        takeStudio(from: snapshot.studio)
         brand = snapshot.brand
         productURL = snapshot.productURL
     }

@@ -25,7 +25,8 @@ struct ProductPhotoChange<Snapshot> {
     let taggingMessage: String?
 }
 
-/// Turns imported photos into reviewed closet items: photo → draft → processed and tagged → confirmed.
+/// Turns imported photos into reviewed closet items: photo → draft → processed and tagged → confirmed, with a
+/// studio photo drawn after tagging when the owner allows it (`StudioPhotoMaker`).
 ///
 /// Lives for the whole app session so processing continues while the user browses elsewhere.
 @MainActor
@@ -42,17 +43,22 @@ final class CaptureModel {
 
     private let processor: any PhotoProcessing
     private let tagger: any TaggingService
+    private let studio: StudioPhotoMaker
     private let transport: any HTTPTransport
     private let context: ModelContext
 
+    /// - Parameter studio: Nil when this build can't make studio photos.
     init(
         processor: any PhotoProcessing,
         tagger: any TaggingService,
+        studio: (any StudioRendering)?,
+        studioConsent: any AIConsentStoring,
         transport: any HTTPTransport,
         context: ModelContext
     ) {
         self.processor = processor
         self.tagger = tagger
+        self.studio = StudioPhotoMaker(renderer: studio, consent: studioConsent, processor: processor, context: context)
         self.transport = transport
         self.context = context
     }
@@ -89,8 +95,9 @@ final class CaptureModel {
         await process(drafts)
     }
 
-    /// Picks up drafts left mid-processing by a previous session.
+    /// Picks up drafts left mid-processing by a previous session. Studio photos still pending were lost with it.
     func resumePending() async {
+        studio.failInterrupted()
         // Filtered in Swift: a #Predicate on the Codable `status` enum silently matches nothing in SwiftData.
         // There are only ever a handful of drafts.
         let drafts = (try? context.fetch(FetchDescriptor<CaptureDraft>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
@@ -105,8 +112,10 @@ final class CaptureModel {
     }
 
     /// Adds the reviewed item to the closet and removes the draft.
+    /// A studio photo still being drawn lands on the closet piece when it arrives.
     func confirm(_ draft: CaptureDraft, as item: Item) {
-        let record = ItemRecord(item: item, photo: draft.photo, cutout: draft.cutout)
+        let record = ItemRecord(item: item, photo: draft.photo)
+        record.takeStudio(from: draft.studioPhotos)
         record.sourceFingerprint = draft.fingerprint
         record.brand = draft.brand
         record.productURL = draft.productURL
@@ -129,7 +138,8 @@ final class CaptureModel {
         let (photo, outcome) = try await productPhoto(at: imageURL, from: page, id: draft.draftID)
         let previous = draft.snapshot
         draft.photo = photo.photoJPEG
-        draft.cutout = photo.cutoutPNG
+        // A shop's photo is already a clean product shot: it isn't redrawn.
+        draft.startStudio(phoneCutout: photo.cutoutPNG, source: nil)
         draft.colors = photo.colors.map(StoredColor.init)
         let tags = outcome.tags ?? draft.tags
         draft.status = tags == nil ? .failed : .ready
@@ -143,6 +153,7 @@ final class CaptureModel {
 
     func restore(_ draft: CaptureDraft, to snapshot: CaptureDraft.Snapshot) {
         draft.restore(snapshot)
+        studio.settleRestored(draft, id: draft.draftID)
         save()
     }
 
@@ -158,7 +169,7 @@ final class CaptureModel {
         item.isAvailable = record.isAvailable
         record.update(from: item)
         record.photo = photo.photoJPEG
-        record.cutout = photo.cutoutPNG
+        record.startStudio(phoneCutout: photo.cutoutPNG, source: nil)
         record.brand = page.brand
         record.productURL = page.url
         save()
@@ -167,6 +178,7 @@ final class CaptureModel {
 
     func restore(_ record: ItemRecord, to snapshot: ItemRecord.Snapshot) {
         record.restore(snapshot)
+        studio.settleRestored(record, id: record.itemID)
         save()
     }
 
@@ -216,24 +228,41 @@ final class CaptureModel {
         let errorMessage: String?
     }
 
+    private enum Finished: Sendable {
+        case tagged(Outcome)
+        case drawn(StudioPhotoMaker.Outcome?)
+    }
+
+    /// Tags a few photos at a time, and starts each one's studio photo as soon as it's tagged; those wait for one of
+    /// the studio's shared slots (`StudioPhotoMaker.draw`).
     private func process(_ drafts: [CaptureDraft]) async {
         let jobs = drafts.map { Job(id: $0.draftID, image: $0.originalImage) }
         guard !jobs.isEmpty else { return }
         inFlight += jobs.count
-        defer { inFlight -= jobs.count }
 
         let processor = processor
         let tagger = tagger
-        await withTaskGroup(of: Outcome.self) { group in
-            var pending = jobs[...]
-            for _ in 0 ..< Self.concurrency {
-                guard let job = pending.popFirst() else { break }
-                group.addTask { await Self.run(job, processor: processor, tagger: tagger) }
-            }
-            for await outcome in group {
-                apply(outcome)
-                if let job = pending.popFirst() {
-                    group.addTask { await Self.run(job, processor: processor, tagger: tagger) }
+        await withTaskGroup(of: Finished.self) { group in
+            var toTag = jobs[...]
+            var tagging = 0
+            while true {
+                while tagging < Self.concurrency, let job = toTag.popFirst() {
+                    group.addTask { await .tagged(Self.run(job, processor: processor, tagger: tagger)) }
+                    tagging += 1
+                }
+                guard let finished = await group.next() else { break }
+                switch finished {
+                case let .tagged(outcome):
+                    tagging -= 1
+                    inFlight -= 1
+                    if let job = apply(outcome) {
+                        let studio = studio
+                        group.addTask { await .drawn(studio.draw(job)) }
+                    }
+                case let .drawn(outcome):
+                    if let outcome {
+                        studio.land(outcome)
+                    }
                 }
             }
         }
@@ -258,20 +287,27 @@ final class CaptureModel {
         }
     }
 
-    private func apply(_ outcome: Outcome) {
+    /// - Returns: The draft's studio photo to draw, if it gets one.
+    private func apply(_ outcome: Outcome) -> StudioPhotoMaker.Job? {
         let id = outcome.id
         guard let draft = try? context.fetch(FetchDescriptor<CaptureDraft>(predicate: #Predicate { $0.draftID == id }))
             .first
-        else { return } // discarded while processing
+        else { return nil } // discarded while processing
         if let photo = outcome.photo {
             draft.photo = photo.photoJPEG
-            draft.cutout = photo.cutoutPNG
+            draft.startStudio(
+                phoneCutout: photo.cutoutPNG,
+                source: photo.studioSource,
+                sourceIsCrop: photo.studioSourceIsCrop
+            )
             draft.colors = photo.colors.map(StoredColor.init)
         }
         draft.tags = outcome.tags
         draft.errorMessage = outcome.errorMessage
         draft.status = outcome.errorMessage == nil ? .ready : .failed
+        let job = studioJob(for: draft)
         save()
+        return job
     }
 
     nonisolated static let offlineMessage = "Couldn't reach Claude. Check your connection, then tap Retry."
@@ -323,5 +359,58 @@ final class CaptureModel {
         } catch {
             Logger.capture.error("Couldn't save capture drafts: \(String(describing: error))")
         }
+    }
+}
+
+// MARK: - Studio photos
+
+extension CaptureModel {
+    var canMakeStudioPhotos: Bool {
+        studio.isAvailable
+    }
+
+    private func studioJob(for draft: CaptureDraft) -> StudioPhotoMaker.Job? {
+        studio.job(
+            for: draft,
+            id: draft.draftID,
+            category: draft.tags?.category,
+            name: draft.tags?.name,
+            colors: draft.proposedItem.colors
+        )
+    }
+
+    /// Tries again, or for the first time, once the owner allows it.
+    func makeStudioPhoto(for draft: CaptureDraft) async {
+        guard let job = studioJob(for: draft) else { return }
+        save()
+        await studio.draw([job])
+    }
+
+    func makeStudioPhoto(for record: ItemRecord) async {
+        let job = studio.job(
+            for: record,
+            id: record.itemID,
+            category: record.category,
+            name: record.name,
+            colors: record.item.colors
+        )
+        guard let job else { return }
+        save()
+        await studio.draw([job])
+    }
+
+    /// The photos in the inbox that weren't sent while the studio question was open: sent once it's answered yes.
+    func makeWaitingStudioPhotos() async {
+        let drafts = (try? context.fetch(FetchDescriptor<CaptureDraft>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        let jobs = drafts.filter { $0.status != .processing && $0.studioState == nil }.compactMap(studioJob(for:))
+        guard !jobs.isEmpty else { return }
+        save()
+        await studio.draw(jobs)
+    }
+
+    /// Switches a piece between its studio photo and the phone's.
+    func showStudio(_ shows: Bool, for holder: some StudioPhotoHolding) {
+        holder.showStudio(shows)
+        save()
     }
 }

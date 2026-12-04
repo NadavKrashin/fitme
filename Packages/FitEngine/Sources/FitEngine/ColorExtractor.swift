@@ -5,8 +5,10 @@ import Foundation
 /// Clusters pixels with k-means in OKLab, where distance tracks perceived difference, so a navy shirt's shadows and
 /// highlights merge into one "navy" instead of splitting into several blues.
 public enum ColorExtractor {
-    /// Clusters smaller than this share of the item are noise (seams, logos, shadows) and are dropped.
-    private static let minimumShare = 0.08
+    /// Clusters smaller than this share of the item are noise (seams, logos, shadows) and are dropped, unless the
+    /// caller
+    /// wants the small ones too.
+    public static let defaultMinimumShare = 0.08
     /// Clusters closer than this are the same color in practice and are merged.
     private static let mergeDistance = 0.06
     private static let iterations = 12
@@ -14,8 +16,13 @@ public enum ColorExtractor {
     /// - Parameters:
     ///   - pixels: The item's pixels only (background already removed).
     ///   - maxColors: Upper bound on colors returned.
+    ///   - minimumShare: Clusters smaller than this share of the item are dropped.
     /// - Returns: Colors with their share of the item, largest first, shares summing to 1.
-    public static func dominantColors(in pixels: [RGB], maxColors: Int = 3) -> [ItemColor] {
+    public static func dominantColors(
+        in pixels: [RGB],
+        maxColors: Int = 3,
+        minimumShare: Double = defaultMinimumShare
+    ) -> [ItemColor] {
         guard !pixels.isEmpty, maxColors > 0 else { return [] }
         let points = pixels.map(OKLab.init)
         var centers = initialCenters(points, count: min(maxColors, points.count))

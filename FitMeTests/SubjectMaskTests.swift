@@ -30,16 +30,17 @@ struct SubjectMaskTests {
         return SubjectMask.Bitmap(width: Self.side, height: Self.side, rgba: rgba)
     }
 
-    /// Apple's mask: 1 inside `kept` and outside `bites`, 0 elsewhere.
-    private func mask(_ kept: [Rect], minus bites: [Rect] = []) -> [Float] {
+    /// Apple's mask: 255 inside `kept` and outside `bites`, 0 elsewhere.
+    private func mask(_ kept: [Rect], minus bites: [Rect] = []) -> [UInt8] {
         (0 ..< Self.side * Self.side).map { index in
             let x = index % Self.side, y = index / Self.side
-            return kept.contains { $0.contains(x, y) } && !bites.contains { $0.contains(x, y) } ? 1 : 0
+            return kept.contains { $0.contains(x, y) } && !bites.contains { $0.contains(x, y) } ? 255 : 0
         }
     }
 
-    private func value(_ mask: [Float], _ x: Int, _ y: Int) -> Float {
-        mask[y * Self.side + x]
+    /// 1 where the mask has the item, 0 where it doesn't.
+    private func value(_ mask: [UInt8], _ x: Int, _ y: Int) -> Float {
+        Float(mask[y * Self.side + x]) / 255
     }
 
     @Test func fillsBitesOutOfAnItemOnAPlainBackground() {
@@ -135,5 +136,68 @@ struct SubjectMaskTests {
 
         #expect(value(repaired, 30, 43) == 0)
         #expect(value(repaired, 30, 20) == 1)
+    }
+
+    // MARK: Standalone (no Vision): a studio photo on its plain background
+
+    private static let studioGray: [UInt8] = [154, 154, 154]
+
+    private func covers(_ part: [UInt8], _ x: Int, _ y: Int) -> Bool {
+        part[y * Self.side + x] == 255
+    }
+
+    /// A white or very light piece is drawn on gray so it can be cut out again.
+    @Test(arguments: [[UInt8]([250, 250, 248]), [226, 226, 224], [206, 206, 206]])
+    func aWhiteOrPaleGrayPieceComesOffLightGray(piece: [UInt8]) throws {
+        let item = Rect(x: 12, y: 10, width: 36, height: 40)
+        let parts = SubjectMask.parts(
+            onPlainBackground: photo(background: Self.studioGray, [item.painted(piece)]),
+            keying: .studio
+        )
+
+        let found = try #require(parts.first)
+        #expect(parts.count == 1)
+        #expect(covers(found, 30, 30))
+        #expect(covers(found, 12, 10))
+        #expect(!covers(found, 5, 5))
+        #expect(!covers(found, 55, 30))
+    }
+
+    /// On white, a light gray piece isn't taken for a shadow.
+    @Test func aLightGrayPieceOnWhiteIsKept() throws {
+        let item = Rect(x: 12, y: 10, width: 36, height: 40)
+        let parts = SubjectMask.parts(onPlainBackground: photo([item.painted([196, 196, 196])]), keying: .studio)
+        #expect(try covers(#require(parts.first), 30, 30))
+    }
+
+    @Test func eachShoeOfAPairIsAPartAndSpecksAreNot() {
+        let left = Rect(x: 5, y: 20, width: 22, height: 15)
+        let right = Rect(x: 33, y: 20, width: 22, height: 15)
+        let speck = Rect(x: 50, y: 50, width: 2, height: 2)
+        let parts = SubjectMask.parts(
+            onPlainBackground: photo([left.painted(Self.olive), right.painted(Self.olive), speck.painted(Self.olive)]),
+            keying: .studio
+        )
+        #expect(parts.count == 2)
+    }
+
+    @Test func aBusyBackgroundHasNoParts() {
+        let stripes = (0 ..< 6).map { index in
+            Rect(x: index * 10, y: 0, width: 10, height: Self.side, color: [UInt8(40 * index), 200, 90])
+        }
+        #expect(SubjectMask.parts(onPlainBackground: photo(stripes), keying: .studio).isEmpty)
+    }
+
+    /// A photo of many small things on a plain background (beads, buttons) mustn't build a full mask for each.
+    @Test func onlyTheLargestPartsAreKept() {
+        let beads = (0 ..< 12).map { index in
+            Rect(x: 4 + (index % 4) * 14, y: 6 + (index / 4) * 16, width: 6 + index % 3, height: 6)
+                .painted(Self.olive)
+        }
+        let parts = SubjectMask.parts(onPlainBackground: photo(beads), keying: .studio)
+        #expect(parts.count == SubjectMask.mostParts)
+        let sizes = parts.map { $0.count { $0 == 255 } }
+        #expect(sizes == sizes.sorted(by: >))
+        #expect(sizes.last ?? 0 >= 7 * 6, "the smallest beads are the ones left out")
     }
 }

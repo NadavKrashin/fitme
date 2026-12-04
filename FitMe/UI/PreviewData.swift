@@ -111,6 +111,8 @@ enum PreviewData {
     static let captureModel = CaptureModel(
         processor: ImagePipeline(),
         tagger: PreviewTaggingService(),
+        studio: nil,
+        studioConsent: PreviewConsent(),
         transport: URLSession.shared,
         context: container.mainContext
     )
@@ -255,7 +257,7 @@ struct PreviewCapsuleReviewer: CapsuleReviewing {
     }
 }
 
-/// Previews act as if the user already allowed Claude and the chat.
+/// Previews act as if the user already allowed Claude, the chat and studio photos.
 struct PreviewConsent: AIConsentStoring {
     func read() -> AIConsent {
         .allowed
@@ -268,5 +270,11 @@ struct PreviewConsent: AIConsentStoring {
     }
 
     func writeChat(_: AIConsent) {}
+
+    func readStudio() -> AIConsent {
+        .allowed
+    }
+
+    func writeStudio(_: AIConsent) {}
 }
 #endif

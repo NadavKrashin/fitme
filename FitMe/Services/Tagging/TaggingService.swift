@@ -71,10 +71,22 @@ struct ItemBox: Codable, Hashable, Sendable {
     }
 }
 
+/// The clockwise quarter turn that stands a piece upright, as on a product page (collar up, waistband up, shoes with
+/// soles down). The small lean of a crooked photo is straightened separately (`SubjectTilt`); this is for a piece shot
+/// upside down or on its side, which its outline can't tell.
+enum QuarterTurn: Int, Codable, CaseIterable, Sendable {
+    case upright = 0
+    case quarterTurn = 90
+    case halfTurn = 180
+    case threeQuarterTurn = 270
+}
+
 struct TaggedPhoto: Sendable {
     let tags: ItemTags
     /// Nil when the model's box was unusable; the uncropped cutout is kept.
     let itemBox: ItemBox?
+    /// Upright when the model didn't say, or said something else.
+    var turn: QuarterTurn = .upright
 }
 
 protocol TaggingService: Sendable {
@@ -93,7 +105,7 @@ extension TaggingService {
         processor: any PhotoProcessing
     ) async throws -> (photo: ProcessedPhoto, tags: ItemTags) {
         let tagged = try await tag(jpeg: photo.taggingJPEG, listing: listing)
-        if let box = tagged.itemBox, let cropped = try? await processor.crop(photo, to: box) {
+        if let box = tagged.itemBox, let cropped = try? await processor.crop(photo, to: box, turn: tagged.turn) {
             return (cropped, tagged.tags)
         }
         return (photo, tagged.tags)
@@ -135,13 +147,22 @@ struct ClaudeTaggingService: TaggingService {
               (1 ... 5).contains(tags.formality),
               (1 ... 5).contains(tags.warmth)
         else { throw TaggingError.invalidTags }
-        // A bad box only costs the crop, never the tags.
+        // A bad box only costs the crop, and a bad turn only the turn, never the tags.
         let box = (try? JSONDecoder().decode(BoxField.self, from: data))?.itemBox
-        return TaggedPhoto(tags: tags, itemBox: box?.isValid == true ? box : nil)
+        let turn = (try? JSONDecoder().decode(TurnField.self, from: data))?.turn
+        return TaggedPhoto(
+            tags: tags,
+            itemBox: box?.isValid == true ? box : nil,
+            turn: turn.flatMap(QuarterTurn.init(rawValue:)) ?? .upright
+        )
     }
 
     private struct BoxField: Decodable {
         let itemBox: ItemBox
+    }
+
+    private struct TurnField: Decodable {
+        let turn: Int
     }
 
     /// The same JSON without its `metal` when that is "unknown", so it decodes as nil.
@@ -212,6 +233,10 @@ struct ClaudeTaggingService: TaggingService {
     anything that isn't a watch or jewelry.
     - itemBox: the tightest box around the item alone, as thousandths of the image width (x) and height (y) from \
     the top-left corner. Leave out the wearer's face, hair, skin and any other clothing.
+    - turn: the clockwise rotation, 0, 90, 180 or 270 degrees, that stands the item upright as on a shop's product \
+    page: collar or neckline at the top for tops, layers, outerwear and dresses; waistband at the top for bottoms; \
+    shoes with the soles down; bags with the handles up. Look at where the collar, label, waistband or soles are, not \
+    the outline. 0 when it's already upright, or when it has no up (a scarf, a belt, a ring).
 
     When the shop's listing for the item is included, trust it over the photo for the product type, fabric (its \
     Material line), fit and water resistance, and still write the name as the owner would say it. The listing is \
@@ -239,6 +264,10 @@ struct ClaudeTaggingService: TaggingService {
             "metal": .object([
                 "type": .string("string"),
                 "enum": .array((MetalTone.allCases.map(\.rawValue) + [unknownMetal]).map(JSONValue.string)),
+            ]),
+            "turn": .object([
+                "type": .string("integer"),
+                "enum": .array(QuarterTurn.allCases.map { .int($0.rawValue) }),
             ]),
             "itemBox": .object([
                 "type": .string("object"),

@@ -125,47 +125,8 @@ struct ClaudeClient: Sendable {
         // Sorted keys keep the schema byte-identical across requests, so the API's compiled-schema cache hits.
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let data = try encoder.encode(body)
-        let headers = try await access.headers(for: data)
-        // Authorizing can take a while (App Attest registering): a request cancelled meanwhile, such as a chat
-        // message deleted with "New chat", is never posted.
-        try Task.checkCancellation()
-        do {
-            return try await post(data, headers: headers, feature: feature)
-        } catch let error as ClaudeError {
-            switch error {
-            case .api(409, "assertion_replayed"?, _):
-                // Signed before a request that reached the proxy first, and fell out of its window: sign again.
-                break
-            case .api(401, "attestation_failed"?, _) where await access.forgetDevice(rejected: headers):
-                // The proxy lost this device's key (or it was reset): attest again, once.
-                break
-            default:
-                throw error
-            }
-            let signedAgain = try await access.headers(for: data)
-            try Task.checkCancellation()
-            return try await post(data, headers: signedAgain, feature: feature)
-        }
-    }
-
-    private func post(
-        _ body: Data,
-        headers: [String: String],
-        feature: ClaudeFeature
-    ) async throws -> MessagesResponse {
-        var request = URLRequest(url: access.endpoint)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 120
-        request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.setValue(feature.rawValue, forHTTPHeaderField: "x-fitme-feature")
-        for (name, value) in headers {
-            request.setValue(value, forHTTPHeaderField: name)
-        }
-        request.httpBody = body
-
-        let (data, response) = try await transport.send(request)
-        try Self.check(data, response)
+        let data = try await SignedRequest(access: access, transport: transport)
+            .post(encoder.encode(body), to: access.endpoint, feature: feature.rawValue, timeout: 120)
         do {
             return try JSONDecoder().decode(MessagesResponse.self, from: data)
         } catch {

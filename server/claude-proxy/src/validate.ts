@@ -2,11 +2,14 @@
 // proxy only lets through the shapes the app actually sends, so a genuine install can't use the key as a general
 // Claude endpoint beyond its allowance.
 
-export const features = ["tag", "stylist", "bag", "chat"] as const;
-export type Feature = (typeof features)[number];
+/** What goes to Claude through `/v1/messages`. */
+export const claudeFeatures = ["tag", "stylist", "bag", "chat"] as const;
+export type ClaudeFeature = (typeof claudeFeatures)[number];
+/** Everything a device has an allowance for: Claude's features, and studio photos through `/v1/studio`. */
+export type Feature = ClaudeFeature | "studio";
 
-export function isFeature(value: string | null): value is Feature {
-  return features.includes(value as Feature);
+export function isClaudeFeature(value: string | null): value is ClaudeFeature {
+  return claudeFeatures.includes(value as ClaudeFeature);
 }
 
 /** The most a request for one feature may ask for. */
@@ -40,7 +43,7 @@ const singleTurn: Omit<FeatureLimits, "images"> = {
   strictContent: false,
 };
 
-export const limits: Record<Feature, FeatureLimits> = {
+export const limits: Record<ClaudeFeature, FeatureLimits> = {
   tag: { ...singleTurn, images: 1 },
   stylist: { ...singleTurn, images: 0 },
   bag: { ...singleTurn, images: 0 },
@@ -62,7 +65,7 @@ const allowedKeys = new Set(["model", "max_tokens", "system", "messages", "outpu
 
 export type ValidationResult = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string };
 
-export function validateRequest(body: unknown, feature: Feature, allowedModels: string[]): ValidationResult {
+export function validateRequest(body: unknown, feature: ClaudeFeature, allowedModels: string[]): ValidationResult {
   const limit = limits[feature];
   if (!isObject(body)) return fail("body must be a JSON object");
   const extra = Object.keys(body).filter((key) => !allowedKeys.has(key));

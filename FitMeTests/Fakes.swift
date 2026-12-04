@@ -91,34 +91,6 @@ func messagesResponse(text: String, stopReason: String = "end_turn") -> String {
     """
 }
 
-struct FakePhotoProcessor: PhotoProcessing {
-    var fails = false
-
-    func process(_ imageData: Data) async throws -> ProcessedPhoto {
-        if fails {
-            throw ImagePipelineError.unreadableImage
-        }
-        return ProcessedPhoto(
-            photoJPEG: Data("photo".utf8) + imageData,
-            cutoutPNG: Data("cutout".utf8) + imageData,
-            taggingJPEG: imageData,
-            colors: [ItemColor(hex: "#1F2A44")],
-            hasCutout: true
-        )
-    }
-
-    /// Marks the cutout so tests can tell the crop ran.
-    func crop(_ photo: ProcessedPhoto, to _: ItemBox) async throws -> ProcessedPhoto {
-        ProcessedPhoto(
-            photoJPEG: photo.photoJPEG,
-            cutoutPNG: Data("cropped".utf8) + photo.cutoutPNG,
-            taggingJPEG: photo.taggingJPEG,
-            colors: photo.colors,
-            hasCutout: photo.hasCutout
-        )
-    }
-}
-
 struct FakeTagger: TaggingService {
     var error: Error?
     var itemBox: ItemBox?
@@ -359,7 +331,11 @@ final class GatedSearch: Sendable {
 /// Lets other tasks run until `condition` holds (a search reaching its gate, say).
 @MainActor
 func waitUntil(_ condition: () -> Bool) async {
-    for _ in 0 ..< 100_000 where !condition() {
+    // Stops as soon as it holds: a `for ... where` loop would go on testing the condition 100,000 times, which a
+    // condition that fetches from SwiftData turns into seconds.
+    var tries = 0
+    while !condition(), tries < 100_000 {
+        tries += 1
         await Task.yield()
     }
     #expect(condition(), "waited too long")

@@ -10,18 +10,30 @@ enum AIConsent: String, Sendable {
 }
 
 /// The general permission, and the stylist chat's own: the chat sends more (what the user writes, and photos that
-/// may show them), so it asks again, also of people who allowed Claude.
+/// may show them), so it asks again, also of people who allowed Claude. Studio photos send photos of clothes to
+/// another company's AI (Google's), so they have their own permission too, whatever the answer about Claude.
 protocol AIConsentStoring: Sendable {
     func read() -> AIConsent
     func write(_ consent: AIConsent)
     func readChat() -> AIConsent
     func writeChat(_ consent: AIConsent)
+    func readStudio() -> AIConsent
+    func writeStudio(_ consent: AIConsent)
+}
+
+extension AIConsentStoring {
+    /// A studio photo is drawn from the piece Claude found in the photo (its box), so it needs Claude on as well as
+    /// its own yes. Every studio send checks this.
+    var studioMaySend: Bool {
+        read() == .allowed && readStudio() == .allowed
+    }
 }
 
 /// The choice in UserDefaults (the standard suite unless a test passes its own).
 struct UserDefaultsAIConsent: AIConsentStoring {
     static let key = "aiConsent"
     static let chatKey = "chatConsent"
+    static let studioKey = "studioConsent"
     var suiteName: String?
 
     private var defaults: UserDefaults {
@@ -43,22 +55,56 @@ struct UserDefaultsAIConsent: AIConsentStoring {
     func writeChat(_ consent: AIConsent) {
         defaults.set(consent.rawValue, forKey: Self.chatKey)
     }
+
+    func readStudio() -> AIConsent {
+        defaults.string(forKey: Self.studioKey).flatMap(AIConsent.init(rawValue:)) ?? .notAsked
+    }
+
+    func writeStudio(_ consent: AIConsent) {
+        defaults.set(consent.rawValue, forKey: Self.studioKey)
+    }
 }
 
-/// The choices as the UI sees them: Claude asked once on first launch, the chat the first time it's opened; both
-/// changeable in Settings.
+/// The choices as the UI sees them: Claude asked once on first launch, the chat the first time it's opened, studio
+/// photos the first time photos are added; all changeable in Settings.
 @MainActor
 @Observable
 final class AIConsentModel {
     private(set) var consent: AIConsent
     /// Kept when Claude is turned off, so turning it on again brings the chat back as it was.
     private(set) var chatConsent: AIConsent
+    private(set) var studioConsent: AIConsent
     private let store: any AIConsentStoring
 
     init(store: any AIConsentStoring) {
         self.store = store
         consent = store.read()
         chatConsent = store.readChat()
+        studioConsent = store.readStudio()
+    }
+
+    var isStudioAllowed: Bool {
+        studioConsent == .allowed
+    }
+
+    /// Claude on, and studio photos allowed (see `AIConsentStoring.studioMaySend`).
+    var studioMaySend: Bool {
+        isAllowed && isStudioAllowed
+    }
+
+    /// The studio question, asked only once Claude is on: without Claude there's nothing to draw from.
+    var shouldAskStudio: Bool {
+        isAllowed && isStudioQuestionOpen
+    }
+
+    /// The studio question, still to be asked.
+    var isStudioQuestionOpen: Bool {
+        studioConsent == .notAsked
+    }
+
+    func answerStudio(allowed: Bool) {
+        studioConsent = allowed ? .allowed : .declined
+        store.writeStudio(studioConsent)
     }
 
     /// Whether the chat may send: Claude on, and the chat allowed. `ConsentGatedAccess` checks only the first, so

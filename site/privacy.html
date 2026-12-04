@@ -41,8 +41,19 @@
     their content. Anthropic handles them under its commercial terms and
     <a href="https://www.anthropic.com/legal/privacy">privacy policy</a>.</p>
 
+  <h2>Studio photos, by Google (only if you allow it)</h2>
+  <p>FitMe can redraw each piece you add as a clean studio photo with Gemini, Google's AI. It asks before the first
+    one, separately from Claude, and you can turn it off in Settings → AI. When it's on, the photo of each piece you
+    add is sent, cut out or cropped close around the piece, with the piece's name and kind, to draw it again on a
+    plain background. The rest of the photo isn't sent. A new piece's photo is sent when you add it, and again only if
+    you tap Make a studio photo on that piece. Photos you check before you buy, and pieces added before studio photos
+    existed, are never sent. Without it, FitMe cleans up your photos on your iPhone only.</p>
+  <p>These requests pass through FitMe's server on Cloudflare, which forwards them to Google and doesn't keep their
+    content, and asks Google not to store them. Google handles them under the
+    <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.</p>
+
   <h2>Usage counts and app verification</h2>
-  <p>To give each iPhone its monthly AI allowance, FitMe's server stores a random key that identifies this copy of
+  <p>To give each iPhone its monthly AI allowance (studio photos included), FitMe's server stores a random key that identifies this copy of
     the app (created with Apple's App Attest) and how many requests it made this month. It contains nothing about
     you and isn't linked to your name, Apple ID or any other data.</p>
 

@@ -11,7 +11,7 @@ struct SettingsView: View {
                 Group {
                     YourStyleSection()
                     TemperatureFeelSection()
-                    AIConsentSection(consent: consent)
+                    AIConsentSection(consent: consent, offersStudio: dependencies.studio != nil)
                     switch dependencies.claudeAccess {
                     case .ownKey:
                         if let model {
@@ -55,6 +55,7 @@ struct SettingsView: View {
 /// The Claude permission asked at first launch, changeable here.
 private struct AIConsentSection: View {
     let consent: AIConsentModel
+    let offersStudio: Bool
 
     var body: some View {
         Section {
@@ -72,12 +73,31 @@ private struct AIConsentSection: View {
                 }
             }
             .disabled(!consent.isAllowed)
+            // Its own answer (it's another company's AI), kept while Claude is off. Claude finds the piece it's drawn
+            // from, so with Claude off it can't be on.
+            if offersStudio {
+                Toggle(isOn: Binding(
+                    get: { consent.studioMaySend },
+                    set: { consent.answerStudio(allowed: $0) }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Studio photos")
+                        Text(consent.isAllowed
+                            ? "Photos of clothes you add go to Gemini, Google's AI, to be redrawn."
+                            : "Needs Use Claude on: Claude finds the piece in each photo.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.inkMuted)
+                    }
+                }
+                .disabled(!consent.isAllowed)
+            }
         } header: {
             Text("AI")
         } footer: {
             Text("Claude, Anthropic's AI, tags the photos you add or check before you buy, and powers the stylist. It "
                 + "receives your clothing photos and descriptions. Off, you tag clothes yourself; outfit suggestions "
-                + "still work.")
+                + "still work. Studio photos redraw the pieces you add with Google's AI; off, FitMe cleans up your "
+                + "photos on your iPhone.")
         }
     }
 }

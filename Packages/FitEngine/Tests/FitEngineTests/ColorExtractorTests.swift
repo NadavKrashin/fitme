@@ -45,6 +45,16 @@ struct ColorExtractorTests {
         #expect(ColorExtractor.dominantColors(in: pixels).map(\.hex) == ["#9A9A9A"])
     }
 
+    /// A studio photo's check looks for a logo the redraw may have lost, so it asks for the small clusters too.
+    @Test func smallClustersAreKeptWhenAskedFor() throws {
+        let grey = try #require(RGB(hex: "#9A9A9A"))
+        let logo = try #require(RGB(hex: "#E04E39"))
+        let pixels = Array(repeating: grey, count: 970) + Array(repeating: logo, count: 30)
+        let colors = ColorExtractor.dominantColors(in: pixels, maxColors: 6, minimumShare: 0.02)
+        #expect(colors.map(\.hex) == ["#9A9A9A", "#E04E39"])
+        #expect(isClose(colors[1].proportion, 0.03))
+    }
+
     @Test func isDeterministic() throws {
         let pixels = try ["#F1E6D2", "#C2463E", "#3E6B4A"].flatMap { hex in
             try Array(repeating: #require(RGB(hex: hex)), count: 200)

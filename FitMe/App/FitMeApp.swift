@@ -38,6 +38,8 @@ struct FitMeApp: App {
         _capture = State(initialValue: CaptureModel(
             processor: dependencies.photoProcessor,
             tagger: dependencies.tagger,
+            studio: dependencies.studio,
+            studioConsent: dependencies.aiConsent,
             transport: URLSession.shared,
             context: container.mainContext
         ))

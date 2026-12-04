@@ -5,7 +5,7 @@ import SwiftData
 /// A photo on its way into the closet: processed and tagged in the background, then reviewed by the user.
 /// Drafts never appear in the closet or in outfit suggestions until confirmed.
 @Model
-final class CaptureDraft {
+final class CaptureDraft: StudioPhotoHolding {
     enum Status: String, Codable {
         /// Waiting for, or in, image processing and tagging.
         case processing
@@ -21,7 +21,13 @@ final class CaptureDraft {
     var createdAt: Date
     @Attribute(.externalStorage) var originalImage: Data
     @Attribute(.externalStorage) var photo: Data?
+    /// The cutout shown: the phone's, or the studio photo once it arrives (see `StudioPhotoHolding`).
     @Attribute(.externalStorage) var cutout: Data?
+    @Attribute(.externalStorage) var originalCutout: Data?
+    @Attribute(.externalStorage) var studioCutout: Data?
+    @Attribute(.externalStorage) var studioSource: Data?
+    var studioSourceIsCrop: Bool?
+    var studioState: StudioState?
     var colors: [StoredColor]
     var tags: ItemTags?
     /// SHA-256 of the original image, to skip photos that were already added.
@@ -42,7 +48,7 @@ final class CaptureDraft {
     /// Everything a product photo replaces, so it can be put back.
     struct Snapshot {
         let photo: Data?
-        let cutout: Data?
+        let studio: StudioPhotos
         let colors: [StoredColor]
         let tags: ItemTags?
         let status: Status
@@ -54,7 +60,7 @@ final class CaptureDraft {
     var snapshot: Snapshot {
         Snapshot(
             photo: photo,
-            cutout: cutout,
+            studio: studioPhotos,
             colors: colors,
             tags: tags,
             status: status,
@@ -66,7 +72,7 @@ final class CaptureDraft {
 
     func restore(_ snapshot: Snapshot) {
         photo = snapshot.photo
-        cutout = snapshot.cutout
+        takeStudio(from: snapshot.studio)
         colors = snapshot.colors
         tags = snapshot.tags
         status = snapshot.status

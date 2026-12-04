@@ -13,15 +13,17 @@ enum ScreenshotStage {
         ProcessInfo.processInfo.arguments.contains(launchArgument)
     }
 
-    /// The app's services with steady weather, an empty calendar, Claude already allowed, a canned stylist chat and
-    /// canned readings for "Before you buy". Adding clothes keeps the live tagger.
+    /// The app's services with steady weather, an empty calendar, Claude already allowed, a canned stylist chat,
+    /// canned readings for "Before you buy" and canned studio photos. Adding clothes keeps the live tagger. Studio
+    /// photos ask their question as in the app, so it can be seen.
     static func dependencies(_ live: AppDependencies) -> AppDependencies {
         var stage = live
         stage.weather = SteadyWeather()
         stage.stylistChat = ScreenshotStylistChat()
         stage.storeCheckTagger = ScreenshotStoreTagger()
         stage.calendar = EmptyCalendar()
-        stage.aiConsent = AlwaysAllowed()
+        stage.aiConsent = ScreenshotConsent()
+        stage.studio = ConsentGatedStudio(inner: ScreenshotStudio(), consent: stage.aiConsent)
         return stage
     }
 
@@ -89,7 +91,11 @@ private struct EmptyCalendar: CalendarReading {
     }
 }
 
-private struct AlwaysAllowed: AIConsentStoring {
+/// Claude and the chat allowed; studio photos asked as in the app, so their question can be seen, but answered in
+/// memory only: a demo "Allow" or "Not now" never changes the owner's real answer.
+final class ScreenshotConsent: AIConsentStoring, Sendable {
+    private let studio = OSAllocatedUnfairLock(initialState: AIConsent.notAsked)
+
     func read() -> AIConsent {
         .allowed
     }
@@ -101,5 +107,13 @@ private struct AlwaysAllowed: AIConsentStoring {
     }
 
     func writeChat(_: AIConsent) {}
+
+    func readStudio() -> AIConsent {
+        studio.withLock { $0 }
+    }
+
+    func writeStudio(_ consent: AIConsent) {
+        studio.withLock { $0 = consent }
+    }
 }
 #endif

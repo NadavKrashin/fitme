@@ -16,6 +16,8 @@ struct AppDependencies: Sendable {
     /// The same tagger as capture's in the app; its own slot so the screenshot stage can give "Before you buy" a
     /// canned one while capture keeps the live one.
     var storeCheckTagger: any TaggingService
+    /// Redraws new pieces' photos as studio photos, behind their own permission; nil without FitMe's proxy.
+    var studio: (any StudioRendering)?
     var weather: any WeatherProviding
     let stylist: any OutfitStylist
     var stylistChat: any StylistChat
@@ -31,15 +33,29 @@ struct AppDependencies: Sendable {
     static func live() -> AppDependencies {
         let secrets = KeychainSecretStore(service: Bundle.main.bundleIdentifier ?? "FitMe")
         let accessKind = ClaudeAccessKind.choose(proxyURL: AppEnvironment.proxyURL, environment: .current)
-        let access: any ClaudeAccess = switch (accessKind, AppEnvironment.proxyURL) {
-        case let (.proxy, url?):
-            ProxyAccess(base: url, attest: DeviceAppAttest(), secrets: secrets, transport: URLSession.shared)
+        // One for Claude and studio photos alike, so the device registers its App Attest key once.
+        let proxy = AppEnvironment.proxyURL.map {
+            ProxyAccess(base: $0, attest: DeviceAppAttest(), secrets: secrets, transport: URLSession.shared)
+        }
+        let access: any ClaudeAccess = switch (accessKind, proxy) {
+        case let (.proxy, proxy?):
+            proxy
         case (.ownKey, _):
             OwnKeyAccess(apiKey: { try secrets.read(.claudeAPIKey) })
         default:
             UnavailableAccess()
         }
         let consent = UserDefaultsAIConsent()
+        let studio: (any StudioRendering)? = if let proxy, let url = AppEnvironment.proxyURL {
+            ProxyStudio(
+                endpoint: url.appending(path: "v1/studio"),
+                access: proxy,
+                transport: URLSession.shared,
+                consent: consent
+            )
+        } else {
+            nil
+        }
         let claude = ClaudeClient(
             access: ConsentGatedAccess(inner: access, consent: consent),
             transport: URLSession.shared
@@ -54,6 +70,7 @@ struct AppDependencies: Sendable {
             photoProcessor: ImagePipeline(),
             tagger: tagger,
             storeCheckTagger: tagger,
+            studio: studio,
             weather: OpenMeteoWeatherService(locator: CoreLocationLocator(), transport: URLSession.shared),
             stylist: ClaudeStylist(client: claude),
             stylistChat: ClaudeStylistChat(client: claude),
@@ -114,6 +131,7 @@ struct AppDependencies: Sendable {
             photoProcessor: ImagePipeline(),
             tagger: PreviewTaggingService(),
             storeCheckTagger: PreviewTaggingService(),
+            studio: nil,
             weather: PreviewWeatherService(),
             stylist: PreviewStylist(),
             stylistChat: PreviewStylistChat(),

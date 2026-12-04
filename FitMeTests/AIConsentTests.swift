@@ -88,4 +88,41 @@ struct AIConsentTests {
         #expect(ClaudeError.consentNeeded.userMessage.contains("Settings"))
         #expect(!ClaudeError.consentNeeded.isRetryable)
     }
+
+    /// Studio photos go to Google: their own question, asked whatever the answer about Claude, and kept apart.
+    @Test @MainActor func studioPhotosAskTheirOwnQuestion() {
+        let suite = "AIConsentTests-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let store = UserDefaultsAIConsent(suiteName: suite)
+        store.write(.declined)
+        let model = AIConsentModel(store: store)
+        #expect(model.isStudioQuestionOpen)
+        #expect(!model.isStudioAllowed)
+
+        model.answerStudio(allowed: true)
+        #expect(AIConsentModel(store: UserDefaultsAIConsent(suiteName: suite)).isStudioAllowed)
+        #expect(store.read() == .declined)
+        #expect(store.readChat() == .notAsked)
+
+        model.answerStudio(allowed: false)
+        #expect(!model.isStudioQuestionOpen)
+        #expect(store.readStudio() == .declined)
+    }
+
+    /// Codex review: a studio photo is drawn from Claude's box, so with Claude off it can't be made; its question
+    /// waits, and nothing is sent even if it was allowed before.
+    @Test @MainActor func studioPhotosNeedClaude() {
+        let store = ConsentBox(.declined, studio: .notAsked)
+        let model = AIConsentModel(store: store)
+        #expect(!model.shouldAskStudio)
+
+        model.answer(allowed: true)
+        #expect(model.shouldAskStudio)
+        model.answerStudio(allowed: true)
+        #expect(model.studioMaySend)
+
+        model.answer(allowed: false)
+        #expect(!model.studioMaySend)
+        #expect(!store.studioMaySend)
+    }
 }

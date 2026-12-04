@@ -5,6 +5,30 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-05: Studio photos: a phone cleanup, then a Google redraw of only the piece
+
+- **Context:** Nadav: "Every image should look like studio picture after ingestion ... the user should just be able
+  to post a simple photo without any planning." His real examples: a crumpled biker jacket upside down on a bed, a
+  cream shearling on a white sheet, a striped sweatshirt, each with feet, a bra and other clothes in the frame.
+- **Two layers.** The phone always corrects light and color (white balance from the whitest neutral background),
+  picks the one piece (Vision instances, then Claude's item box), turns it upright (Claude's `turn`) and frames it.
+  Only an image model can unfold a crumpled piece and remove wrinkles, so an AI redraw follows (Nadav chose it over
+  phone-only).
+- **Google's Gemini image model through FitMe's proxy** (`/v1/studio`): the prompt lives in the proxy, the app sends
+  only the image, a background and the piece's category and name. About $0.04 a photo; 100 per device a month, 500 a
+  day across everyone in production (Nadav's numbers).
+- **Privacy:** its own permission, and it needs Claude on (the redraw needs Claude's box). Only the area around the
+  piece is sent: the cutout, or the photo cropped to Claude's unpadded box, and nothing when the box covers more than
+  85% of the photo (a crop that isn't a crop, or a person wearing it). Consent and "still wanted" are checked right
+  before each send.
+- **Fidelity by color, not shape:** a studio shot legitimately changes the outline of a crumpled piece. Dominant
+  colors are compared one to one; a crop source is only checked for added colors. A failed check keeps the phone
+  version; Studio / Your photo stays switchable.
+- **New photos only;** pieces from before keep their images (Nadav).
+- **Codex reviewed every round** (seven passes). Declined, with reasons in HANDOFF: refunding a studio use to the
+  month it was charged across a month boundary, settling quota when Cloudflare cancels a disconnected request, and
+  reading the proxy body with a streaming limit.
+
 ### 2026-12-04: During a trip, the bag changes one outfit at a time
 
 - **Context:** Nadav buys things mid-trip and wants to wear them, and said: "I dont want to automatically change

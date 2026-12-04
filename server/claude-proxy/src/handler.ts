@@ -3,6 +3,8 @@
 //   GET  /v1/attest/challenge  -> { challenge }               a fresh, signed challenge
 //   POST /v1/attest            { keyId, attestation, challenge } -> 204   registers a device's key
 //   POST /v1/messages          Messages API body; headers name the feature and prove the device -> Claude's reply
+//   POST /v1/studio            { image, background, category?, name? }; headers prove the device
+//                              -> { image, mime_type }: the piece redrawn as a studio photo by Google's model
 //
 // Errors use the Messages API's error shape, { type: "error", error: { type, message } }, so the app decodes them
 // the same way as Anthropic's.
@@ -10,7 +12,8 @@ import type { AttestEnvironment, AttestedKey } from "./attest";
 import { base64ToBytes } from "./attest";
 import { checkChallenge, makeChallenge } from "./challenge";
 import type { Allowance } from "./ledger";
-import { isFeature, validateRequest, type Feature } from "./validate";
+import { validateStudio, type StudioRequest } from "./studio";
+import { isClaudeFeature, validateRequest, type Feature } from "./validate";
 
 export interface Config {
   appIds: string[];
@@ -24,6 +27,10 @@ export interface Config {
   challengeSecret: string;
   /** Largest request body accepted, in bytes. */
   maxBodyBytes: number;
+  /** Studio photos drawn per day across every device. */
+  dailyImageCap: number;
+  /** Largest studio request body accepted, in bytes: one photo of about 1024 pixels on its long side. */
+  maxStudioBytes: number;
 }
 
 export type DeviceVerdict =
@@ -46,6 +53,16 @@ export interface Dependencies {
   verifyAttestation(keyId: string, attestation: Uint8Array, challenge: Uint8Array): Promise<AttestedKey>;
   /** Calls the Messages API; resolves to the status and JSON body to pass back. */
   callClaude(body: Record<string, unknown>): Promise<{ status: number; body: unknown; tokens: number }>;
+  /** Takes one of today's studio photos from the budget across every device: the day it counts against, or null
+   * when it's spent. */
+  takeDailyImage(): Promise<string | null>;
+  /** Gives one back to the day it was taken from. */
+  returnDailyImage(day: string): Promise<void>;
+  /**
+   * Asks Google's image model for the studio photo. Resolves to the image, or to null when Google answered without
+   * one (an error status, or a reply with no image). Rejects when Google can't be reached or doesn't answer in time.
+   */
+  callStudio(request: StudioRequest): Promise<{ data: string; mimeType: string } | null>;
 }
 
 export async function handle(request: Request, deps: Dependencies): Promise<Response> {
@@ -55,6 +72,7 @@ export async function handle(request: Request, deps: Dependencies): Promise<Resp
   }
   if (request.method === "POST" && url.pathname === "/v1/attest") return attest(request, deps);
   if (request.method === "POST" && url.pathname === "/v1/messages") return messages(request, deps);
+  if (request.method === "POST" && url.pathname === "/v1/studio") return studio(request, deps);
   return error(404, "not_found_error", "No such endpoint.");
 }
 
@@ -83,7 +101,7 @@ async function messages(request: Request, deps: Dependencies): Promise<Response>
   if (config.paused) return error(503, "ai_paused", "FitMe's AI features are paused for now.");
 
   const feature = request.headers.get("x-fitme-feature");
-  if (!isFeature(feature)) return error(400, "invalid_request_error", "Unknown feature.");
+  if (!isClaudeFeature(feature)) return error(400, "invalid_request_error", "Unknown feature.");
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length > config.maxBodyBytes) return error(413, "request_too_large", "The request is too large.");
   let parsed: unknown;
@@ -113,6 +131,45 @@ async function messages(request: Request, deps: Dependencies): Promise<Response>
     status: reply.status,
     headers: { "x-fitme-remaining": String(verdict.remaining) },
   });
+}
+
+/**
+ * One studio photo. The device's monthly use and one of today's images are taken before Google is asked, and both
+ * are given back when no image comes of it. The photo is never logged.
+ */
+async function studio(request: Request, deps: Dependencies): Promise<Response> {
+  const { config } = deps;
+  if (config.paused) return error(503, "ai_paused", "FitMe's AI features are paused for now.");
+
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.length > config.maxStudioBytes) return error(413, "request_too_large", "The photo is too large.");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return error(400, "invalid_request_error", "The body isn't JSON.");
+  }
+  const checked = validateStudio(parsed, config.maxStudioBytes);
+  if (!checked.ok) return error(400, "invalid_request_error", `Not allowed: ${checked.reason}.`);
+
+  const verdict = await authorize(request, bytes, "studio", deps);
+  if (!verdict.ledger) return verdict.response;
+  const day = await deps.takeDailyImage();
+  if (!day) {
+    await verdict.ledger.returnUse("studio");
+    return error(503, "daily_cap", "Studio photos are at capacity for today. Try again tomorrow.");
+  }
+
+  const image = await deps.callStudio(checked.request).catch(() => null);
+  if (!image) {
+    await verdict.ledger.returnUse("studio");
+    await deps.returnDailyImage(day);
+    return error(502, "api_error", "Couldn't make the studio photo.");
+  }
+  return Response.json(
+    { image: image.data, mime_type: image.mimeType },
+    { headers: { "x-fitme-remaining": String(verdict.remaining) } },
+  );
 }
 
 type Authorization =

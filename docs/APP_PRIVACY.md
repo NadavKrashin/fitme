@@ -7,12 +7,13 @@ What to enter under App Store Connect → FitForMe → App Privacy. Keep this in
 **Support URL:** https://nadavkrashin.github.io/fitme/support.html
 
 **Do you or your third-party partners collect data from this app?** Yes. "Collect" means it leaves the device and
-is kept longer than needed to answer the request. Anthropic (Claude) and the proxy's usage counts qualify.
+is kept longer than needed to answer the request. Anthropic (Claude), Google (studio photos) and the proxy's usage
+counts qualify.
 
 | Data type (Apple's name) | Collected because | Linked to the user? | Used for tracking? | Purpose |
 |---|---|---|---|---|
-| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat) | No | No | App Functionality |
-| Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat | No | No | App Functionality |
+| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo (only after they allow studio photos) | No | No | App Functionality |
+| Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat; a new piece's name and kind, sent to Google with its photo | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
 | Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |
 
@@ -26,6 +27,14 @@ the wear; no request carries them).
 show them. Both data types were already declared, so the answers above keep their rows; the reasons are extended.
 The chat has its own permission (`ChatConsentView`), asked before the first message, also from people who already
 allowed Claude.
+
+**Studio photos (2026-12-04)** send new pieces' photos to a second company, Google (Gemini, through FitMe's proxy,
+with `store: false`). The data types were already declared; the reasons are extended. Studio photos have their own
+permission (`StudioConsentView`), asked the first time photos are added, whatever the answer about Claude, and a
+switch in Settings → AI, which needs Claude on (Claude finds the piece in the photo); every studio request is refused
+until both are allowed, checked right before it's sent (`ProxyStudio`). A new piece's photo is sent when it's added,
+and again only when the owner taps "Make a studio photo" on that piece; "Check before you buy" photos and pieces added
+before studio photos are never sent (they have nothing to draw from).
 
 **Tracking:** none. No third-party SDKs, no ads, no data brokers.
 

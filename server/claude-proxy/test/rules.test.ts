@@ -41,6 +41,19 @@ describe("request validation", () => {
   });
 });
 
+describe("tagging's output", () => {
+  it("takes whatever schema the app asks for, so a new field like the turn upright needs no proxy change", () => {
+    const schema = {
+      type: "object",
+      properties: { name: { type: "string" }, turn: { type: "integer", enum: [0, 90, 180, 270] } },
+      required: ["name", "turn"],
+      additionalProperties: false,
+    };
+    const body = request([photo, text], { output_config: { effort: "low", format: { type: "json_schema", schema } } });
+    expect(validateRequest(body, "tag", models).ok).toBe(true);
+  });
+});
+
 describe("chat validation", () => {
   const user = (...content: unknown[]) => ({ role: "user", content });
   const stylist = (...content: unknown[]) => ({ role: "assistant", content });

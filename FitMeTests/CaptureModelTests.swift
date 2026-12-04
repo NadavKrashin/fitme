@@ -13,7 +13,14 @@ struct CaptureModelTests {
         tagger: FakeTagger = .init(),
         transport: any HTTPTransport = RecordingTransport(body: "product-image")
     ) -> CaptureModel {
-        CaptureModel(processor: processor, tagger: tagger, transport: transport, context: container.mainContext)
+        CaptureModel(
+            processor: processor,
+            tagger: tagger,
+            studio: nil,
+            studioConsent: ConsentBox(.allowed),
+            transport: transport,
+            context: container.mainContext
+        )
     }
 
     private func drafts() throws -> [CaptureDraft] {
