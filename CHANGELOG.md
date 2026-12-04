@@ -11,6 +11,7 @@ User-visible changes per production release. Add entries under **Unreleased** as
   - It asks for its own permission the first time: what you write and any photo you attach go to Claude. Settings
     has a switch for it.
   - The conversation is kept on your iPhone. **New chat** deletes it.
+- Today starts higher: its title sits on the same row as the chat button, instead of under an empty band.
 - A photo of you in what you wore. After **Wear this**, on Today, in a trip or in Saved → Worn, tap **Add a photo
   of you** and take one or choose one. The outfit then has two pages to swipe between, its flat-lay and your photo,
   wherever it shows and whenever it's suggested again. Tap the photo to see it full screen. FitMe keeps it with

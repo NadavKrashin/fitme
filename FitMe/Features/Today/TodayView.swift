@@ -16,6 +16,8 @@ struct TodayView: View {
                 }
             }
             .navigationTitle("Today")
+            // On the chat button's row: a row of its own left an empty band above the title.
+            .toolbarTitleDisplayMode(.inlineLarge)
             .editorialCanvas()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

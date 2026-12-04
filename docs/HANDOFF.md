@@ -9,7 +9,8 @@ _Last updated: 2026-12-04._
 
 Nadav's setup (2026-12-04). The session he talks to doesn't write code: it plans each coding task with Codex,
 briefs `fitme-builder` (Opus), then reviews what comes back itself and with Codex, checks it, writes the docs and
-commits. The rules are in
+commits. A small, safe fix skips all of that and the session does it directly (Nadav, later the same day, after a
+one-line layout change was turned into a plan: "Not every small fix should be such a big problem"). The rules are in
 [CLAUDE.md](../CLAUDE.md) under "Who does what"; the builder's standing brief is
 [.claude/agents/fitme-builder.md](../.claude/agents/fitme-builder.md). Keep that file current: when a session
 learns something that would have saved the builder a mistake, add it there.
