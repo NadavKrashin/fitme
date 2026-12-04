@@ -1119,6 +1119,10 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   - The words run long. The first reply was five sentences and partly described the cards under it; each card's
     line was 25 to 30 words (three to five lines on the card) where the prompt asks for one short line. It also
     said "tonight" about an evening the user called tomorrow, and "very you".
+  - **Hebrew works, left-aligned** (Nadav asked). A question in Hebrew got a Hebrew reply and three outfits whose
+    lines are in Hebrew too, in 18 s; the prompt says nothing about language. The letters run right to left, but
+    the bubble, the reply and the card's line all sit against the left edge, where Hebrew should sit against the
+    right. Piece names, the occasion badge and the buttons stay in English, as the app is.
   - A scripted slip, not the app's as far as is known: Send tapped while the Simulator was still typing sent the
     first 35 characters and left the whole sentence in the field.
 - **Verified:** `make lint test` and `make verify-release` pass (322 engine, 75 proxy, 372 app tests). In the
@@ -1158,8 +1162,9 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
    - Nadav tries it on FitMe β (the staging proxy is deployed): ask for an outfit, send a photo of what you're
      wearing, ask a follow-up. Judge the outfits, the tone, and how long an answer takes.
    - A builder task, once Nadav says go: shorter words from the stylist (the reply shouldn't describe the cards;
-     one short line per card), and a log line that says which check an unreadable answer failed, without its
-     content. Plan it with Codex first.
+     one short line per card), a log line that says which check an unreadable answer failed, without its
+     content, and Hebrew (any right-to-left text) against the right edge in the bubble, the reply and the card's
+     line. Plan it with Codex first.
    - The production proxy goes out with the release that carries the chat, on Nadav's go-ahead.
 
 0. **Try on FitMe β:**
