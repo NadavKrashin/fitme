@@ -71,6 +71,34 @@ struct TripDetailsTests {
         #expect(relaidOut.days.allSatisfy { $0.weather == FakeTripWeather().day })
     }
 
+    /// Edited in New York, a trip planned at home keeps its dates where it was planned: read later in Tokyo, it's
+    /// still December 3 to 6 (Codex review, 2026-12-04).
+    @Test func aTripEditedAbroadKeepsItsDatesElsewhere() throws {
+        let newYork = Self.calendar(in: "America/New_York"), tokyo = Self.calendar(in: "Asia/Tokyo")
+        let start = try #require(Self.home.date(from: DateComponents(year: 2026, month: 12, day: 3)))
+        var details = TripDetails(startDate: start, stops: [TripStop(place: TripFixtures.lisbon, nights: 3)])
+            .laidOut(calendar: Self.home)
+        details.stops[0].place = TripFixtures.porto
+
+        let edited = details.laidOut(calendar: newYork)
+
+        #expect(edited.days.map { tokyo.component(.day, from: $0.date) } == [3, 4, 5, 6])
+    }
+
+    /// "Wear this" on the day itself logs the moment it's tapped: the day is kept at noon, and a morning wear
+    /// stamped at noon would be in the future. A day caught up on later is logged on its date.
+    @Test func aWearIsLoggedWhenItHappens() throws {
+        let start = try #require(Self.milan.date(from: DateComponents(year: 2026, month: 12, day: 3)))
+        let details = TripDetails(startDate: start, stops: [TripStop(place: TripFixtures.lisbon, nights: 3)])
+            .laidOut(calendar: Self.milan)
+        let secondMorning = try #require(
+            Self.milan.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 9))
+        )
+
+        #expect(details.wearDate(forDay: 1, now: secondMorning, calendar: Self.milan) == secondMorning)
+        #expect(details.wearDate(forDay: 0, now: secondMorning, calendar: Self.milan) == details.days[0].date)
+    }
+
     /// A plan the bag can't dress isn't blamed on the closet (Codex review, 2026-12-03).
     @Test func uncoveredPlansSayWhetherTheClosetOrTheBagIsShort() {
         var details = TripFixtures.trip(nights: 2)
@@ -164,6 +192,23 @@ struct TripStorageCompatibilityTests {
         try atHome.userInfo[#require(TripDetails.calendarKey)] = home
         let back = try atHome.decode(TripDetails.self, from: JSONEncoder().encode(read))
         #expect(back.days.map { home.component(.day, from: $0.date) } == [3, 4, 5, 6])
+    }
+
+    /// An old day is rounded by the clock on the wall, not by elapsed time: on the day the clocks go back, 25 hours
+    /// long, 11:40 is past the halfway point in time but still that day's morning (Codex review, 2026-12-04).
+    @Test func oldDaysRoundByTheClockOnTheDayItChanges() throws {
+        let milan = TripDetailsTests.milan
+        let morning = try #require(milan.date(from: DateComponents(
+            year: 2026,
+            month: 10,
+            day: 25,
+            hour: 11,
+            minute: 40
+        )))
+        let evening = try #require(milan.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 23)))
+
+        #expect(milan.component(.day, from: TripDetails.dayKeptAtMidnight(morning, calendar: milan)) == 25)
+        #expect(milan.component(.day, from: TripDetails.dayKeptAtMidnight(evening, calendar: milan)) == 26)
     }
 
     /// Trips saved before "bringing for sure" existed must still load, with nothing marked.

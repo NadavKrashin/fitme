@@ -1009,6 +1009,11 @@ showed day 3's outfit.
   and the wrong day for December 4. `tripsKeptAtMidnightReadOnTheirOwnDates` (an old trip opened in Milan, saved
   and read back at home) was written with the fix. Two existing assertions now expect noon.
 - **Verified:** `make lint test` and `make verify-release` pass.
+- **Codex's review (after the push, so a second commit):** five findings beyond a lint error already fixed. A trip
+  edited abroad re-anchored to the new time zone (kept now), old days rounded by elapsed time went wrong on a day
+  the clocks change (by the wall clock now), a morning "Wear this" was stamped in the future (now the tap's time),
+  and the last forecast day at noon wasn't tested (it is). Each new test was seen failing first. Left: the trips'
+  sort column keeps an old trip's midnight until it's saved again. The fixes were not sent back to Codex.
 - **Not verified:** nothing on screen. The Simulator wasn't run in another time zone; the tests use explicit
   calendars. Nadav's own trip is repaired only once FitMe β has this build.
 

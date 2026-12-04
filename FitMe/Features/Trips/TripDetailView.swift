@@ -144,7 +144,7 @@ private struct TripDetailContent: View {
                     recordsByID: recordsByID,
                     canWear: isPast,
                     onSwap: { swapping = SwapTarget(index: index) },
-                    onWear: { model.wear(index, itemsByID: itemsByID, on: plan.date) }
+                    onWear: { model.wear(index, itemsByID: itemsByID, on: model.details.wearDate(forDay: day)) }
                 )
             }
         }

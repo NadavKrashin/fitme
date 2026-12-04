@@ -5,6 +5,19 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: A trip's days stay at noon where it was planned, even when it's edited elsewhere
+
+- **Context:** Codex's review of the entry below: laying a trip out again re-anchored every day to noon in the
+  current time zone. A trip planned at home, edited in New York, then read in Tokyo would slip a day.
+- **Decision:** `laidOut` keeps the start's instant when the trip was already laid out (its first day is its start)
+  and only moves a newly picked start to noon here. Days kept at midnight from before are rounded by the clock on
+  the wall (before noon, that day; from noon, the next), not by elapsed time, which is off on the days clocks
+  change.
+- **Wear time:** "Wear this" on the day itself logs the moment it's tapped. Stamped with the day (noon), a morning
+  wear was in the future.
+- **Left as is:** `TripRecord.startDate`, the column trips are sorted by, keeps an old trip's midnight until the
+  trip is saved again. Two old trips planned in different time zones a day apart could sort out of order.
+
 ### 2026-12-04: Trip days are kept at noon on their dates
 
 - **Context:** Nadav, on day 2 of a trip to Milan planned at home for December 3 to 6: the trip read December 2 to

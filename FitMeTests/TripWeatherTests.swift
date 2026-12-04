@@ -67,6 +67,22 @@ struct TripWeatherTests {
         #expect(query.contains("latitude=38.72"))
     }
 
+    /// A trip day is kept at noon; on the last forecast day that's after the horizon's midnight, and must still be
+    /// forecast, not averaged from past years (Codex review, 2026-12-04).
+    @Test func theLastForecastDayAtNoonUsesTheForecast() async throws {
+        let body = """
+        {"daily":{"time":["2026-11-21"],
+         "apparent_temperature_min":[9.0],"apparent_temperature_max":[15.0],
+         "precipitation_probability_max":[10]}}
+        """
+        let (service, _) = service(["api.open-meteo.com": body])
+        let lastForecastDay = TripFixtures.day(OpenMeteoTripWeather.forecastHorizonDays).addingTimeInterval(12 * 3600)
+
+        let days = try await service.dailyWeather(at: TripFixtures.lisbon, days: [lastForecastDay])
+
+        #expect(days.map(\.source) == [.forecast])
+    }
+
     @Test func aDayWithMissingValuesFailsRatherThanGuessing() async {
         let (service, _) = service(["api.open-meteo.com": Self.forecast])
         await #expect(throws: WeatherError.unavailable) {

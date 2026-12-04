@@ -149,7 +149,10 @@ struct TripDetails: Codable, Hashable, Sendable {
     /// its weather while its date is unchanged.
     func laidOut(calendar: Calendar = .current) -> TripDetails {
         var copy = self
-        let start = Self.tripDay(startDate, calendar: calendar)
+        // A start already laid out keeps its instant: laid out again in another time zone (an edit abroad), each
+        // day stays at noon where the trip was planned, and so the same date anywhere near there. A start just
+        // picked goes to noon here.
+        let start = days.first?.date == startDate ? startDate : Self.tripDay(startDate, calendar: calendar)
         let stopByDay = stops.flatMap { Array(repeating: $0.id, count: max($0.nights, 1)) }
         let dayCount = stopByDay.count + 1
         copy.startDate = start
@@ -195,6 +198,13 @@ struct TripDetails: Codable, Hashable, Sendable {
         return calendar.startOfDay(for: now) >= calendar.startOfDay(for: day.date)
     }
 
+    /// When a wear of day `index` happened: now, on the day itself, since the day is kept at noon and a morning
+    /// wear stamped at noon would be in the future; the day's date when it's caught up on later.
+    func wearDate(forDay index: Int, now: Date = .now, calendar: Calendar = .current) -> Date {
+        guard let day = days[safe: index], !calendar.isDate(day.date, inSameDayAs: now) else { return now }
+        return day.date
+    }
+
     /// The day index of `now` while the trip is on.
     func dayIndex(of now: Date = .now, calendar: Calendar = .current) -> Int? {
         let today = calendar.startOfDay(for: now)
@@ -238,13 +248,11 @@ extension TripDetails {
     /// A day kept at midnight where the trip was planned, from before days were kept at noon: the nearest midnight
     /// here is that date. Right wherever the trip is read within 12 hours of where it was planned.
     static func dayKeptAtMidnight(_ date: Date, calendar: Calendar) -> Date {
-        let start = calendar.startOfDay(for: date)
-        guard let next = calendar.date(byAdding: .day, value: 1, to: start) else { return tripDay(
-            date,
-            calendar: calendar
-        ) }
-        let nearest = date.timeIntervalSince(start) < next.timeIntervalSince(date) ? start : next
-        return tripDay(nearest, calendar: calendar)
+        // By the clock on the wall, not elapsed time: on the day the clocks change, 23 or 25 hours long, halfway in
+        // time isn't noon.
+        guard calendar.component(.hour, from: date) >= 12 else { return tripDay(date, calendar: calendar) }
+        let next = calendar.date(byAdding: .day, value: 1, to: date) ?? date
+        return tripDay(next, calendar: calendar)
     }
 
     /// The calendar a decoder reads days kept at midnight with; `Calendar.current` unless a test sets another.
