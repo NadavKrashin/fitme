@@ -12,10 +12,14 @@ fewest items covering every day.
 
 ## Who does what
 
-The owner's setup (2026-12-04): **the session he talks to plans and reviews; Opus writes the code.**
+The owner's setup (2026-12-04): **the session he talks to plans and reviews, both with Codex; Opus writes the
+code.**
 
 - **You, the session (the planner; he runs it on Fable):**
   - Read the code, decide the design, and write a brief for each coding task.
+  - Plan with Codex: before the brief goes to the builder, put the plan to Codex on the sol model, read-only
+    (command in [docs/HANDOFF.md](docs/HANDOFF.md)), and ask what it misses or gets wrong. Check what it says
+    against the code and decide; the plan stays yours. Size the question to the task.
   - Don't write app, engine, test or script code yourself. That includes fixes a review turns up.
   - When the builder reports: read the diff, run `make lint test` and `make verify-release` yourself, check UI
     changes in the Simulator, and review with Codex on the sol model (command in

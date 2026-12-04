@@ -5,6 +5,15 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: Plans go to Codex too, before the builder
+
+- **Context:** Nadav, after the entry below: "You review and plan with codex."
+- **Decision:** the planner puts each plan to Codex on the sol model, read-only, before the brief is sent to the
+  builder, and reviews the result with Codex as before. A hole found in a plan costs a paragraph; the same hole
+  found in review costs a round with the builder.
+- **The plan stays the planner's:** Codex's points are checked against the code like review findings, and the
+  planner decides. The question is sized to the task.
+
 ### 2026-12-04: The session plans and reviews; an Opus builder writes the code
 
 - **Context:** Nadav: "You review things with codex and send the actual coding task to opus. Document that also in

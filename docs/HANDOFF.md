@@ -7,8 +7,8 @@ _Last updated: 2026-12-04._
 
 ## The session plans and reviews; Opus writes the code
 
-Nadav's setup (2026-12-04). The session he talks to doesn't write code: it briefs `fitme-builder` (Opus) for every
-coding task, then reviews what comes back with Codex, checks it, writes the docs and commits. The rules are in
+Nadav's setup (2026-12-04). The session he talks to doesn't write code: it plans each coding task with Codex,
+briefs `fitme-builder` (Opus), then reviews what comes back with Codex, checks it, writes the docs and commits. The rules are in
 [CLAUDE.md](../CLAUDE.md) under "Who does what"; the builder's standing brief is
 [.claude/agents/fitme-builder.md](../.claude/agents/fitme-builder.md). Keep that file current: when a session
 learns something that would have saved the builder a mistake, add it there.
@@ -20,10 +20,19 @@ learns something that would have saved the builder a mistake, add it there.
   see it; agent definitions load when a session starts. A new session should, and if it doesn't, CLAUDE.md gives
   the fallback. No coding task has gone through the split yet.
 
-## Code reviews always include Codex
+## Plans and code reviews always include Codex
 
-Nadav's rule (2026-12-03): **every code review involves Codex**, alongside whatever else reviews the change. The
-Codex CLI is bundled with the ChatGPT app and is already signed in:
+Nadav's rules: **every code review involves Codex** (2026-12-03), alongside whatever else reviews the change, and
+**so does every plan** (2026-12-04): the planner puts its plan to Codex before the brief goes to the builder. The
+Codex CLI is bundled with the ChatGPT app and is already signed in.
+
+A plan, read-only, with the answer in a file (add `-i <image>` for a screenshot or a recording's frames):
+
+```bash
+/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec -m gpt-6.2-sol -s read-only -C "$PWD" -o /tmp/codex-plan.txt "Here is a plan for <task> in this repo: <goal, design, cases, tests>. Read the code it touches. What does it miss or get wrong? Give file:line and the case." < /dev/null
+```
+
+A review:
 
 ```bash
 /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex review -c model='"gpt-6.2-sol"' "Review the changes in \`git diff <base>..HEAD\` for correctness bugs and violations of CLAUDE.md and docs/ENGINEERING_STANDARDS.md. Give file:line, the failing scenario, and severity."
@@ -32,8 +41,10 @@ Codex CLI is bundled with the ChatGPT app and is already signed in:
 - Use the **sol** model (`gpt-6.2-sol`, or the newest `*-sol` in Codex's model list).
 - `--base`, `--commit` and `--uncommitted` can't be combined with custom instructions; put the range in the
   instructions as above.
-- Check each finding against the code before acting on it. Fix confirmed ones test-first, and say which ones you
-  disagreed with and why.
+- **`< /dev/null` on every call** (plan or review) run from an agent's shell. Without it Codex waits on "Reading
+  additional input from stdin..." and never answers.
+- Check each finding against the code before acting on it. Send the confirmed ones to the builder, test-first, and
+  say which ones you disagreed with and why.
 
 ## Current state
 
