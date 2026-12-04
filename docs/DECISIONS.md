@@ -5,6 +5,15 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: The planner reviews the code itself, as well as Codex
+
+- **Context:** Nadav: "You should review also with codex. Since you have a full scope of the project and can find
+  the little details." The rules as first written could be read as "hand the diff to Codex".
+- **Decision:** two reviews of every change. The planner reads every line of the builder's diff with what it knows
+  (the owner's request, earlier decisions, what broke before) and writes its findings down; Codex reviews
+  independently. Confirmed findings from both go back to the builder.
+- **Order:** the planner's findings first, then Codex's, so one list doesn't shape the other.
+
 ### 2026-12-04: Plans go to Codex too, before the builder
 
 - **Context:** Nadav, after the entry below: "You review and plan with codex."

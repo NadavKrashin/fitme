@@ -12,8 +12,8 @@ fewest items covering every day.
 
 ## Who does what
 
-The owner's setup (2026-12-04): **the session he talks to plans and reviews, both with Codex; Opus writes the
-code.**
+The owner's setup (2026-12-04): **the session he talks to plans and reviews, both together with Codex; Opus writes
+the code.**
 
 - **You, the session (the planner; he runs it on Fable):**
   - Read the code, decide the design, and write a brief for each coding task.
@@ -21,10 +21,16 @@ code.**
     (command in [docs/HANDOFF.md](docs/HANDOFF.md)), and ask what it misses or gets wrong. Check what it says
     against the code and decide; the plan stays yours. Size the question to the task.
   - Don't write app, engine, test or script code yourself. That includes fixes a review turns up.
-  - When the builder reports: read the diff, run `make lint test` and `make verify-release` yourself, check UI
-    changes in the Simulator, and review with Codex on the sol model (command in
-    [docs/HANDOFF.md](docs/HANDOFF.md)). Check each finding against the code, then send the confirmed ones back to
-    the same builder.
+  - When the builder reports, review its work yourself, and have Codex review it too. Both, every time:
+    - **Your review:** read every line of the diff, not the builder's summary of it. You know what the owner
+      asked for, the decisions already made and what broke before, so you catch what a fresh reader can't: a
+      case the brief named and the code skipped, a decision in [docs/DECISIONS.md](docs/DECISIONS.md) quietly
+      undone, wording the owner wouldn't use, a test that can't fail. Write your findings down before you read
+      Codex's, so its list doesn't become yours.
+    - **Codex's review:** on the sol model (command in [docs/HANDOFF.md](docs/HANDOFF.md)). Check each finding
+      against the code.
+    - Run `make lint test` and `make verify-release` yourself, and check UI changes in the Simulator.
+    - Send the confirmed findings, yours and Codex's, back to the same builder.
   - Write the docs (the end-of-session list below), commit, and push.
 - **The builder (`fitme-builder`, Opus):**
   - Start it with the Agent tool: `subagent_type: "fitme-builder"`. Its standing brief is

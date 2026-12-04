@@ -8,7 +8,8 @@ _Last updated: 2026-12-04._
 ## The session plans and reviews; Opus writes the code
 
 Nadav's setup (2026-12-04). The session he talks to doesn't write code: it plans each coding task with Codex,
-briefs `fitme-builder` (Opus), then reviews what comes back with Codex, checks it, writes the docs and commits. The rules are in
+briefs `fitme-builder` (Opus), then reviews what comes back itself and with Codex, checks it, writes the docs and
+commits. The rules are in
 [CLAUDE.md](../CLAUDE.md) under "Who does what"; the builder's standing brief is
 [.claude/agents/fitme-builder.md](../.claude/agents/fitme-builder.md). Keep that file current: when a session
 learns something that would have saved the builder a mistake, add it there.
@@ -23,8 +24,10 @@ learns something that would have saved the builder a mistake, add it there.
 ## Plans and code reviews always include Codex
 
 Nadav's rules: **every code review involves Codex** (2026-12-03), alongside whatever else reviews the change, and
-**so does every plan** (2026-12-04): the planner puts its plan to Codex before the brief goes to the builder. The
-Codex CLI is bundled with the ChatGPT app and is already signed in.
+**so does every plan** (2026-12-04): the planner puts its plan to Codex before the brief goes to the builder. Codex
+is the second reviewer, not the only one: the planner reads every line of the builder's diff itself first (see
+"Who does what" in [CLAUDE.md](../CLAUDE.md)). The Codex CLI is bundled with the ChatGPT app and is already signed
+in.
 
 A plan, read-only, with the answer in a file (add `-i <image>` for a screenshot or a recording's frames):
 
