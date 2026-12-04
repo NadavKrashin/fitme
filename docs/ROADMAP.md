@@ -147,6 +147,8 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
     answered; one answer in five couldn't be read.
   - [x] Hebrew (right-to-left text) on the right, shorter replies and card lines, and a log that says why an
     answer couldn't be read (2026-12-04).
+  - [x] From Nadav's first try on his phone (2026-12-04): the keyboard can be put down and no longer hides the
+    answer; an opinion on a photo is words only; nothing assumed that the photo doesn't show.
   - [ ] Find out why an answer couldn't be read, the next time one can't.
   - [ ] Nadav tries it on FitMe β with his own closet and a real photo.
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.

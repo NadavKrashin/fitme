@@ -12,6 +12,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
     has a switch for it.
   - The conversation is kept on your iPhone. **New chat** deletes it.
   - Write in Hebrew and it answers in Hebrew, with the text on the right where it belongs.
+  - Ask what it thinks of an outfit in a photo and it answers in words; outfits from your closet come when you
+    ask for them.
+  - The keyboard goes down when you send, or when you drag or tap the conversation, and a new answer opens at its
+    first line.
 - Today starts higher: its title sits on the same row as the chat button, instead of under an empty band.
 - A photo of you in what you wore. After **Wear this**, on Today, in a trip or in Saved → Worn, tap **Add a photo
   of you** and take one or choose one. The outfit then has two pages to swipe between, its flat-lay and your photo,

@@ -223,7 +223,15 @@ Each round was read line by line by the planner and reviewed by Codex; confirmed
   name stays on the left, on Today's picks too. Also: stop reasons logged by allowlist, the prompt told that a
   photo-only message's words are FitMe's, and the demo answering in Hebrew only to Hebrew. A second pass found
   one more point, declined below.
+- **After Nadav's first try on his phone (keyboard, unasked outfits, an assumed layer):** Codex on the plan added
+  that an answer taller than the screen should open at its start, which became part of the fix. Its review of
+  the code: 6 points, 4 taken (growth of the room stops meaning "still opening" at the first touch, not only at
+  the first shrink; "other outfits", not "other options"; two tests that couldn't fail for the reason they
+  named). Declined below: the two about focus and the order of an answer and the keyboard.
 - **Declined, with why:**
+  - keeping an answer's start in view when the keyboard opens right after it arrived: tapping the field goes to
+    the end by design, and the order is rare
+  - keeping the keyboard up when storing a message fails: the failure line shows, and the field is one tap away
   - direction per paragraph or by Unicode isolates: one block of text gets one side
   - making the card's direction opt-in for the chat: the dominant-direction rule leaves English lines alone
   - the demo stylist telling Hebrew letters from Hebrew punctuation: it is a canned answer for screenshots

@@ -81,7 +81,7 @@ struct ClaudeStylistChat: StylistChat {
     /// Most pieces listed, however short their lines.
     static let maxListed = 200
     /// The closet's lines, in UTF-16 units as the proxy counts them. The proxy takes 40,000 for the whole system
-    /// prompt; the rest is room for the instructions (under 3,000), the date, weather and taste lines (under 600 with
+    /// prompt; the rest is room for the instructions (under 3,500), the date, weather and taste lines (under 600 with
     /// every color and style stated) and the closet's heading and count, with headroom. Names are typed by the user,
     /// so long ones fill this before `maxListed` does.
     static let closetBudget = 34000
@@ -175,9 +175,11 @@ struct ClaudeStylistChat: StylistChat {
     When the user sends a photo of what they are wearing: talk about the clothes (color, fit, proportion, dress \
     code), never about the person's body or looks, and never about who they are: don't identify anyone. If \
     several people are in it, talk about the one most in view; if that's unclear, ask which one. Say what works \
-    and what to change. Suggest changes from the closet first; if the closet lacks something, say so in words. A \
-    photo sent without words arrives with the text "\(ChatExchange.photoOnlyText)": FitMe wrote that, not the \
-    user, so it says nothing about their language.
+    and what to change. Judge only what the photo shows. Don't assume what it doesn't show, such as a layer \
+    hidden under a jacket or a coat: if your advice depends on it, ask. The photo may be of someone else, like a \
+    partner or a friend: then it is their outfit you talk about. Suggest changes from the closet first; if the \
+    closet lacks something, say so in words. A photo sent without words arrives with the text \
+    "\(ChatExchange.photoOnlyText)": FitMe wrote that, not the user, so it says nothing about their language.
 
     Your answer:
     - reply: your message to the user, two or three sentences. Each outfit you suggest is shown as a card with its \
@@ -188,8 +190,9 @@ struct ClaudeStylistChat: StylistChat {
     person to look at, leave it empty until you know whose outfit to describe.
     - outfits: only outfits made of the numbered closet pieces below, at most \(maxOutfits), each with the \
     occasion it is for and one short line of why it works, a dozen words at most, in the same language as reply. \
-    Leave it empty when you're not suggesting an outfit, or when the closet can't make one; never list a piece \
-    that isn't numbered below.
+    Leave it empty unless the user asked what to wear, asked for an outfit or asked for other outfits: an opinion \
+    on what someone is already wearing, or on one piece of it, is words only, with no outfits. Leave it empty too \
+    when the closet can't make one; never list a piece that isn't numbered below.
     """
 
     static func system(brief: ChatBrief, closet: NumberedCloset) -> String {

@@ -85,6 +85,9 @@ A single test needs its `()`; without them the filter matches nothing and still 
   - a `LazyVStack` scrolled to its end with `scrollTo` while rows had never been laid out, and several `onChange`s
     each starting a scroll: use a plain stack for short lists and one place that decides when to scroll
   - `.toolbar(.hidden, for: .tabBar)` takes effect after the first layout, so the scroll area grows afterwards
+  - `scrollTo` on every change of a scroll view's height, with `.scrollDismissesKeyboard(.interactively)`: the
+    keyboard changes that height on every frame of the drag, the scroll fights the finger, and the keyboard is
+    left stuck half-way. Don't scroll because the room grew when the keyboard went down
   - a `confirmationDialog` is a popover anchored to the view it's attached to: attach it to the button that opens
     it, not to the screen
   - a disabled control with its own `foregroundStyle` still looks enabled; text fields inherit a container's color

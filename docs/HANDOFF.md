@@ -1142,6 +1142,29 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
       field aligns by the first letter too, while typing.
     - Not checked: an English conversation against the new prompt; a photo sent without words after Hebrew (the
       prompt now says that text is FitMe's); Arabic on screen; VoiceOver and the largest text sizes with Hebrew.
+  - **Nadav's first try on his phone (2026-12-04), from his recording,** on the build before the shorter prompt.
+    He sent a photo of his girlfriend ("What do you think of my girlfriends fit"). Three things, fixed the same day:
+    - **The keyboard couldn't be put down** and sat over the message field and the end of the conversation. In
+      the Simulator a slow drag from the conversation into the keyboard left it stuck half-way. Cause, confirmed
+      by the builder: the dismissal followed the finger, the room for the conversation changed on every frame,
+      and each change scrolled to the end under the finger. Now a drag or a tap on the conversation puts the
+      keyboard down at once, sending does too, room given back by the keyboard moves nothing, and a new answer
+      opens at its first line instead of its last (`ChatScroll` decides, one decision per update).
+    - **It assumed there was nothing under her jacket** and advised covering her waist against the cold. The
+      prompt now says to judge only what the photo shows and to ask when advice depends on what it doesn't.
+    - **It offered him outfits he didn't ask for.** An opinion on what someone is wearing is now words only;
+      outfits come when the user asks what to wear, for an outfit or for other outfits. The prompt also says the
+      photo may be of someone else.
+    - Tried once against the real Claude after the change: a photo with "What do you think of my friend's fit?"
+      got three sentences and no cards, in 8 s, and the keyboard went down on Send.
+    - **Not seen fixed where it happened:** on his phone the field ended up behind a fully raised keyboard, which
+      the Simulator never showed in that exact form. The cause found explains it, but only his phone can confirm.
+    - Left as they are: tapping the field always brings the end into view, even right after an answer arrived;
+      if storing a message fails, the keyboard has already gone down.
+    - Found by the builder and not fixed: tapping **Wear this** on a card that isn't the last makes the
+      conversation shift, because the card grows and the scroll view keeps its end in place
+      (`.defaultScrollAnchor(.bottom)`). Limiting the anchor to the opening position needs iOS 18.
+    - The last four review fixes were checked by the builder on screen and by tests, not sent back to Codex.
   - A scripted slip, not the app's as far as is known: Send tapped while the Simulator was still typing sent the
     first 35 characters and left the whole sentence in the field.
 - **Verified:** `make lint test` and `make verify-release` pass (322 engine, 75 proxy, 372 app tests). In the
@@ -1168,8 +1191,8 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   - "Cancel photo" while a photo is prepared, and the failure line on the off screens: not seen on screen.
   - Dark mode, VoiceOver and the largest text sizes in the chat.
   - iOS 17: the scroll trigger uses `onGeometryChange`; only the Simulator's iOS was run.
-- **Known and left:** the keyboard closing brings the view back to the end even if you had scrolled up; the
-  proxy's limits listed in the plan.
+- **Known and left:** the proxy's limits listed in the plan. (The keyboard closing used to bring the view back to
+  the end; fixed with the keyboard, above.)
 
 ## Next steps, in order
 
@@ -1178,8 +1201,9 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
      fit in Your style is being built from the plan there.
 
 0. **The stylist chat, in this order:**
-   - Nadav tries it on FitMe β (the staging proxy is deployed): ask for an outfit, send a photo of what you're
-     wearing, ask a follow-up. Judge the outfits, the tone, and how long an answer takes.
+   - Nadav tries it again on FitMe β once the new build is in: can the keyboard be put down (drag, tap, Send),
+     is the message field ever behind it, does an opinion on a photo come without outfits, and does it still
+     assume what it can't see. Then the outfits, the tone, and how long an answer takes.
    - When an answer can't be read again, look at the log for why (categories `chat` and `claude`; Console on a
      phone shows them) and decide then whether the app should try once more by itself.
    - The production proxy goes out with the release that carries the chat, on Nadav's go-ahead.
