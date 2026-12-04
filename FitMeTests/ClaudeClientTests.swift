@@ -49,6 +49,20 @@ struct ClaudeClientTests {
         #expect(source["data"] as? String == "/9g=")
     }
 
+    /// Tagging, the stylist and the bag check send one turn, byte for byte as before earlier turns could be sent:
+    /// the same bytes keep the API's compiled-schema cache warm and the proxy's checks unchanged.
+    @Test func aSingleTurnRequestIsSentExactlyAsBefore() async throws {
+        let transport = RecordingTransport(body: messagesResponse(text: "{}"))
+        _ = try await call(client(transport))
+
+        let body = try #require(await transport.requests.first?.httpBody)
+        let expected = #"{"fallbacks":"default","max_tokens":16000,"messages":[{"content":[{"source":{"data":"\/9g=","#
+            + #""media_type":"image\/jpeg","type":"base64"},"type":"image"},{"text":"Tag this item.","type":"text"}],"#
+            + #""role":"user"}],"model":"claude-opus-5-5","output_config":{"effort":"low","format":{"schema":"#
+            + #"{"type":"object"},"type":"json_schema"}},"system":"Describe it."}"#
+        #expect(String(data: body, encoding: .utf8) == expected)
+    }
+
     @Test func returnsTheTextBlockAndIgnoresThinking() async throws {
         let transport = RecordingTransport(body: messagesResponse(text: #"{"name":"Tee"}"#))
         #expect(try await call(client(transport)) == #"{"name":"Tee"}"#)

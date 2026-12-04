@@ -6,6 +6,7 @@ enum ClaudeFeature: String, Sendable {
     case tag
     case stylist
     case bag
+    case chat
 }
 
 /// Where Claude requests go, and what proves they may go there.

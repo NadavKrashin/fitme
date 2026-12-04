@@ -74,38 +74,22 @@ public enum Rules {
 
     /// `partial` skips checks that need the finished outfit (shoes present, weather layering).
     public static func violations(of outfit: Outfit, context: OutfitContext, partial: Bool = false) -> [Violation] {
-        var result: [Violation] = []
-        let count = { (c: ItemCategory) in outfit.items(in: c).count }
-
-        let separates = count(.top) == 1 && count(.bottom) == 1 && count(.onePiece) == 0
-        let dress = count(.onePiece) == 1 && count(.top) == 0 && count(.bottom) == 0
-        if !(separates || dress) {
-            result.append(.structure("needs a top and bottom, or a one-piece"))
-        }
-        if count(.midLayer) > 1 || count(.outerwear) > 1 {
-            result.append(.structure("too many layers"))
-        }
-        if count(.midLayer) == 1, count(.outerwear) == 1, !context.dressingWeather.allowsStackedLayers {
+        var result = garmentViolations(of: outfit)
+        if outfit.items(in: .midLayer).count == 1, outfit.items(in: .outerwear).count == 1,
+           !context.dressingWeather.allowsStackedLayers {
             result.append(.tooManyLayers)
         }
-        if hasBulkyUnderLayer(outfit) {
-            result.append(.bulkyUnderLayer)
+        result += layeringViolations(of: outfit)
+        if !partial, let shoes = shoesViolation(of: outfit) {
+            result.append(shoes)
         }
-        if outfit.items.count(where: \.readsAsDenim) >= 3 {
-            result.append(.tooMuchDenim)
-        }
-        if !partial, count(.shoes) != 1 {
-            result.append(.structure("needs one pair of shoes"))
-        }
-
-        let core = outfit.items
-        let formalities = core.map(\.formality)
-        if let lo = formalities.min(), let hi = formalities.max(), hi - lo >= 3 {
+        if hasFormalityClash(outfit) {
             result.append(.formalityClash)
         }
 
+        let core = outfit.items
         if !core.isEmpty {
-            let mean = Double(formalities.reduce(0, +)) / Double(core.count)
+            let mean = Double(core.map(\.formality).reduce(0, +)) / Double(core.count)
             let range = context.occasion.formalityRange
             let underdressedShoes = context.occasion == .formal && (outfit.shoes?.formality ?? 5) < 4
             if mean < range.lowerBound - 0.5 || mean > range.upperBound + 0.5 || underdressedShoes {
@@ -126,6 +110,62 @@ public enum Rules {
             result += weatherViolations(of: outfit, context: context)
         }
         return result
+    }
+
+    /// The rules an outfit meets on any day and for any occasion: its shape (a top and a bottom or a one-piece, one
+    /// pair of shoes, at most one of each layer and of each kind of extra), and pieces that go together. What the
+    /// stylist chat checks, since its outfits may be for another day or place than today.
+    public static func compositionViolations(of outfit: Outfit) -> [Violation] {
+        var result = garmentViolations(of: outfit) + layeringViolations(of: outfit)
+        if let shoes = shoesViolation(of: outfit) {
+            result.append(shoes)
+        }
+        if Dictionary(grouping: outfit.extras, by: \.category).values.contains(where: { $0.count > 1 }) {
+            result.append(.structure("one extra of each kind"))
+        }
+        if hasFormalityClash(outfit) {
+            result.append(.formalityClash)
+        }
+        if isSplitSuit(outfit) {
+            result.append(.splitSuit)
+        }
+        return result
+    }
+
+    /// The clothes' shape: a top and a bottom or a one-piece, and at most one of each layer.
+    private static func garmentViolations(of outfit: Outfit) -> [Violation] {
+        let count = { (c: ItemCategory) in outfit.items(in: c).count }
+        var result: [Violation] = []
+        let separates = count(.top) == 1 && count(.bottom) == 1 && count(.onePiece) == 0
+        let dress = count(.onePiece) == 1 && count(.top) == 0 && count(.bottom) == 0
+        if !(separates || dress) {
+            result.append(.structure("needs a top and bottom, or a one-piece"))
+        }
+        if count(.midLayer) > 1 || count(.outerwear) > 1 {
+            result.append(.structure("too many layers"))
+        }
+        return result
+    }
+
+    private static func layeringViolations(of outfit: Outfit) -> [Violation] {
+        var result: [Violation] = []
+        if hasBulkyUnderLayer(outfit) {
+            result.append(.bulkyUnderLayer)
+        }
+        if outfit.items.count(where: \.readsAsDenim) >= 3 {
+            result.append(.tooMuchDenim)
+        }
+        return result
+    }
+
+    private static func shoesViolation(of outfit: Outfit) -> Violation? {
+        outfit.items(in: .shoes).count == 1 ? nil : .structure("needs one pair of shoes")
+    }
+
+    private static func hasFormalityClash(_ outfit: Outfit) -> Bool {
+        let formalities = outfit.items.map(\.formality)
+        guard let lo = formalities.min(), let hi = formalities.max() else { return false }
+        return hi - lo >= 3
     }
 
     private static func weatherViolations(of outfit: Outfit, context: OutfitContext) -> [Violation] {

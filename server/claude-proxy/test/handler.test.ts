@@ -184,7 +184,32 @@ describe("the proxy", () => {
     const staging = server(config({ unattestedAllowance: { tag: 9, stylist: 9, bag: 9 } }));
     const withTools = JSON.stringify({ ...JSON.parse(body), tools: [{ name: "x" }] });
     expect((await staging.fetch(messages({ "x-fitme-install-id": installId }, withTools))).status).toBe(400);
-    expect((await staging.fetch(messages({ "x-fitme-install-id": installId, "x-fitme-feature": "chat" }))).status).toBe(400);
+    expect((await staging.fetch(messages({ "x-fitme-install-id": installId, "x-fitme-feature": "translate" }))).status).toBe(400);
+  });
+
+  it("refuses a feature missing from the allowance, attested or not", async () => {
+    const staging = server(config({ unattestedAllowance: { tag: 9, stylist: 9, bag: 9 } }));
+    const unattested = await staging.fetch(messages({ "x-fitme-install-id": installId, "x-fitme-feature": "chat" }));
+    expect(unattested.status).toBe(429);
+    expect(await errorType(unattested)).toBe("allowance_exceeded");
+
+    const production = server(config());
+    const device = await attestedDevice(production.fetch);
+    const signed = await assertion(device, appId, 1, new TextEncoder().encode(body));
+    const attested = await production.fetch(
+      messages({ "x-fitme-key-id": device.keyId, "x-fitme-assertion": signed, "x-fitme-feature": "chat" }),
+    );
+    expect(attested.status).toBe(429);
+    expect(await errorType(attested)).toBe("allowance_exceeded");
+    expect(staging.deps.callClaude).not.toHaveBeenCalled();
+    expect(production.deps.callClaude).not.toHaveBeenCalled();
+  });
+
+  it("serves the chat and says how many messages are left", async () => {
+    const staging = server(config({ unattestedAllowance: { tag: 9, stylist: 9, bag: 9, chat: 3 } }));
+    const response = await staging.fetch(messages({ "x-fitme-install-id": installId, "x-fitme-feature": "chat" }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-fitme-remaining")).toBe("2");
   });
 
   it("issues challenges that it accepts", async () => {

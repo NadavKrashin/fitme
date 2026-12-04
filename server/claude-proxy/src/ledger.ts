@@ -3,7 +3,8 @@
 import type { AttestedKey } from "./attest";
 import type { Feature } from "./validate";
 
-export type Allowance = Record<Feature, number>;
+/** Monthly uses per feature, as set in `wrangler.toml`. A feature missing from it has none (see `usesAllowed`). */
+export type Allowance = Partial<Record<Feature, number>>;
 
 export interface DeviceRecord {
   key?: AttestedKey;
@@ -55,11 +56,21 @@ export function takeUse(
 ): { record: DeviceRecord; remaining: number } | null {
   const current = record.month === monthOf(now) ? record : { ...record, month: monthOf(now), used: {} };
   const used = current.used[feature] ?? 0;
-  if (used >= allowance[feature]) return null;
+  const allowed = usesAllowed(allowance, feature);
+  if (used >= allowed) return null;
   return {
     record: { ...current, used: { ...current.used, [feature]: used + 1 } },
-    remaining: allowance[feature] - used - 1,
+    remaining: allowed - used - 1,
   };
+}
+
+/**
+ * A feature's monthly uses. The allowance is parsed from settings JSON, so a value can be missing (a feature added
+ * to the app before the settings) or not a count at all: either gives 0 uses, never unlimited.
+ */
+function usesAllowed(allowance: Allowance, feature: Feature): number {
+  const value: unknown = allowance[feature];
+  return Number.isInteger(value) && (value as number) >= 0 ? (value as number) : 0;
 }
 
 /** Gives a use back when Claude failed, so a server error doesn't cost the user. */

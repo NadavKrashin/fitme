@@ -146,18 +146,6 @@ struct WearPhotoTests {
         return try #require(picture.cgImage)
     }
 
-    /// Whether the pixel at this point is more red than blue.
-    private func isRed(_ image: UIImage, at point: CGPoint) throws -> Bool {
-        let pixel = try #require(image.cgImage?.cropping(to: CGRect(origin: point, size: CGSize(width: 1, height: 1))))
-        var rgba = [UInt8](repeating: 0, count: 4)
-        let context = try #require(CGContext(
-            data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return rgba[0] > rgba[2]
-    }
-
     /// What's kept of a photo held sideways: upright (the camera's "turn it right" tag applied, so the red half is on
     /// top), 1600 pixels on its long edge, and a JPEG.
     private func expectUprightAndSmaller(_ kept: Data) throws {
@@ -165,8 +153,8 @@ struct WearPhotoTests {
         #expect(image.imageOrientation == .up)
         #expect(image.size == CGSize(width: 1200, height: 1600))
         #expect(kept.starts(with: [0xFF, 0xD8]), "a JPEG")
-        #expect(try isRed(image, at: CGPoint(x: 600, y: 200)))
-        #expect(try !isRed(image, at: CGPoint(x: 600, y: 1400)))
+        #expect(try isMoreRedThanBlue(image, at: CGPoint(x: 600, y: 200)))
+        #expect(try !isMoreRedThanBlue(image, at: CGPoint(x: 600, y: 1400)))
     }
 
     /// A library photo is a file: its pixels lie sideways with a tag saying which way is up.

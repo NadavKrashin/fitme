@@ -15,6 +15,7 @@ struct AppDependencies: Sendable {
     let tagger: any TaggingService
     var weather: any WeatherProviding
     let stylist: any OutfitStylist
+    let stylistChat: any StylistChat
     let places: any PlaceSearching
     let tripWeather: any TripWeatherProviding
     let capsuleReviewer: any CapsuleReviewing
@@ -50,6 +51,7 @@ struct AppDependencies: Sendable {
             tagger: ClaudeTaggingService(client: claude),
             weather: OpenMeteoWeatherService(locator: CoreLocationLocator(), transport: URLSession.shared),
             stylist: ClaudeStylist(client: claude),
+            stylistChat: ClaudeStylistChat(client: claude),
             places: openMeteo,
             tripWeather: openMeteo,
             capsuleReviewer: ClaudeCapsuleReviewer(client: claude),
@@ -98,6 +100,7 @@ struct AppDependencies: Sendable {
             tagger: PreviewTaggingService(),
             weather: PreviewWeatherService(),
             stylist: PreviewStylist(),
+            stylistChat: PreviewStylistChat(),
             places: PreviewTripWeather(),
             tripWeather: PreviewTripWeather(),
             capsuleReviewer: PreviewCapsuleReviewer(),

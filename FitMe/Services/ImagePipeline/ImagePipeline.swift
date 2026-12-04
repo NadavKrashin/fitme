@@ -177,12 +177,13 @@ struct ImagePipeline: PhotoProcessing {
         return pixels
     }
 
-    static func encode(_ image: CGImage, as type: UTType) throws -> Data {
+    /// `quality` is for lossy types: 0 is the smallest file, 1 the best image.
+    static func encode(_ image: CGImage, as type: UTType, quality: Double = 0.85) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else {
             throw ImagePipelineError.encodingFailed
         }
-        let properties: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: 0.85]
+        let properties: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw ImagePipelineError.encodingFailed }
         return data as Data

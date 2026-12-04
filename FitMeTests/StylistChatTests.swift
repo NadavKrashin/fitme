@@ -1,0 +1,365 @@
+import FitEngine
+import Foundation
+import Testing
+@testable import FitMe
+
+struct StylistChatTests {
+    private static func piece(
+        _ name: String,
+        _ category: ItemCategory,
+        _ hex: String,
+        formality: Int = 3,
+        isAvailable: Bool = true
+    ) -> Item {
+        Item(
+            id: name, name: name, category: category, colors: [ItemColor(hex: hex)],
+            formality: formality, warmth: 2, isAvailable: isAvailable
+        )
+    }
+
+    private let shirt = piece("White oxford shirt", .top, "#F7F7F5")
+    private let inLaundry = piece("Pink tee", .top, "#F2B8C6", isAvailable: false)
+    private let chinos = piece("Beige chinos", .bottom, "#C8B48F")
+    private let sunglasses = piece("Sunglasses", .accessory, "#101010")
+    private let loafers = piece("Brown loafers", .shoes, "#6B4226")
+    private let tee = piece("Navy tee", .top, "#1F2A44", formality: 1)
+    private let sneakers = piece("White sneakers", .shoes, "#F4F4F2", formality: 2)
+    private let tote = piece("Black tote", .bag, "#1A1A1A")
+    private let crossbody = piece("Tan crossbody", .bag, "#B98A5A")
+    private let belt = piece("Brown belt", .belt, "#6B4226")
+
+    /// Numbered 1 shirt, 2 chinos, 3 loafers, 4 tee, 5 sneakers, 6 tote, 7 crossbody, 8 belt: the piece in the
+    /// laundry and the sunglasses (not styled) are left out.
+    private var closet: [Item] {
+        [shirt, inLaundry, chinos, sunglasses, loafers, tee, sneakers, tote, crossbody, belt]
+    }
+
+    private var today: Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12)) ?? .distantPast
+    }
+
+    private func brief(
+        closet: [Item]? = nil,
+        preferences: StylePreferences = StylePreferences(),
+        weather: Weather? = nil
+    ) -> ChatBrief {
+        ChatBrief(
+            closet: closet ?? self.closet, preferences: preferences, temperatureFeel: .average,
+            weather: weather, today: today
+        )
+    }
+
+    private static let emptyAnswer = #"{"reply":"Sure.","photo":"","outfits":[]}"#
+
+    /// Sends one message through the real client and returns the request it made, as JSON.
+    private func sent(
+        _ message: String = "Something for dinner?",
+        photo: Data? = nil,
+        history: [ChatExchange] = [],
+        brief: ChatBrief? = nil
+    ) async throws -> (request: URLRequest, json: [String: Any]) {
+        let transport = RecordingTransport(body: messagesResponse(text: Self.emptyAnswer))
+        let chat = ClaudeStylistChat(client: ClaudeClient(
+            access: OwnKeyAccess(apiKey: { "sk-test" }),
+            transport: transport
+        ))
+        _ = try await chat.reply(to: message, photo: photo, history: history, brief: brief ?? self.brief())
+        let request = try #require(await transport.requests.first)
+        let body = try #require(request.httpBody)
+        return try (request, #require(JSONSerialization.jsonObject(with: body) as? [String: Any]))
+    }
+
+    private func messages(_ json: [String: Any]) throws -> [[String: Any]] {
+        try #require(json["messages"] as? [[String: Any]])
+    }
+
+    private func types(_ message: [String: Any]) -> [String?] {
+        (message["content"] as? [[String: Any]] ?? []).map { $0["type"] as? String }
+    }
+
+    private func text(_ message: [String: Any]) -> String? {
+        (message["content"] as? [[String: Any]])?.first?["text"] as? String
+    }
+
+    // MARK: The request
+
+    @Test func sendsTheChatFeatureWithItsLimits() async throws {
+        let (request, json) = try await sent()
+        #expect(request.value(forHTTPHeaderField: "x-fitme-feature") == "chat")
+        #expect(json["model"] as? String == ClaudeStylist.model)
+        #expect(json["max_tokens"] as? Int == 4000)
+        #expect((json["output_config"] as? [String: Any])?["effort"] as? String == "medium")
+    }
+
+    @Test func theSystemPromptNumbersTheStyledAvailablePieces() async throws {
+        let system = try #require(try await sent().json["system"] as? String)
+
+        #expect(system.contains("\n1: " + ClaudeStylist.describe(shirt) + "\n"))
+        #expect(system.contains("\n2: " + ClaudeStylist.describe(chinos) + "\n"))
+        #expect(system.contains("\n8: " + ClaudeStylist.describe(belt)))
+        #expect(!system.contains("\n9: "))
+        #expect(!system.contains("Pink tee"))
+        #expect(!system.contains("Sunglasses"))
+        #expect(system.contains("Today is Friday, December 4, 2026."))
+    }
+
+    @Test func aClosetOverTheListIsCutWithACount() async throws {
+        let many = (1 ... 205).map { Self.piece("Tee \($0)", .top, "#1F2A44") }
+        let system = try #require(try await sent(brief: brief(closet: many)).json["system"] as? String)
+        #expect(system.contains("\n200: " + ClaudeStylist.describe(many[199])))
+        #expect(!system.contains("Tee 201"))
+        #expect(system.contains("(5 more pieces aren't listed.)"))
+    }
+
+    @Test func anEmptyClosetIsSaid() async throws {
+        let system = try #require(try await sent(brief: brief(closet: [inLaundry])).json["system"] as? String)
+        #expect(system.contains("The closet is empty"))
+        #expect(!system.contains("\n1: "))
+    }
+
+    @Test func theWeatherIsToldOnlyWhenKnown() async throws {
+        let rainy = Weather(feelsLikeC: 9.4, precipitationChance: 0.8, dayRange: 7 ... 16)
+        let withWeather = try #require(try await sent(brief: brief(weather: rainy)).json["system"] as? String)
+        #expect(withWeather.contains("The weather today: feels like 9°C, 7–16°C over the day, rain likely."))
+
+        let without = try #require(try await sent().json["system"] as? String)
+        #expect(!without.contains("weather today"))
+        #expect(!without.contains("feels like"))
+    }
+
+    @Test func theTasteStatedIsToldAndNothingElse() async throws {
+        let taste = StylePreferences(lovedColors: [.navy], avoidedColors: [.pink], styles: [.classic], fit: .relaxed)
+        let system = try #require(try await sent(brief: brief(preferences: taste)).json["system"] as? String)
+        #expect(system.contains("The user's taste: loves navy; avoids pink; leans classic in style; prefers a "
+                + "relaxed fit."))
+        let fitted = StylePreferences(fit: .fitted)
+        let fittedSystem = try #require(try await sent(brief: brief(preferences: fitted)).json["system"] as? String)
+        #expect(fittedSystem.contains("The user's taste: prefers a fitted cut."))
+
+        let unstated = try #require(try await sent().json["system"] as? String)
+        #expect(!unstated.contains("The user's taste"))
+    }
+
+    @Test func earlierExchangesAlternateAndEndWithTheNewMessage() async throws {
+        let history = [
+            ChatExchange(user: "Hi", stylist: "Hello."),
+            ChatExchange(user: "Dinner?", stylist: "The oxford and chinos."),
+        ]
+        let sentMessages = try await messages(sent("And with a belt?", history: history).json)
+
+        #expect(sentMessages.map { $0["role"] as? String } == ["user", "assistant", "user", "assistant", "user"])
+        #expect(sentMessages.map(text) == ["Hi", "Hello.", "Dinner?", "The oxford and chinos.", "And with a belt?"])
+    }
+
+    @Test func onlyTheTenMostRecentExchangesAreSent() async throws {
+        let history = (1 ... 12).map { ChatExchange(user: "Question \($0)", stylist: "Answer \($0)") }
+        let sentMessages = try await messages(sent(history: history).json)
+        #expect(sentMessages.count == 21)
+        #expect(text(sentMessages[0]) == "Question 3")
+    }
+
+    @Test func thePhotoGoesOnlyWithTheNewMessage() async throws {
+        let history = [ChatExchange(user: "Hi", stylist: "Hello.")]
+        let sentMessages = try await messages(sent("How's this?", photo: Data([0xFF, 0xD8]), history: history).json)
+
+        #expect(sentMessages.map { $0["role"] as? String } == ["user", "assistant", "user"])
+        #expect(sentMessages.map(text) == ["Hi", "Hello.", "How's this?"])
+        #expect(sentMessages.dropLast().map(types) == [["text"], ["text"]])
+        let last = try #require(sentMessages.last)
+        #expect(types(last) == ["text", "image"])
+        #expect(text(last) == "How's this?")
+    }
+
+    @Test func aPhotoAloneCarriesTheFixedText() async throws {
+        let last = try #require(try await messages(sent("  ", photo: Data([0xFF, 0xD8])).json).last)
+        #expect(types(last) == ["text", "image"])
+        #expect(text(last) == ChatExchange.photoOnlyText)
+    }
+
+    @Test func historyOverTheBudgetLosesItsOldestExchanges() async throws {
+        let long = String(repeating: "a", count: 13000)
+        let history = [
+            ChatExchange(user: long, stylist: "Oldest."),
+            ChatExchange(user: long, stylist: "Middle."),
+            ChatExchange(user: long, stylist: "Newest."),
+        ]
+        let sentMessages = try await messages(sent(history: history).json)
+
+        #expect(sentMessages.map(text) == [long, "Middle.", long, "Newest.", "Something for dinner?"])
+    }
+
+    /// Long names make long lines: the closet is listed only as far as the proxy's cap on the system prompt allows,
+    /// and the numbers the reply uses are the ones listed.
+    @Test func longNamesKeepTheSystemPromptUnderTheProxysCap() async throws {
+        let name = String(repeating: "Long name ", count: 15)
+        let many = (1 ... 200).map { Self.piece("\(name)\($0)", .top, "#1F2A44") }
+        // Everything else the prompt can say, at its longest.
+        let colors = Set(ColorFamily.allCases)
+        let taste = StylePreferences(
+            lovedColors: colors.filter { $0.rawValue < "m" },
+            avoidedColors: colors.filter { $0.rawValue >= "m" },
+            styles: Set(StyleTag.allCases),
+            fit: .relaxed
+        )
+        let rainy = Weather(feelsLikeC: -12, precipitationChance: 0.9, dayRange: -15 ... -2)
+        let longest = ChatBrief(
+            closet: many,
+            preferences: taste,
+            temperatureFeel: .runsVeryCold,
+            weather: rainy,
+            today: today
+        )
+        let system = try #require(try await sent(brief: longest).json["system"] as? String)
+        #expect(system.utf16.count < 40000)
+        #expect(system.contains("more pieces aren't listed."))
+
+        let closet = NumberedCloset(many)
+        let count = closet.pieces.count
+        try #require(count > 0 && count < 200)
+        #expect(system.contains("\n\(count): " + ClaudeStylist.describe(many[count - 1])))
+        #expect(!system.contains("\n\(count + 1): "))
+        #expect(closet.pieces(numbered: [count]) == [many[count - 1]])
+        #expect(closet.pieces(numbered: [count + 1]) == nil)
+    }
+
+    @Test func anEmptyMessageWithoutAPhotoIsNotSent() async throws {
+        let transport = RecordingTransport(body: messagesResponse(text: Self.emptyAnswer))
+        let chat = ClaudeStylistChat(client: ClaudeClient(
+            access: OwnKeyAccess(apiKey: { "sk-test" }),
+            transport: transport
+        ))
+
+        await #expect(throws: StylistChatError.emptyMessage) {
+            try await chat.reply(to: " \n ", photo: nil, history: [], brief: brief())
+        }
+        #expect(await transport.requests.isEmpty)
+    }
+
+    @Test func aMessageOverTheBudgetIsNotSent() async throws {
+        let transport = RecordingTransport(body: messagesResponse(text: Self.emptyAnswer))
+        let chat = ClaudeStylistChat(client: ClaudeClient(
+            access: OwnKeyAccess(apiKey: { "sk-test" }),
+            transport: transport
+        ))
+        let tooLong = String(repeating: "a", count: ClaudeStylistChat.textBudget + 1)
+
+        await #expect(throws: StylistChatError.messageTooLong) {
+            try await chat.reply(to: tooLong, photo: nil, history: [], brief: brief())
+        }
+        #expect(await transport.requests.isEmpty)
+    }
+
+    /// Numbers instead of an enum of pieces: the API compiles a schema once, so it must not change with the closet.
+    @Test func theSchemaIsTheSameForEveryCloset() async throws {
+        let schema = { (json: [String: Any]) throws -> Data in
+            let format = try #require((json["output_config"] as? [String: Any])?["format"] as? [String: Any])
+            return try JSONSerialization.data(withJSONObject: #require(format["schema"]), options: .sortedKeys)
+        }
+        let full = try await schema(sent().json)
+        let small = try await schema(sent(brief: brief(closet: [tee, chinos, sneakers])).json)
+        #expect(full == small)
+    }
+
+    // MARK: The answer
+
+    private func decode(_ outfits: String, reply: String = "Try these.", photoSent: Bool = false) throws -> ChatReply {
+        try ClaudeStylistChat.decode(
+            #"{"reply":"\#(reply)","photo":"","outfits":[\#(outfits)]}"#,
+            closet: NumberedCloset(closet),
+            photoSent: photoSent
+        )
+    }
+
+    private func proposal(_ pieces: [Int], _ occasion: String = "smartCasual", why: String = "Works.") -> String {
+        #"{"pieces":\#(pieces),"occasion":"\#(occasion)","why":"\#(why)"}"#
+    }
+
+    @Test func aCompleteOutfitIsKeptWithItsOccasionAndWhy() throws {
+        let reply = try decode(proposal([1, 2, 3, 8], "date", why: "Crisp and warm."))
+
+        #expect(reply.text == "Try these.")
+        #expect(reply.outfits == [ChatOutfit(
+            outfit: Outfit(items: [shirt, chinos, loafers, belt]),
+            occasion: .date,
+            why: "Crisp and warm."
+        )])
+    }
+
+    @Test func onlyTheFirstThreeOutfitsAreKept() throws {
+        let reply = try decode([[1, 2, 3], [4, 2, 5], [1, 2, 5], [4, 2, 3]].map { proposal($0) }.joined(separator: ","))
+        #expect(reply.outfits.map(\.outfit) == [
+            Outfit(items: [shirt, chinos, loafers]),
+            Outfit(items: [tee, chinos, sneakers]),
+            Outfit(items: [shirt, chinos, sneakers]),
+        ])
+    }
+
+    @Test func anOutfitWithAPieceNotInTheClosetIsDropped() throws {
+        #expect(try decode(proposal([1, 2, 9])).outfits.isEmpty)
+        #expect(try decode(proposal([0, 1, 2, 3])).outfits.isEmpty)
+        #expect(try decode(proposal([1, 2, -3])).outfits.isEmpty)
+    }
+
+    @Test func anOutfitNamingAPieceTwiceIsDropped() throws {
+        #expect(try decode(proposal([1, 2, 3, 3])).outfits.isEmpty)
+    }
+
+    @Test func theFirstExtraOfAKindIsKept() throws {
+        let reply = try decode([proposal([1, 2, 3, 7, 6, 8]), proposal([4, 2, 5, 6, 7])].joined(separator: ","))
+        #expect(reply.outfits.map(\.outfit.extras) == [[crossbody, belt], [tote]])
+    }
+
+    @Test func anOutfitThatDoesNotHoldTogetherIsDropped() throws {
+        #expect(try decode(proposal([1, 4, 2, 3])).outfits.isEmpty, "two tops")
+        #expect(try decode(proposal([1, 2])).outfits.isEmpty, "no shoes")
+        #expect(try decode(proposal([1, 2, 3, 5])).outfits.isEmpty, "two pairs of shoes")
+    }
+
+    @Test func theSameClothesTwiceAreShownOnce() throws {
+        let reply = try decode([proposal([1, 2, 3], why: "First."), proposal([1, 2, 3, 8], why: "Again.")]
+            .joined(separator: ","))
+        #expect(reply.outfits.map(\.why) == ["First."])
+    }
+
+    @Test func anUnknownOccasionOrUnreadableJSONIsAnError() throws {
+        #expect(throws: ClaudeError.invalidResponse) { try decode(proposal([1, 2, 3], "party")) }
+        #expect(throws: ClaudeError.invalidResponse) {
+            try ClaudeStylistChat.decode("{\"reply\":", closet: NumberedCloset(closet), photoSent: false)
+        }
+    }
+
+    @Test func anEmptyReplyNeedsAnOutfit() throws {
+        #expect(throws: ClaudeError.invalidResponse) { try decode("", reply: "  ") }
+        #expect(throws: ClaudeError.invalidResponse) { try decode(proposal([1, 2]), reply: "") }
+        #expect(try decode(proposal([1, 2, 3]), reply: "").outfits.count == 1)
+    }
+
+    @Test func thePhotoLineIsKeptOnlyForAPhotoSent() throws {
+        let answer = { (photo: String) in #"{"reply":"Nice.","photo":"\#(photo)","outfits":[]}"# }
+        let described = { (photo: String, sent: Bool) in
+            try ClaudeStylistChat.decode(answer(photo), closet: NumberedCloset(closet), photoSent: sent)
+                .photoDescription
+        }
+
+        #expect(try described("  Navy tee, beige chinos ", true) == "Navy tee, beige chinos")
+        #expect(try described("  ", true) == nil)
+        #expect(try described("Navy tee", false) == nil)
+    }
+
+    @Test func repliesEndToEnd() async throws {
+        let answer = #"{"reply":"The oxford.","photo":"","#
+            + #""outfits":[{"pieces":[1,2,3],"occasion":"work","why":"Sharp."}]}"#
+        let chat = ClaudeStylistChat(client: ClaudeClient(
+            access: OwnKeyAccess(apiKey: { "sk-test" }),
+            transport: RecordingTransport(body: messagesResponse(text: answer))
+        ))
+
+        let reply = try await chat.reply(to: "Work tomorrow?", photo: nil, history: [], brief: brief())
+
+        #expect(reply.text == "The oxford.")
+        #expect(reply.outfits.map(\.outfit) == [Outfit(items: [shirt, chinos, loafers])])
+        #expect(reply.outfits.first?.occasion == .work)
+    }
+}

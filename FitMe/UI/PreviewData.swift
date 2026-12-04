@@ -202,6 +202,24 @@ struct PreviewStylist: OutfitStylist {
     }
 }
 
+/// Answers with canned words and one outfit from the closet it's given: its first top, bottom and shoes.
+struct PreviewStylistChat: StylistChat {
+    func reply(to _: String, photo: Data?, history _: [ChatExchange], brief: ChatBrief) async throws -> ChatReply {
+        let pieces = NumberedCloset(brief.closet).pieces
+        let outfit = Outfit(items: [ItemCategory.top, .bottom, .shoes].compactMap { category in
+            pieces.first { $0.category == category }
+        })
+        let outfits = Rules.compositionViolations(of: outfit).isEmpty
+            ? [ChatOutfit(outfit: outfit, occasion: .smartCasual, why: "Easy neutrals that work for dinner.")]
+            : []
+        return ChatReply(
+            text: "The navy and white work well together. For tonight, try this:",
+            photoDescription: photo == nil ? nil : "Navy crew tee, dark jeans, white sneakers",
+            outfits: outfits
+        )
+    }
+}
+
 struct PreviewTripWeather: PlaceSearching, TripWeatherProviding {
     func places(matching query: String) async throws -> [Place] {
         [

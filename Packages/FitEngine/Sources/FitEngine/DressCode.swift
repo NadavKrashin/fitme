@@ -43,14 +43,19 @@ extension Rules {
     /// its own trousers.
     static func dressCodeViolations(of outfit: Outfit, occasion: Occasion, partial: Bool) -> [Violation] {
         var result: [Violation] = []
-        if let jacket = outfit.midLayer, jacket.isSuitPiece, let trousers = outfit.bottom,
-           !(trousers.isSuitPiece && sameColor(jacket, trousers)) {
+        if isSplitSuit(outfit) {
             result.append(.splitSuit)
         }
         if !partial, occasion == .formal, outfit.onePiece == nil, (outfit.midLayer?.formality ?? 0) < 4 {
             result.append(.occasionMismatch)
         }
         return result
+    }
+
+    /// A suit jacket with trousers that aren't its own: wrong whatever the occasion.
+    static func isSplitSuit(_ outfit: Outfit) -> Bool {
+        guard let jacket = outfit.midLayer, jacket.isSuitPiece, let trousers = outfit.bottom else { return false }
+        return !(trousers.isSuitPiece && sameColor(jacket, trousers))
     }
 
     /// The tailored jacket a formal outfit wears whatever the weather; it isn't there for warmth.

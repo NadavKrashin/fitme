@@ -67,15 +67,19 @@ enum ClaudeError: Error, Equatable {
     }
 }
 
-/// One structured-output request: a single user turn for one feature, answered as JSON matching `schema`.
+/// One structured-output request: the user's turn for one feature, answered as JSON matching `schema`.
 struct StructuredRequest {
     let feature: ClaudeFeature
     let model: String
     let effort: String
     let system: String
+    /// The user's turn being answered.
     let content: [ContentBlock]
     let schema: JSONValue
     var maxTokens = 16000
+    /// Earlier turns of a conversation, oldest first, from the user's and alternating, so that `content` follows an
+    /// assistant turn. Empty for the features that ask once.
+    var history: [MessagesRequest.Message] = []
 }
 
 /// Minimal Messages API client: one request, one response, structured JSON output. Where requests go, and how
@@ -86,13 +90,13 @@ struct ClaudeClient: Sendable {
     let access: any ClaudeAccess
     let transport: any HTTPTransport
 
-    /// Sends one user turn and returns the model's JSON text output.
+    /// Sends the user's turn, after any earlier ones, and returns the model's JSON text output.
     func structuredOutput(_ ask: StructuredRequest) async throws -> String {
         let request = MessagesRequest(
             model: ask.model,
             maxTokens: ask.maxTokens,
             system: ask.system,
-            messages: [.init(role: "user", content: ask.content)],
+            messages: ask.history + [.init(role: .user, content: ask.content)],
             outputConfig: .init(effort: ask.effort, format: OutputFormat(type: "json_schema", schema: ask.schema)),
             fallbacks: "default"
         )
@@ -169,7 +173,7 @@ struct ClaudeClient: Sendable {
 
 struct MessagesRequest: Encodable {
     struct Message: Encodable {
-        let role: String
+        let role: MessageRole
         let content: [ContentBlock]
     }
 
@@ -192,7 +196,11 @@ struct MessagesRequest: Encodable {
     }
 }
 
-/// A user content block: an image or text.
+enum MessageRole: String, Encodable {
+    case user, assistant
+}
+
+/// A content block: an image (the user's turns only) or text.
 enum ContentBlock: Encodable {
     case jpeg(Data)
     case text(String)
