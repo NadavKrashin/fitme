@@ -5,6 +5,25 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: The stylist chat: Claude composes, the engine checks, and the chat asks for its own permission
+
+- **Context:** Nadav: "Chatbot to build an outfit, and to consult about outfits I am wearing by sending a pic." The
+  first feature built by the split below (planned here and with Codex, written by the Opus builder).
+- **Claude composes the outfits** from the closet, by numbers, and the engine drops any that doesn't hold together
+  (`Rules.compositionViolations`: the rules true on any day). Everywhere else the engine generates and Claude picks;
+  a chat request doesn't map onto the generator's inputs without a second call. The weather and occasion rules
+  aren't applied, and a chat card has no "Great match" badge: the outfit may be for another day than today.
+- **Its own permission.** People who allowed Claude were told "No photos" about the stylist. The chat sends their
+  words and can send a photo of them, so it asks once more (`chatConsent`), and Settings can turn it off alone.
+- **A photo is sent with its message and not with later ones.** Afterwards the stylist's own one-line description
+  of the clothes stands in for it in the history. Cheaper, and later messages carry nothing of the person. (Retry
+  of a failed message sends that message again, photo included, so the app doesn't say "once".)
+- **One request per message, structured JSON, no streaming or tools,** like the stylist's picks: the proxy keeps
+  validating a known shape. The schema is fixed (numbers, not an enum of pieces), so it compiles once.
+- **The proxy** has a `chat` feature with strict content rules and its own allowance, and a feature missing from
+  the allowance settings now has no uses instead of unlimited.
+- **Plan and its review:** [CHAT_PLAN.md](CHAT_PLAN.md).
+
 ### 2026-12-04: The planner reviews the code itself, as well as Codex
 
 - **Context:** Nadav: "You should review also with codex. Since you have a full scope of the project and can find

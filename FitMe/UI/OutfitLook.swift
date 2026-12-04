@@ -89,7 +89,7 @@ private struct LookPages: View {
             .scrollPosition(id: $page)
             .overlay(alignment: .bottom) { dots }
             .fullScreenCover(isPresented: $isViewingPhoto) {
-                WearPhotoViewer(picture: self.picture(of: wear, tall: nil) ?? picture, caption: caption)
+                PhotoViewer(picture: self.picture(of: wear, tall: nil) ?? picture, caption: caption)
             }
         } else {
             flatLay
@@ -191,30 +191,5 @@ private struct PageTurning: ViewModifier {
         content
             .accessibilityValue("Page \(pageNumber) of 2")
             .accessibilityAction(named: name, turn)
-    }
-}
-
-/// A wear's photo, full screen.
-private struct WearPhotoViewer: View {
-    @Environment(\.dismiss) private var dismiss
-    let picture: UIImage
-    let caption: String
-
-    var body: some View {
-        NavigationStack {
-            Image(uiImage: picture)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Photo: \(caption)")
-                .editorialCanvas()
-                .navigationTitle(caption)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-        }
     }
 }

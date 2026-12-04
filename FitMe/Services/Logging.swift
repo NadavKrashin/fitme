@@ -10,4 +10,5 @@ extension Logger {
     static let imagePipeline = Logger(subsystem: subsystem, category: "image-pipeline")
     static let today = Logger(subsystem: subsystem, category: "today")
     static let trips = Logger(subsystem: subsystem, category: "trips")
+    static let chat = Logger(subsystem: subsystem, category: "chat")
 }

@@ -233,6 +233,18 @@ struct TodayModelTests {
         }
     }
 
+    /// The chat is told the weather only when FitMe has a forecast, as the forecast says, whatever the slider shows.
+    @Test func theWeatherKnownIsTheForecasts() async {
+        let model = makeTodayModel()
+        #expect(model.knownWeather == nil)
+        await model.loadWeather()
+        model.feelsLikeC = 25
+        #expect(model.knownWeather == Weather(feelsLikeC: 8.6, precipitationChance: 0.7, dayRange: 5 ... 12))
+        let failing = makeTodayModel(weather: FakeWeather(result: .failure(.unavailable)))
+        await failing.loadWeather()
+        #expect(failing.knownWeather == nil)
+    }
+
     /// The forecast's range for the rest of the day reaches the engine, until the user sets a temperature by hand.
     @Test func theDaysRangeHoldsUntilTheSliderMoves() async {
         let model = makeTodayModel()

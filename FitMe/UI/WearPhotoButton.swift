@@ -1,5 +1,4 @@
 import os
-import PhotosUI
 import SwiftData
 import SwiftUI
 
@@ -9,9 +8,6 @@ struct WearPhotoButton: View {
     @Environment(\.modelContext) private var modelContext
     let entry: WearEntry
     @State private var isChoosingSource = false
-    @State private var isTakingPhoto = false
-    @State private var isPickingPhoto = false
-    @State private var picked: PhotosPickerItem?
     @State private var isConfirmingRemoval = false
     @State private var problem: Problem?
 
@@ -38,13 +34,12 @@ struct WearPhotoButton: View {
         control
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.terracotta)
-            .confirmationDialog("A photo of you in this outfit", isPresented: $isChoosingSource) {
-                if CameraPicker.isAvailable {
-                    Button("Take a photo") { isTakingPhoto = true }
-                }
-                Button("Choose from library") { isPickingPhoto = true }
-            } message: {
-                Text("FitMe keeps it with what you wore and doesn't send it anywhere.")
+            .photoSource(
+                isPresented: $isChoosingSource,
+                title: "A photo of you in this outfit",
+                message: "FitMe keeps it with what you wore and doesn't send it anywhere."
+            ) { picked in
+                keep { try await picked.prepared(shot: WearPhoto.prepared, file: WearPhoto.prepared) }
             }
             .confirmationDialog("Remove this photo?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
                 Button("Remove photo", role: .destructive) {
@@ -53,24 +48,6 @@ struct WearPhotoButton: View {
                 }
             } message: {
                 Text("FitMe's copy is deleted. A photo in your library stays there.")
-            }
-            .photosPicker(isPresented: $isPickingPhoto, selection: $picked, matching: .images)
-            .fullScreenCover(isPresented: $isTakingPhoto) {
-                CameraPicker(
-                    onPhoto: { image in keep { try await WearPhoto.prepared(image) } },
-                    onFinish: { isTakingPhoto = false }
-                )
-                .ignoresSafeArea()
-            }
-            .onChange(of: picked) {
-                guard let item = picked else { return }
-                picked = nil
-                keep {
-                    guard let data = try await item.loadTransferable(type: Data.self) else {
-                        throw ImagePipelineError.unreadableImage
-                    }
-                    return try await WearPhoto.prepared(data)
-                }
             }
             .alert(problem?.title ?? "", isPresented: isShowingProblem, presenting: problem) { _ in } message: {
                 Text($0.message)

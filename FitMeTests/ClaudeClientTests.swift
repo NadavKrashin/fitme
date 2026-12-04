@@ -63,6 +63,22 @@ struct ClaudeClientTests {
         #expect(String(data: body, encoding: .utf8) == expected)
     }
 
+    /// A turn cancelled while the request is being authorized (App Attest registering takes a second or two) is
+    /// never posted: a deleted chat message, photo and all, isn't sent and uses no allowance.
+    @Test func aCancelledRequestIsNotPosted() async throws {
+        let access = GatedAccess()
+        let transport = RecordingTransport(body: messagesResponse(text: "{}"))
+        let client = ClaudeClient(access: access, transport: transport)
+        let request = Task { try await call(client) }
+        await access.reached()
+
+        request.cancel()
+        access.open()
+
+        await #expect(throws: CancellationError.self) { try await request.value }
+        #expect(await transport.requests.isEmpty)
+    }
+
     @Test func returnsTheTextBlockAndIgnoresThinking() async throws {
         let transport = RecordingTransport(body: messagesResponse(text: #"{"name":"Tee"}"#))
         #expect(try await call(client(transport)) == #"{"name":"Tee"}"#)
@@ -111,5 +127,36 @@ struct ClaudeClientTests {
         let client = ClaudeClient(access: UnavailableAccess(), transport: transport)
         await #expect(throws: ClaudeError.unavailable) { try await call(client) }
         #expect(await transport.requests.isEmpty)
+    }
+}
+
+/// Authorizes with a key, after waiting at a gate: a request held while it would be signed.
+private final class GatedAccess: ClaudeAccess, Sendable {
+    private let arrived = AsyncStream<Void>.makeStream()
+    private let gate = AsyncStream<Void>.makeStream()
+
+    var endpoint: URL {
+        OwnKeyAccess.anthropicEndpoint
+    }
+
+    /// Returns once a request is waiting for its headers.
+    func reached() async {
+        for await _ in arrived.stream {
+            return
+        }
+    }
+
+    func open() {
+        gate.continuation.finish()
+    }
+
+    func headers(for _: Data) async throws -> [String: String] {
+        arrived.continuation.yield()
+        for await _ in gate.stream {}
+        return ["x-api-key": "sk-test"]
+    }
+
+    func forgetDevice(rejected _: [String: String]) async -> Bool {
+        false
     }
 }

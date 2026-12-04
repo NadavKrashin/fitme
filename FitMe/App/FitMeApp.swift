@@ -9,6 +9,9 @@ struct FitMeApp: App {
     @State private var consent: AIConsentModel
     @State private var onboarding: OnboardingModel
     @State private var navigation = AppNavigation()
+    /// One for the app's whole run: the chat screen comes and goes, and an answer still on its way must land in the
+    /// conversation it was asked from.
+    @State private var chat: ChatModel
 
     init() {
         Theme.applyNavigationBarAppearance()
@@ -22,7 +25,9 @@ struct FitMeApp: App {
         self.container = container
         let dependencies = AppEnvironment.stagingScreenshots(AppDependencies.live(), container: container)
         self.dependencies = dependencies
-        _consent = State(initialValue: AIConsentModel(store: dependencies.aiConsent))
+        let consent = AIConsentModel(store: dependencies.aiConsent)
+        _consent = State(initialValue: consent)
+        _chat = State(initialValue: dependencies.makeChatModel(context: container.mainContext, consent: consent))
         // People who used FitMe before onboarding existed skip it; a first run closed part way goes on.
         let hasClothes = ((try? container.mainContext.fetchCount(FetchDescriptor<ItemRecord>())) ?? 0) > 0
         _onboarding = State(initialValue: OnboardingModel(
@@ -44,6 +49,7 @@ struct FitMeApp: App {
                 .environment(\.dependencies, dependencies)
                 .environment(capture)
                 .environment(consent)
+                .environment(chat)
                 .environment(onboarding)
                 .environment(navigation)
                 .task { await capture.resumePending() }

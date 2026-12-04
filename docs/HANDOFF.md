@@ -1081,11 +1081,62 @@ when the outfit is suggested.
   with a worn outfit on screen (the Simulator's trip hasn't started), dark mode, VoiceOver, and the largest text
   sizes.
 
+## Stylist chat (2026-12-04)
+
+Nadav's request: "Chatbot to build an outfit, and to consult about outfits I am wearing by sending a pic." The first
+feature built by the split at the top of this file: planned here and with Codex, written by the Opus builder in two
+rounds, each read line by line by the planner and reviewed by Codex. Plan, decisions and the review record:
+[CHAT_PLAN.md](CHAT_PLAN.md).
+
+- **What's built:**
+  - the chat screen, opened from the bubble at the top of Today
+  - one conversation, stored on the phone (`ChatMessage`)
+  - its own permission sheet and a switch in Settings
+  - a photo attached from the camera or the library
+  - replies with outfit cards that Wear, Save and open like anywhere else
+  - the engine's `Rules.compositionViolations`
+  - the proxy's `chat` feature and allowance
+- **It doesn't work on a phone yet.** The app asks the staging proxy, which answers "Unknown feature." until it is
+  deployed with this code; the chat then says "The chat isn't switched on yet." **Nadav deploys the proxy**
+  (`cd server/claude-proxy && npm run deploy:staging`, then `deploy:production` with a release); an agent needs
+  his go-ahead.
+- **Verified:** `make lint test` and `make verify-release` pass (322 engine, 75 proxy, 372 app tests). In the
+  Simulator:
+  - the entry on Today; "Claude is off" with Open Settings; the Settings switch; the permission sheet
+  - a message stored and shown as not sent after a relaunch
+  - the live staging proxy's "Unknown feature" turned into the chat's own words
+  - a library photo attached and sent; the keyboard; New chat
+  - in demo mode (`-FitMeScreenshots`, canned stylist): a reply with two outfit cards, scrolling both ways after it
+- **Reviews:** round 1, 12 findings fixed; round 2, 18 fixed, then a scrolling bug found in the Simulator and fixed
+  (the conversation broke when a reply arrived: a lazy stack, three competing scroll triggers, and the tab bar
+  hiding after layout); a final Codex pass, 5 fixed (a cleared conversation's message could still upload; a slow
+  photo couldn't be cancelled). Six Codex points declined, with reasons, in the plan. The last five fixes were
+  checked by tests and the planner's read, not on screen, and not sent back to Codex.
+- **Not verified:**
+  - **Anything from the real model**: how good the outfits are, whether it keeps to the photo rules, whether
+    replies come back as plain text, how long a reply takes, what a month of use costs. The prompt has never met
+    Claude.
+  - The camera (the Simulator has none), a real photo of a person, anything on a phone.
+  - "The stylist is thinking…" and a failure line while scrolling (the canned stylist answers at once).
+  - Leaving the chat while a reply is on its way and coming back (one model for the session now; not tried on
+    screen).
+  - "Cancel photo" while a photo is prepared, and the failure line on the off screens: not seen on screen.
+  - Dark mode, VoiceOver and the largest text sizes in the chat.
+  - iOS 17: the scroll trigger uses `onGeometryChange`; only the Simulator's iOS was run.
+- **Known and left:** the keyboard closing brings the view back to the end even if you had scrolled up; the
+  proxy's limits listed in the plan.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**
    - Nothing open from this round: the photos are in, "avoid" stays as it works (his answer is in STYLE_PLAN), and
      fit in Your style is being built from the plan there.
+
+0. **The stylist chat, in this order:**
+   - Nadav: deploy the staging proxy (`cd server/claude-proxy && npm run deploy:staging`).
+   - Then try it on FitMe β: ask for an outfit, send a photo of what you're wearing, ask a follow-up. Judge the
+     outfits, the tone, and how long an answer takes.
+   - Tune the prompt in `StylistChat.swift` from what that shows.
 
 0. **Try on FitMe β:**
    - Wear something, tap **Add a photo of you**, and take a mirror shot: does the camera feel right, and is the

@@ -44,6 +44,7 @@ struct RootView: View {
         .environment(PreviewData.captureModel)
         .environment(AIConsentModel(store: PreviewConsent()))
         .environment(PreviewData.onboardingDone)
+        .environment(PreviewData.chatModel)
         .environment(AppNavigation())
         .modelContainer(PreviewData.container)
 }

@@ -5,6 +5,12 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- A stylist chat, from the bubble at the top of Today. Ask for an outfit ("something smart casual for dinner,
+  around my olive jacket") and the answer comes with up to three outfits from your own closet, as cards you can
+  wear, save or open. Or attach a photo of what you're wearing and ask what to change.
+  - It asks for its own permission the first time: what you write and any photo you attach go to Claude. Settings
+    has a switch for it.
+  - The conversation is kept on your iPhone. **New chat** deletes it.
 - A photo of you in what you wore. After **Wear this**, on Today, in a trip or in Saved → Worn, tap **Add a photo
   of you** and take one or choose one. The outfit then has two pages to swipe between, its flat-lay and your photo,
   wherever it shows and whenever it's suggested again. Tap the photo to see it full screen. FitMe keeps it with

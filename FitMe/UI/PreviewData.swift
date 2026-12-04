@@ -117,6 +117,10 @@ enum PreviewData {
 
     /// Previews skip onboarding.
     static let onboardingDone = OnboardingModel(store: PreviewOnboarding(), hasClothes: true, hasAnsweredAI: true)
+    static let chatModel = AppDependencies.preview().makeChatModel(
+        context: container.mainContext,
+        consent: AIConsentModel(store: PreviewConsent())
+    )
 }
 
 struct PreviewOnboarding: OnboardingStoring {
@@ -251,12 +255,18 @@ struct PreviewCapsuleReviewer: CapsuleReviewing {
     }
 }
 
-/// Previews act as if the user already allowed Claude.
+/// Previews act as if the user already allowed Claude and the chat.
 struct PreviewConsent: AIConsentStoring {
     func read() -> AIConsent {
         .allowed
     }
 
     func write(_: AIConsent) {}
+
+    func readChat() -> AIConsent {
+        .allowed
+    }
+
+    func writeChat(_: AIConsent) {}
 }
 #endif

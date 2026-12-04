@@ -146,7 +146,8 @@ struct ClaudeStylistChat: StylistChat {
     - not three denim pieces
     - no pieces from very different dress codes, like a blazer with gym shorts
 
-    How to speak: short, plain and specific to the pieces, by their names. No lists of rules, no jargon.
+    How to speak: short, plain and specific to the pieces, by their names. No lists of rules, no jargon. Plain \
+    text only: no Markdown, no bullet lists, no headings. It is shown as written.
 
     Today's weather is given below when FitMe knows it. If it isn't given and it matters for your answer, ask the \
     user instead of guessing.

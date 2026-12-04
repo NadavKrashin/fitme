@@ -9,14 +9,19 @@ enum AIConsent: String, Sendable {
     case declined
 }
 
+/// The general permission, and the stylist chat's own: the chat sends more (what the user writes, and photos that
+/// may show them), so it asks again, also of people who allowed Claude.
 protocol AIConsentStoring: Sendable {
     func read() -> AIConsent
     func write(_ consent: AIConsent)
+    func readChat() -> AIConsent
+    func writeChat(_ consent: AIConsent)
 }
 
 /// The choice in UserDefaults (the standard suite unless a test passes its own).
 struct UserDefaultsAIConsent: AIConsentStoring {
     static let key = "aiConsent"
+    static let chatKey = "chatConsent"
     var suiteName: String?
 
     private var defaults: UserDefaults {
@@ -30,18 +35,46 @@ struct UserDefaultsAIConsent: AIConsentStoring {
     func write(_ consent: AIConsent) {
         defaults.set(consent.rawValue, forKey: Self.key)
     }
+
+    func readChat() -> AIConsent {
+        defaults.string(forKey: Self.chatKey).flatMap(AIConsent.init(rawValue:)) ?? .notAsked
+    }
+
+    func writeChat(_ consent: AIConsent) {
+        defaults.set(consent.rawValue, forKey: Self.chatKey)
+    }
 }
 
-/// The choice as the UI sees it: asked once on first launch, changeable in Settings.
+/// The choices as the UI sees them: Claude asked once on first launch, the chat the first time it's opened; both
+/// changeable in Settings.
 @MainActor
 @Observable
 final class AIConsentModel {
     private(set) var consent: AIConsent
+    /// Kept when Claude is turned off, so turning it on again brings the chat back as it was.
+    private(set) var chatConsent: AIConsent
     private let store: any AIConsentStoring
 
     init(store: any AIConsentStoring) {
         self.store = store
         consent = store.read()
+        chatConsent = store.readChat()
+    }
+
+    /// Whether the chat may send: Claude on, and the chat allowed. `ConsentGatedAccess` checks only the first, so
+    /// the chat checks this before it sends.
+    var chatMaySend: Bool {
+        isAllowed && chatConsent == .allowed
+    }
+
+    /// The chat's question, still to be asked.
+    var isChatQuestionOpen: Bool {
+        chatConsent == .notAsked
+    }
+
+    func answerChat(allowed: Bool) {
+        chatConsent = allowed ? .allowed : .declined
+        store.writeChat(chatConsent)
     }
 
     var isAllowed: Bool {

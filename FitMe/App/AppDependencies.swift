@@ -15,7 +15,7 @@ struct AppDependencies: Sendable {
     let tagger: any TaggingService
     var weather: any WeatherProviding
     let stylist: any OutfitStylist
-    let stylistChat: any StylistChat
+    var stylistChat: any StylistChat
     let places: any PlaceSearching
     let tripWeather: any TripWeatherProviding
     let capsuleReviewer: any CapsuleReviewing
@@ -72,6 +72,11 @@ struct AppDependencies: Sendable {
             calendar: calendar,
             anchor: anchor
         )
+    }
+
+    @MainActor
+    func makeChatModel(context: ModelContext, consent: AIConsentModel) -> ChatModel {
+        ChatModel(context: context, stylist: stylistChat, consent: consent)
     }
 
     @MainActor

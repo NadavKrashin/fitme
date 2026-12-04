@@ -60,10 +60,10 @@ you type (and maybe attach a photo)
   go first.
 - **The stylist's earlier turns go back as text:** its reply, then each outfit it showed by the names its pieces
   had then (kept with the message; the closet may have changed since).
-- **A photo is sent once,** with the message it's attached to. In later turns that message reads as its text plus
-  "[Photo: …]" with the stylist's own one-line description of the clothes in it, which the reply carries in its
-  `photo` field. So a follow-up ("and with a hat?") still has something to go on, and no photo is paid for or
-  sent twice.
+- **A photo is sent with the message it's attached to, and not with later ones.** In later turns that message
+  reads as its text plus "[Photo: …]" with the stylist's own one-line description of the clothes in it, which the
+  reply carries in its `photo` field. So a follow-up ("and with a hat?") still has something to go on, and no
+  later message carries or pays for the photo. Retry of a failed message sends the same message, photo included.
 - **One message at a time:** while a message is waiting for its reply, or failed, nothing else can be sent. Retry
   sends the same message again; it isn't added twice.
 
@@ -108,8 +108,8 @@ Later, if chat outfits turn out worse than Today's: let Claude ask the engine fo
 
 ## Privacy and cost
 
-- A photo you attach in the chat **is sent to Claude** (through FitMe's proxy, like clothing photos), once. This is
-  new: until now only photos of clothes were sent, and the permission screen says "No photos" about the stylist.
+- A photo you attach in the chat **is sent to Claude** (through FitMe's proxy, like clothing photos), with that
+  message only. This is new: until now only photos of clothes were sent, and the permission screen says "No photos" about the stylist.
 - **So the chat asks for its own permission**, once, the first time it's opened, also from people who already
   allowed Claude: what you write, your closet's descriptions and any photo you attach go to Claude. It is kept
   apart from the first permission (`chatConsent`), and both must be on to send. Turning Claude off in Settings
@@ -199,3 +199,28 @@ enum that changes with every closet; the decoder's rules; engine rules that hold
 what is stored for an outfit shown earlier; the order and conversation number of messages; errors that say whether
 Retry can help. Not taken, and listed under "Known limits of the proxy": a server-owned prompt, reserving the
 daily budget up front, and binding the feature name into the signed request.
+
+## Reviews of the code (2026-12-04)
+
+Each round was read line by line by the planner and reviewed by Codex; confirmed findings went back to the builder.
+
+- **Round 1:** 12 fixed. Among them: the closet could push the prompt past the proxy's cap (now budgeted by
+  characters); empty turns, unchecked nested fields and unverified image data passed the proxy for chat (strict
+  now); two tests that couldn't be trusted.
+- **After round 2, in the Simulator:** the conversation's scrolling broke when a reply arrived. Fixed: a plain
+  stack, the input bar under the scroll view, and one trigger that goes to the end.
+- **Round 2:** 18 fixed. Among them: reopening the chat while a reply was on its way made a second model (one
+  owner now); Send during a photo swap sent the old photo; the typed text was lost if storing failed; Retry was
+  offered where it can't help; "sent once" was untrue for Retry (the words changed); the camera permission text
+  contradicted the chat.
+- **Final pass:** 5 fixed. "New chat" now cancels the turn on its way, and a cancelled request is never posted;
+  a photo still being prepared can be cancelled; Retry is hidden only where a different message is needed (a
+  refusal, a message too long); a failed delete says so; one test no longer leaves a task suspended.
+- **Declined, with why:**
+  - a suit jacket over a one-piece as a split suit: the chat uses the engine's rule as it is
+  - re-checking both permissions at the instant of posting: the gap is the fraction of a second the phone takes to
+    sign, and the switch is two screens away
+  - matching a card's wear by occasion: Today and Saved treat an outfit worn today as worn whatever it was for
+  - holding the scroll position when a reply arrives, or the keyboard opens, while reading older messages: later,
+    if it bothers in use
+  - a separate chat store for the screenshot stage: it already shares the closet's store with a normal launch

@@ -111,6 +111,44 @@ struct StoreUpgradeTests {
         #expect(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).first?.tags?.name == "Gold ring")
     }
 
+    /// A store from before the stylist chat opens, keeps a message with a photo, and reads it back next time.
+    @Test func aStoreFromBeforeTheChatKeepsAMessage() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "FitMe-upgrade-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appending(path: "FitMe.store")
+        let photo = Data("a photo of me".utf8)
+
+        try saveAsBeforeTheChat(to: store)
+        try writeAMessage(with: photo, in: store)
+
+        let container = try Self.open(store)
+        let message = try #require(try container.mainContext.fetch(FetchDescriptor<ChatMessage>()).first)
+        #expect(message.text == "How's this?")
+        #expect(message.author == .user)
+        #expect(message.photo == photo)
+        #expect(try container.mainContext.fetch(FetchDescriptor<WearEntry>()).count == 1)
+    }
+
+    /// Everything but the chat, as stored before it: the other models haven't changed since.
+    private func saveAsBeforeTheChat(to store: URL) throws {
+        let old = try ModelContainer(
+            for: Schema(Persistence.models.filter { $0 != ChatMessage.self }),
+            configurations: ModelConfiguration(url: store)
+        )
+        old.mainContext.insert(WearEntry(
+            outfit: Outfit(items: []), occasion: .casual, wornOn: .now, previousLastWorn: [:]
+        ))
+        try old.mainContext.save()
+    }
+
+    private func writeAMessage(with photo: Data, in store: URL) throws {
+        let container = try Self.open(store)
+        #expect(try container.mainContext.fetch(FetchDescriptor<WearEntry>()).count == 1)
+        container.mainContext.insert(ChatMessage(order: 0, author: .user, text: "How's this?", photo: photo))
+        try container.mainContext.save()
+    }
+
     private static func open(_ store: URL) throws -> ModelContainer {
         try ModelContainer(for: Schema(Persistence.models), configurations: ModelConfiguration(url: store))
     }

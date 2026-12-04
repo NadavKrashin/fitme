@@ -13,10 +13,11 @@ enum ScreenshotStage {
         ProcessInfo.processInfo.arguments.contains(launchArgument)
     }
 
-    /// The app's services with steady weather, an empty calendar and Claude already allowed.
+    /// The app's services with steady weather, an empty calendar, Claude already allowed and a canned stylist chat.
     static func dependencies(_ live: AppDependencies) -> AppDependencies {
         var stage = live
         stage.weather = SteadyWeather()
+        stage.stylistChat = ScreenshotStylistChat()
         stage.calendar = EmptyCalendar()
         stage.aiConsent = AlwaysAllowed()
         return stage
@@ -92,5 +93,11 @@ private struct AlwaysAllowed: AIConsentStoring {
     }
 
     func write(_: AIConsent) {}
+
+    func readChat() -> AIConsent {
+        .allowed
+    }
+
+    func writeChat(_: AIConsent) {}
 }
 #endif

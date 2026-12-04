@@ -59,6 +59,19 @@ private struct AIConsentSection: View {
     var body: some View {
         Section {
             Toggle("Use Claude", isOn: Binding(get: { consent.isAllowed }, set: { consent.answer(allowed: $0) }))
+            // Its own answer, kept while Claude is off: on again, the chat is as it was.
+            Toggle(isOn: Binding(
+                get: { consent.chatMaySend },
+                set: { consent.answerChat(allowed: $0) }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Stylist chat")
+                    Text("What you write and any photo you attach go to Claude.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkMuted)
+                }
+            }
+            .disabled(!consent.isAllowed)
         } header: {
             Text("AI")
         } footer: {

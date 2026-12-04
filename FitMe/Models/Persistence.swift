@@ -9,6 +9,7 @@ enum Persistence {
         SavedOutfit.self,
         TripRecord.self,
         WearEntry.self,
+        ChatMessage.self,
     ]
 
     /// The on-device closet store. Creates Application Support first: on a fresh install it doesn't exist yet,

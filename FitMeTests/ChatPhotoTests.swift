@@ -7,12 +7,12 @@ import UniformTypeIdentifiers
 /// A photo of what you're wearing, made ready to send to the stylist chat.
 struct ChatPhotoTests {
     /// A wide picture of colored noise, which JPEG can't compress much: 3200 by 2400 pixels, red on its left half and
-    /// blue on its right, saved as a file whose tag says "turn it right". The noise is the same every run.
-    private func sidewaysNoisyPhoto() throws -> Data {
+    /// blue on its right. The noise is the same every run.
+    private func noisyPicture() throws -> CGImage {
         let size = CGSize(width: 3200, height: 2400)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let picture = try #require(UIGraphicsImageRenderer(size: size, format: format).image { context in
+        return try #require(UIGraphicsImageRenderer(size: size, format: format).image { context in
             // Noise in 4-pixel blocks, so it survives the downscale to 1024 instead of averaging out.
             for y in stride(from: 0, to: 2400, by: 4) {
                 for x in stride(from: 0, to: 3200, by: 4) {
@@ -30,6 +30,11 @@ struct ChatPhotoTests {
                 }
             }
         }.cgImage)
+    }
+
+    /// The noisy picture saved as a file whose tag says "turn it right".
+    private func sidewaysNoisyPhoto() throws -> Data {
+        let picture = try noisyPicture()
         let file = NSMutableData()
         let destination = try #require(
             CGImageDestinationCreateWithData(file, UTType.jpeg.identifier as CFString, 1, nil)
@@ -53,6 +58,21 @@ struct ChatPhotoTests {
         try #require(firstTry.count > ChatPhoto.maxBytes)
 
         let sent = try await ChatPhoto.prepared(photo)
+
+        let image = try #require(UIImage(data: sent))
+        #expect(image.imageOrientation == .up)
+        #expect(image.size == CGSize(width: 768, height: 1024))
+        #expect(sent.starts(with: [0xFF, 0xD8]), "a JPEG")
+        #expect(sent.count <= ChatPhoto.maxBytes)
+        #expect(try isMoreRedThanBlue(image, at: CGPoint(x: 384, y: 128)))
+        #expect(try !isMoreRedThanBlue(image, at: CGPoint(x: 384, y: 896)))
+    }
+
+    /// The camera hands over an image, sideways pixels and an orientation, with no file in between.
+    @Test func aCameraShotIsSentUprightSmallAndUnderTheCap() async throws {
+        let shot = try UIImage(cgImage: noisyPicture(), scale: 1, orientation: .right)
+
+        let sent = try await ChatPhoto.prepared(shot)
 
         let image = try #require(UIImage(data: sent))
         #expect(image.imageOrientation == .up)

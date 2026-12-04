@@ -118,6 +118,9 @@ struct ClaudeClient: Sendable {
         encoder.outputFormatting = .sortedKeys
         let data = try encoder.encode(body)
         let headers = try await access.headers(for: data)
+        // Authorizing can take a while (App Attest registering): a request cancelled meanwhile, such as a chat
+        // message deleted with "New chat", is never posted.
+        try Task.checkCancellation()
         do {
             return try await post(data, headers: headers, feature: feature)
         } catch let error as ClaudeError {
@@ -131,7 +134,9 @@ struct ClaudeClient: Sendable {
             default:
                 throw error
             }
-            return try await post(data, headers: access.headers(for: data), feature: feature)
+            let signedAgain = try await access.headers(for: data)
+            try Task.checkCancellation()
+            return try await post(data, headers: signedAgain, feature: feature)
         }
     }
 

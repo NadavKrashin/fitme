@@ -80,6 +80,17 @@ A single test needs its `()`; without them the filter matches nothing and still 
   Interactive elements have accessibility labels; color is never the only signal.
 - **Comments say why**, in plain words, and name the case that made the code necessary. No comments that restate
   the code.
+- **A screen can pass every test and still be broken.** Say in your report what you couldn't see. The planner
+  checks screens in the Simulator; drive it yourself only when the brief says so. What has gone wrong before:
+  - a `LazyVStack` scrolled to its end with `scrollTo` while rows had never been laid out, and several `onChange`s
+    each starting a scroll: use a plain stack for short lists and one place that decides when to scroll
+  - `.toolbar(.hidden, for: .tabBar)` takes effect after the first layout, so the scroll area grows afterwards
+  - a `confirmationDialog` is a popover anchored to the view it's attached to: attach it to the button that opens
+    it, not to the screen
+  - a disabled control with its own `foregroundStyle` still looks enabled; text fields inherit a container's color
+- **`-FitMeScreenshots`** launches the staging app with the demo closet and canned services
+  (`DemoData/ScreenshotStage.swift`). A new service that calls Claude needs a canned one there, or the screen
+  can't be looked at.
 - **One builder at a time.** The checkout, `DerivedData` and the Simulator are shared.
 
 ## Your report

@@ -113,6 +113,18 @@ final class TodayModel {
         )
     }
 
+    /// The weather FitMe really has, for the stylist chat: nil unless a forecast is loaded. The slider's 20° is a
+    /// starting point, not weather, and one set by hand is for today's suggestions.
+    var knownWeather: Weather? {
+        guard case let .loaded(forecast) = weather else { return nil }
+        let (low, high) = (forecast.feelsLikeMinC, forecast.feelsLikeMaxC)
+        return Weather(
+            feelsLikeC: forecast.feelsLikeNowC,
+            precipitationChance: forecast.precipitationChance,
+            dayRange: min(low, high) ... max(low, high)
+        )
+    }
+
     // MARK: Suggestions
 
     func refresh(closet: [Item], profile: StyleProfile) async {

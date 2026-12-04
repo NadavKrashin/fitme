@@ -65,7 +65,7 @@ targets:
           FitMe uses your approximate location to get today's weather, so outfit suggestions suit it.
         INFOPLIST_KEY_NSCameraUsageDescription: >-
           FitMe uses the camera to photograph your clothes and add them to your closet, and to take a photo of you in
-          an outfit you wore, which FitMe keeps with it and doesn't send anywhere.
+          an outfit: to keep with what you wore, or to send to the stylist chat when you attach it there.
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: >-
           FitMe reads today's event titles on your iPhone to suggest what to dress for. They never leave the device.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

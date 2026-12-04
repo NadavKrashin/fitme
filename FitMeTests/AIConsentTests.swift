@@ -4,25 +4,9 @@ import Testing
 
 /// App Review 5.1.2(i): nothing goes to a third-party AI until the user allows it.
 struct AIConsentTests {
-    private final class Box: AIConsentStoring, @unchecked Sendable {
-        // Unchecked: tests touch it from one task at a time.
-        var value: AIConsent
-        init(_ value: AIConsent) {
-            self.value = value
-        }
-
-        func read() -> AIConsent {
-            value
-        }
-
-        func write(_ consent: AIConsent) {
-            value = consent
-        }
-    }
-
     private func call(_ consent: AIConsent) async throws -> RecordingTransport {
         let transport = RecordingTransport(body: messagesResponse(text: "{}"))
-        let access = ConsentGatedAccess(inner: OwnKeyAccess(apiKey: { "sk-test" }), consent: Box(consent))
+        let access = ConsentGatedAccess(inner: OwnKeyAccess(apiKey: { "sk-test" }), consent: ConsentBox(consent))
         _ = try await ClaudeClient(access: access, transport: transport).structuredOutput(StructuredRequest(
             feature: .tag,
             model: "claude-opus-5-5",
@@ -44,7 +28,7 @@ struct AIConsentTests {
     }
 
     @Test @MainActor func theAnswerIsKept() {
-        let store = Box(.notAsked)
+        let store = ConsentBox(.notAsked)
         let model = AIConsentModel(store: store)
         #expect(model.consent == .notAsked)
         model.answer(allowed: true)
@@ -59,6 +43,44 @@ struct AIConsentTests {
         let store = UserDefaultsAIConsent(suiteName: suite)
         #expect(store.read() == .notAsked)
         store.write(.allowed)
+        #expect(UserDefaultsAIConsent(suiteName: suite).read() == .allowed)
+    }
+
+    @Test @MainActor func theChatAsksItsOwnQuestion() {
+        let store = ConsentBox(.allowed)
+        let model = AIConsentModel(store: store)
+        #expect(model.isChatQuestionOpen)
+        #expect(!model.chatMaySend)
+
+        model.answerChat(allowed: true)
+        #expect(store.chat == .allowed)
+        #expect(!model.isChatQuestionOpen)
+        #expect(model.chatMaySend)
+        #expect(AIConsentModel(store: store).chatMaySend)
+
+        model.answerChat(allowed: false)
+        #expect(!model.chatMaySend)
+        #expect(!model.isChatQuestionOpen)
+    }
+
+    /// Claude off stops the chat; on again, the chat is as it was, without asking again.
+    @Test @MainActor func turningClaudeOffAndOnKeepsTheChatsAnswer() {
+        let model = AIConsentModel(store: ConsentBox(.allowed, chat: .allowed))
+        model.answer(allowed: false)
+        #expect(!model.chatMaySend)
+        #expect(model.chatConsent == .allowed)
+        model.answer(allowed: true)
+        #expect(model.chatMaySend)
+    }
+
+    @Test func theChatsAnswerIsStoredApart() {
+        let suite = "AIConsentTests-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let store = UserDefaultsAIConsent(suiteName: suite)
+        store.write(.allowed)
+        #expect(store.readChat() == .notAsked)
+        store.writeChat(.declined)
+        #expect(UserDefaultsAIConsent(suiteName: suite).readChat() == .declined)
         #expect(UserDefaultsAIConsent(suiteName: suite).read() == .allowed)
     }
 

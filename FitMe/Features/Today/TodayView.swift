@@ -17,6 +17,15 @@ struct TodayView: View {
             }
             .navigationTitle("Today")
             .editorialCanvas()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        ChatView(weather: model?.knownWeather)
+                    } label: {
+                        Label("Stylist chat", systemImage: "bubble.left.and.bubble.right")
+                    }
+                }
+            }
         }
         .task {
             if model == nil {
@@ -428,6 +437,7 @@ private struct TripInProgressCard: View {
         .environment(\.dependencies, .preview())
         .environment(PreviewData.captureModel)
         .environment(PreviewData.onboardingDone)
+        .environment(PreviewData.chatModel)
         .environment(AIConsentModel(store: PreviewConsent()))
         .environment(AppNavigation())
         .modelContainer(PreviewData.container)

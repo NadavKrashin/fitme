@@ -102,6 +102,8 @@ struct OutfitCard: View {
     /// Opens the outfit's pieces in detail.
     var onOpen: (() -> Void)?
     var openLabel = "See every piece"
+    /// The engine's rating for today. Off where the outfit may be for another day (the stylist chat's).
+    var showsRating = true
     @State private var isConfirmingTakeBack = false
 
     private var isWorn: Bool {
@@ -132,12 +134,14 @@ struct OutfitCard: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(outfit.rating.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.butterInk)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Theme.butter, in: .capsule)
+                if showsRating {
+                    Text(outfit.rating.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.butterInk)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Theme.butter, in: .capsule)
+                }
             }
 
             if let reason {

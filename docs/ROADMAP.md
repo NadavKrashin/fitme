@@ -139,6 +139,10 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
 - [x] Saved favorite outfits (shipped in Phase 2).
 - [x] A photo of you in what you wore: kept with the wear, and shown beside the flat-lay as a second page wherever
   the outfit comes up again (Nadav, 2026-12-04). Private, on the device; not the social plan's S6.
+- [x] Stylist chat (Nadav, 2026-12-04): a conversation that builds outfits from the closet and comments on a photo
+  of what you're wearing. Plan: [CHAT_PLAN.md](CHAT_PLAN.md).
+  - [ ] Deploy the proxy with the `chat` feature (staging, then production with a release): Nadav.
+  - [ ] Try it against the real model and tune the prompt.
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.
 - [x] Calendar hints in the trip wizard (2026-11-14): new days get the occasions their events call for, once Today
   was given calendar access.
