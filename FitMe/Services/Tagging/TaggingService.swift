@@ -84,6 +84,22 @@ protocol TaggingService: Sendable {
     func tag(jpeg: Data, listing: String?) async throws -> TaggedPhoto
 }
 
+extension TaggingService {
+    /// Tags a processed photo, then crops its cutout to the item's box and measures the colors again: how every photo
+    /// of a piece is read. A box the crop can't use keeps the uncropped cutout; it only costs the crop, never the tags.
+    func read(
+        _ photo: ProcessedPhoto,
+        listing: String?,
+        processor: any PhotoProcessing
+    ) async throws -> (photo: ProcessedPhoto, tags: ItemTags) {
+        let tagged = try await tag(jpeg: photo.taggingJPEG, listing: listing)
+        if let box = tagged.itemBox, let cropped = try? await processor.crop(photo, to: box) {
+            return (cropped, tagged.tags)
+        }
+        return (photo, tagged.tags)
+    }
+}
+
 enum TaggingError: Error, Equatable {
     /// The model's JSON didn't decode, or a value was out of range.
     case invalidTags

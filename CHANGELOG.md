@@ -5,6 +5,11 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **Check before you buy**, from the + in Closet. In a shop, take a photo of a piece and FitMe tells you how it
+  goes with your closet: how many new outfits it makes, how many of your pieces it goes with, whether you already
+  have one like it, and a few outfits it would make. **Bought it** adds it to your closet with its photo and
+  details. If you don't buy it, nothing is kept. The photo goes to Claude to read what the piece is, as photos of
+  clothes you add do; if Claude can't, you can fill in the details yourself.
 - A stylist chat, from the bubble at the top of Today. Ask for an outfit ("something smart casual for dinner,
   around my olive jacket") and the answer comes with up to three outfits from your own closet, as cards you can
   wear, save or open. Or attach a photo of what you're wearing and ask what to change.

@@ -75,8 +75,9 @@ private struct AIConsentSection: View {
         } header: {
             Text("AI")
         } footer: {
-            Text("Claude, Anthropic's AI, tags the photos you add and powers the stylist. It receives your clothing "
-                + "photos and descriptions. Off, you tag clothes yourself; outfit suggestions still work.")
+            Text("Claude, Anthropic's AI, tags the photos you add or check before you buy, and powers the stylist. It "
+                + "receives your clothing photos and descriptions. Off, you tag clothes yourself; outfit suggestions "
+                + "still work.")
         }
     }
 }

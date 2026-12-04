@@ -1082,6 +1082,47 @@ when the outfit is suggested.
   with a worn outfit on screen (the Simulator's trip hasn't started), dark mode, VoiceOver, and the largest text
   sizes.
 
+## Check before you buy (2026-12-04)
+
+Nadav: "When in store, have a consultant which I can use to take a picture of an item that I am looking at and see
+how it will fit with the rest of my closet." Planned here and with Codex, written by a fresh Opus builder in three
+rounds, each read by the planner and reviewed by Codex. This session ran on Opus for it (the Fable limit ran out).
+
+- **What's built:** Closet → + → **Check before you buy**, a sheet. A photo (camera or library) is cut out and
+  measured on the phone, read by the tagger (`.tag`, the same request and allowance as adding clothes; no proxy
+  change), cropped, then judged by the engine against the closet with no second Claude call
+  (`ClosetAnalyzer.baseline(for:)` once per closet, `consider(_:baseline:)` per piece; `PurchaseCheck.swift`).
+  The result: a verdict in plain words (`StoreCheckVerdict`), up to three outfits with the piece, **Edit
+  details**, **Bought it** (adds an `ItemRecord` with photo, cutout, colors, tags and fingerprint; a photo already
+  in the closet or the inbox adds nothing) and **Check another**. When Claude can't read it: **Fill in yourself**.
+  Nothing is stored unless it's bought.
+- **The engine's rules:** new outfits are looks on typical days the closet can't already make, and not with an
+  owned piece that plays the same part in its place (a copy with a fresh id would otherwise make every look new);
+  for a layer, a look made wearable on a day it couldn't be. Extras make no new outfits; they get a share of the
+  closet's looks they finish. "Plays the same part" is stricter than Insights' `owns`: same category, pattern and
+  statement flag, formality and warmth within 1, and colors compared in lightness and hue separately (shop light
+  changes lightness). `analyze` was refactored onto the baseline; its output is pinned by a test with the old
+  engine's numbers.
+- **Timing (release build, demo closet of 63):** baseline 0.42 s, one piece 7 to 34 ms.
+- **Copy changed:** the AI permission's "Photos of clothes you add, or check before you buy", Settings' AI footer,
+  the privacy page and APP_PRIVACY, the camera purpose string.
+- **Verified:** `make lint test`, `make verify-release`; in the Simulator with `-FitMeScreenshots` (canned
+  readings: burgundy chinos, white sneakers, a bag, an unreadable answer): the menu item, the start screen, each
+  verdict, Edit details judging again, Bought it adding to the grid, a duplicate, Fill in yourself, Check another.
+  Against the real Claude through the staging proxy, twice, with shop-style test photos made from the demo
+  cutouts: burgundy chinos were read as "Burgundy chinos · Bottoms" and came out "Adds a lot to your closet,
+  unlocks 161 new outfits, goes with 34 of your pieces"; a photo of the closet's own white sneakers came out "You
+  have one like it, like your white leather sneakers". About 20 s each in the Simulator.
+- **Not verified:**
+  - the camera (the Simulator has none) and anything on a phone; real cutouts (the Simulator has no subject lift,
+    so its colors include the background)
+  - Claude off with Open Settings, a failed save or lookup, the thin-closet and "Goes with what you have" headlines
+    on screen (tests only)
+  - dark mode, VoiceOver, the largest text sizes
+- **Known and left:** counts are what the outfit search finds on eight typical days, so they're estimates ("Unlocks
+  161 new outfits" for burgundy chinos in a full closet); a mid layer in a full closet usually makes no new
+  outfits by that measure and reads "Goes with what you have".
+
 ## Stylist chat (2026-12-04)
 
 Nadav's request: "Chatbot to build an outfit, and to consult about outfits I am wearing by sending a pic." The first
@@ -1195,6 +1236,9 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   the end; fixed with the keyboard, above.)
 
 ## Next steps, in order
+
+0. **Check before you buy:** Nadav tries it in a shop on FitMe β: are the verdicts believable, is the photo read
+   right under shop light, and does "You have one like it" catch what he owns and nothing else.
 
 0. **Decisions from Nadav:**
    - Nothing open from this round: the photos are in, "avoid" stays as it works (his answer is in STYLE_PLAN), and

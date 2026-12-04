@@ -1,0 +1,332 @@
+import Testing
+@testable import FitEngine
+
+/// "Before you buy": one piece judged against a closet, from a photo taken in a shop.
+struct PurchaseCheckTests {
+    let analyzer = ClosetAnalyzer()
+    let tee = makeItem("tee", .top, ["#F5F5F2"])
+    let shirt = makeItem("shirt", .top, ["#A9C4E0"], formality: 3, warmth: 2)
+    let jumper = makeItem("jumper", .top, ["#8A8D91"], formality: 2, warmth: 3)
+    let chinos = makeItem("chinos", .bottom, ["#27324A"], formality: 2, warmth: 2)
+    let sneakers = makeItem("sneakers", .shoes, ["#F4F4F2"], warmth: 2)
+    let coat = makeItem("coat", .outerwear, ["#3A3A3C"], formality: 3, warmth: 5)
+
+    private func fit(_ candidate: Item, in closet: [Item]) throws -> PurchaseFit {
+        let check = analyzer.consider(candidate, baseline: analyzer.baseline(for: closet))
+        guard case let .judged(fit) = check else {
+            Issue.record("expected a judged piece, got \(check)")
+            throw Unjudged()
+        }
+        return fit
+    }
+
+    private struct Unjudged: Error {}
+
+    /// The same piece as one owned, with the id a new photo gets.
+    private func copy(_ item: Item, hex: String? = nil) -> Item {
+        var copy = item
+        copy.id = "new \(item.id)"
+        if let hex {
+            copy.colors = [ItemColor(hex: hex)]
+        }
+        return copy
+    }
+
+    @Test func aPieceThatFillsAGapMakesNewOutfits() throws {
+        let fit = try fit(sneakers, in: [tee, shirt, chinos])
+
+        #expect(fit.newOutfits > 0)
+        #expect(fit.goesWith > 0)
+        #expect(fit.similar.isEmpty)
+        #expect(!fit.isExtra)
+        // Without shoes nothing was wearable, so everything it goes with was hard to style.
+        #expect(Set(fit.rescues) == ["tee", "shirt", "chinos"])
+        #expect(Set(fit.pairsWith) == ["tee", "shirt", "chinos"])
+        #expect(!fit.examples.isEmpty && fit.examples.count <= ClosetAnalyzer.exampleLimit)
+        for example in fit.examples {
+            #expect(example.outfit.contains(sneakers))
+            #expect(Rules.isValid(example.outfit, context: example.context), "\(example.outfit.id)")
+        }
+    }
+
+    /// A look key holds item ids: without the owned piece in its place, a copy would make every look "new".
+    @Test func aCopyOfOwnedShoesMakesNothingNew() throws {
+        let fit = try fit(copy(sneakers), in: [tee, shirt, chinos, sneakers])
+
+        #expect(fit.newOutfits == 0)
+        #expect(fit.goesWith > 0)
+        #expect(fit.similar.map(\.id) == ["sneakers"])
+        #expect(!fit.examples.isEmpty, "outfits it's in are shown even when none is new")
+    }
+
+    @Test func aCoatCountsTheColdDaysItMakesWearable() throws {
+        let fit = try fit(coat, in: [tee, shirt, jumper, chinos, sneakers])
+
+        #expect(fit.newOutfits > 0)
+        #expect(fit.similar.isEmpty)
+        let new = try #require(fit.examples.first)
+        #expect(new.outfit.contains(coat))
+        #expect(new.context.weather.feelsLikeC <= 13, "a coat's new outfits are for the cold")
+    }
+
+    @Test func aCoatLikeOneOwnedAddsNothing() throws {
+        let fit = try fit(copy(coat, hex: "#3C3C3F"), in: [tee, shirt, jumper, chinos, sneakers, coat])
+
+        #expect(fit.newOutfits == 0)
+        #expect(fit.goesWith > 0)
+        #expect(fit.similar.map(\.id) == ["coat"])
+    }
+
+    /// The same look with and without a layer, on one day, is one new outfit.
+    @Test func aLookCountsOnceWhateverLayersItCameWith() throws {
+        let cardigan = makeItem("cardigan", .midLayer, ["#9B9B9B"], warmth: 2)
+        let closet = [tee, shirt, jumper, sneakers, cardigan, coat]
+        let found = analyzer.goodOutfits(with: chinos, in: closet + [chinos])
+        let dressings = Set(found.map(\.dressing))
+
+        let fit = try fit(chinos, in: closet)
+
+        #expect(found.count > dressings.count, "some looks came with and without a layer")
+        #expect(fit.newOutfits == dressings.count, "the closet had no bottoms, so every look is new")
+        #expect(fit.goesWith == Set(dressings.map(\.look)).count)
+    }
+
+    @Test func anExtraGoesWithOutfitsAndIsInEveryExample() throws {
+        let tote = makeItem("tote", .bag, ["#1F2A44"], warmth: 1)
+        let fit = try fit(tote, in: [tee, shirt, chinos, sneakers])
+
+        #expect(fit.isExtra)
+        #expect(fit.newOutfits == 0)
+        #expect(fit.goesWith > 0)
+        #expect(fit.closetLooks == analyzer.baseline(for: [tee, shirt, chinos, sneakers]).totalLooks)
+        #expect(fit.goesWith <= fit.closetLooks)
+        #expect(!fit.pairsWith.isEmpty)
+        #expect(!fit.examples.isEmpty)
+        for example in fit.examples {
+            #expect(example.outfit.extras == [tote])
+            #expect(Finishing.suits(tote, example.outfit, context: example.context))
+        }
+    }
+
+    /// No fallback: a warm hat isn't offered for the warmest day when no day is cold.
+    @Test func anExtraThatSuitsNoDayGoesWithNothing() throws {
+        let beanie = makeItem("beanie", .hat, ["#8A8A8C"], warmth: 4)
+        let fit = try fit(beanie, in: [tee, chinos, sneakers])
+
+        #expect(fit.isExtra)
+        #expect(fit.goesWith == 0)
+        #expect(fit.examples.isEmpty)
+    }
+
+    @Test func aGenericAccessoryIsNotStyled() {
+        let sunglasses = makeItem("sunglasses", .accessory, ["#1A1A1A"])
+        let check = analyzer.consider(sunglasses, baseline: analyzer.baseline(for: [tee, chinos, sneakers]))
+
+        guard case .unstyled = check else {
+            Issue.record("expected unstyled, got \(check)")
+            return
+        }
+    }
+
+    @Test func aClosetWithoutTopsBottomsAndShoesIsTooThinToJudge() {
+        let tote = makeItem("tote", .bag, ["#1F2A44"])
+        let dress = makeItem("dress", .onePiece, ["#1F2A44"])
+        // Each closet with the piece checked, and what it lacks.
+        let cases: [([Item], [ItemCategory])] = [
+            ([tee, chinos, shirt], [.shoes]),
+            ([tee, chinos, tote], [.shoes]),
+            // A dress needs no bottom: shoes are all it lacks.
+            ([tee, dress], [.shoes]),
+            ([sneakers, tote], [.top, .bottom]),
+            ([tote], [.top, .bottom, .shoes]),
+        ]
+        for (pieces, missing) in cases {
+            guard let candidate = pieces.last else { continue }
+            let closet = Array(pieces.dropLast())
+            guard case let .closetTooThin(lacking) = analyzer.consider(
+                candidate,
+                baseline: analyzer.baseline(for: closet)
+            )
+            else {
+                Issue.record("\(candidate.id) was judged against \(closet.map(\.id))")
+                continue
+            }
+            #expect(lacking == missing, "\(candidate.id) with \(closet.map(\.id))")
+        }
+        // Shoes complete it: judged, not too thin.
+        guard case .judged = analyzer.consider(sneakers, baseline: analyzer.baseline(for: [tee, chinos])) else {
+            Issue.record("shoes that complete the closet weren't judged")
+            return
+        }
+    }
+
+    @Test func oneShoesAndADressAreEnough() {
+        let dress = makeItem("dress", .onePiece, ["#1F2A44"], warmth: 2)
+        let tote = makeItem("tote", .bag, ["#1F2A44"])
+        let check = analyzer.consider(tote, baseline: analyzer.baseline(for: [dress, sneakers]))
+
+        guard case .judged = check else {
+            Issue.record("a dress and shoes make an outfit, got \(check)")
+            return
+        }
+    }
+
+    /// Whatever order the closet comes in: two pieces with the same name can come back from the store either way.
+    @Test func theSameAnswerEveryTime() throws {
+        let closet = Fixtures.closet
+        let baseline = analyzer.baseline(for: closet)
+        let reordered = analyzer.baseline(for: closet.reversed())
+        let candidates = try [
+            copy(#require(closet.first { $0.category == .shoes })),
+            makeItem("burgundy chinos", .bottom, ["#6D2933"], formality: 3, warmth: 2),
+            makeItem("tote", .bag, ["#B98A5A"], formality: 3),
+        ]
+        for candidate in candidates {
+            guard case let .judged(first) = analyzer.consider(candidate, baseline: baseline),
+                  case let .judged(again) = analyzer.consider(candidate, baseline: reordered)
+            else {
+                Issue.record("\(candidate.id) wasn't judged")
+                continue
+            }
+            #expect(first.newOutfits == again.newOutfits)
+            #expect(first.goesWith == again.goesWith)
+            #expect(first.pairsWith == again.pairsWith)
+            #expect(first.rescues == again.rescues)
+            #expect(Set(first.similar.map(\.id)) == Set(again.similar.map(\.id)))
+            #expect(first.examples.map(\.outfit.compositionID) == again.examples.map(\.outfit.compositionID))
+        }
+    }
+
+    // MARK: Playing the same part
+
+    /// `owns`, for Insights, takes a pink oxford for a light blue one; here that would hide every new outfit.
+    @Test func aPinkOxfordIsNotLikeALightBlueOne() throws {
+        let blue = makeItem("blue oxford", .top, ["#A9C4E0"], formality: 3, warmth: 2)
+        let pink = makeItem("pink oxford", .top, ["#E8B4C0"], formality: 3, warmth: 2)
+
+        #expect(ClosetAnalyzer.owns([blue], pink), "Insights' test is broader, and stays so")
+        let fit = try fit(pink, in: [blue, chinos, sneakers])
+        #expect(fit.similar.isEmpty)
+        #expect(fit.newOutfits > 0)
+    }
+
+    /// Smart casual won't have the graphic tee; the plain one isn't a copy of it.
+    @Test func aPlainTeeIsNotLikeAGraphicOne() throws {
+        let graphic = makeItem("graphic tee", .top, ["#1A1A1A"], pattern: .graphic)
+        let plain = makeItem("plain tee", .top, ["#1A1A1A"])
+
+        #expect(try fit(plain, in: [graphic, chinos, sneakers]).similar.isEmpty)
+    }
+
+    /// Shop light changes how light a piece looks, not its color: white sneakers measured grey in a shop are the
+    /// white pair at home; navy, burgundy and black stay apart. Black and charcoal differ in lightness alone, by more
+    /// than light explains (0.18), so they're two pieces.
+    @Test(arguments: [
+        ("#D8D8D8", "#F4F4F2", true),
+        ("#101010", "#3A3A3C", false),
+        ("#1F2A44", "#1A1A1A", false),
+        ("#6D2933", "#1C1C1C", false),
+        ("#E8B4C0", "#A9C4E0", false),
+    ])
+    func theSameColorInAnyLight(_ one: String, _ other: String, isSame: Bool) {
+        #expect(ClosetAnalyzer.isSameColor(ItemColor(hex: one), ItemColor(hex: other)) == isSame, "\(one) \(other)")
+        #expect(ClosetAnalyzer.isSameColor(ItemColor(hex: other), ItemColor(hex: one)) == isSame)
+    }
+
+    @Test func whiteSneakersInShopLightAreTheOwnedPair() throws {
+        let inTheShop = makeItem("shop sneakers", .shoes, ["#D8D8D8"], warmth: 2)
+        let fit = try fit(inTheShop, in: [tee, shirt, chinos, sneakers])
+
+        #expect(fit.similar.map(\.id) == ["sneakers"])
+        #expect(fit.newOutfits == 0)
+    }
+
+    @Test func burgundyChinosAreNotLikeBlackJeans() throws {
+        let jeans = makeItem("black jeans", .bottom, ["#1C1C1C"], formality: 2, warmth: 3)
+        let burgundy = makeItem("burgundy chinos", .bottom, ["#6D2933"], formality: 2, warmth: 2)
+
+        #expect(try fit(burgundy, in: [tee, jeans, sneakers]).similar.isEmpty)
+    }
+
+    /// A copy tagged without colors is still caught by its type (Codex review).
+    @Test func aCopyWithoutColorsIsLikeTheOwnedOne() throws {
+        var owned = sneakers
+        owned.colors = []
+        var copy = copy(owned)
+        copy.colors = []
+
+        let fit = try fit(copy, in: [tee, shirt, chinos, owned])
+
+        #expect(fit.similar.map(\.id) == [owned.id])
+        #expect(fit.newOutfits == 0)
+    }
+
+    /// Navy shorts play the chinos' part only on days warm enough for shorts: on cool days the chinos are new
+    /// (Codex review).
+    @Test func anOwnedPieceCoversOnlyTheDaysItSuits() throws {
+        let shorts = makeItem("navy shorts", .bottom, ["#27324A"], formality: 2, warmth: 1)
+        let chinos = makeItem("navy chinos", .bottom, ["#27324A"], formality: 2, warmth: 2)
+
+        let fit = try fit(chinos, in: [tee, jumper, shorts, sneakers])
+
+        #expect(fit.similar.map(\.id) == ["navy shorts"])
+        #expect(fit.newOutfits > 0)
+        #expect(fit.examples.first.map { $0.context.weather.feelsLikeC <= 13 } == true, "new outfits are for cool days")
+    }
+
+    // MARK: Hard-to-style pieces
+
+    /// The tee and chinos make one look, so both are hard to style; a second pair of the same sneakers gives them
+    /// nothing they don't have.
+    @Test func aCopyGivesHardToStylePiecesNothing() throws {
+        let fit = try fit(copy(sneakers), in: [tee, chinos, sneakers])
+
+        #expect(fit.newOutfits == 0)
+        #expect(Set(fit.pairsWith) == ["tee", "chinos"])
+        #expect(fit.rescues.isEmpty)
+    }
+
+    @Test func anExtraGivesNoOutfits() throws {
+        let tote = makeItem("tote", .bag, ["#1A1A1A"])
+        let fit = try fit(tote, in: [tee, chinos, sneakers])
+
+        #expect(Set(fit.pairsWith) == ["tee", "chinos", "sneakers"])
+        #expect(fit.rescues.isEmpty)
+    }
+
+    /// A bag that suits a winter look under either coat goes with both coats (Codex review).
+    @Test func anExtraGoesWithEveryVariantOfALook() throws {
+        let charcoal = makeItem("charcoal coat", .outerwear, ["#3A3A3C"], formality: 2, warmth: 5)
+        let camel = makeItem("camel coat", .outerwear, ["#C19A6B"], formality: 2, warmth: 5)
+        let tote = makeItem("tote", .bag, ["#1A1A1A"])
+
+        let fit = try fit(tote, in: [tee, jumper, chinos, sneakers, charcoal, camel])
+
+        #expect(fit.pairsWith.contains("charcoal coat"))
+        #expect(fit.pairsWith.contains("camel coat"))
+        #expect(Set(fit.examples.map { ClosetAnalyzer.lookKey($0.outfit) }).count == fit.examples.count)
+    }
+
+    // MARK: Insights
+
+    /// Insights is built on the same baseline as the check. Pinned to what `analyze` gave before the baseline was
+    /// taken out of it, so a change to the baseline shows here.
+    @Test func analyzeGivesWhatItGaveBefore() {
+        let full = analyzer.analyze(Fixtures.closet)
+        #expect(full.totalLooks == 1586)
+        #expect(full.looksByItem["b04"] == 85)
+        #expect(full.looksByItem["t12"] == 18)
+        #expect(full.looksByItem["d04"] == 2)
+        #expect(full.looksByItem["s01"] == 99)
+        #expect(full.gaps.isEmpty)
+
+        let coatless = analyzer.analyze(Fixtures.closet.filter { $0.category != .outerwear })
+        #expect(coatless.totalLooks == 1562)
+        #expect(coatless.gaps.map(\.item.id) == ["gap-camel-overcoat", "gap-rain-jacket", "gap-denim-jacket"])
+        #expect(coatless.gaps.map(\.newOutfits) == [50, 13, 1])
+        let examples = coatless.gaps.first?.examples ?? []
+        #expect(examples.map { ClosetAnalyzer.lookKey($0.outfit) } == ["t17+b01+s01", "t07+b03+s02", "t11+b06+s06"])
+        #expect(examples.map(\.context.occasion) == [.casual, .smartCasual, .formal])
+        #expect(examples.allSatisfy { $0.context.weather.feelsLikeC == 4 })
+    }
+}

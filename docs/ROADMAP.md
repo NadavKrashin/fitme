@@ -139,6 +139,9 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
 - [x] Saved favorite outfits (shipped in Phase 2).
 - [x] A photo of you in what you wore: kept with the wear, and shown beside the flat-lay as a second page wherever
   the outfit comes up again (Nadav, 2026-12-04). Private, on the device; not the social plan's S6.
+- [x] Check before you buy (Nadav, 2026-12-04): photograph a piece in a shop and see what it does for the closet,
+  then add it with Bought it.
+  - [ ] Nadav tries it in a shop.
 - [x] Stylist chat (Nadav, 2026-12-04): a conversation that builds outfits from the closet and comments on a photo
   of what you're wearing. Plan: [CHAT_PLAN.md](CHAT_PLAN.md).
   - [x] Deploy the staging proxy with the `chat` feature (2026-12-04, on Nadav's "Try").

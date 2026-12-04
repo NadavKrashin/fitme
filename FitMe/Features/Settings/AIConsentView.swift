@@ -18,7 +18,7 @@ struct AIConsentView: View {
                     .foregroundStyle(Theme.ink)
                 ConsentPoint(
                     symbol: "camera",
-                    title: "Photos of clothes you add",
+                    title: "Photos of clothes you add, or check before you buy",
                     detail: "and the shop page you pick with Find online, to name each piece and tag its colors, fit "
                         + "and fabric."
                 )

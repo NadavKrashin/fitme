@@ -11,5 +11,6 @@ extension Logger {
     static let today = Logger(subsystem: subsystem, category: "today")
     static let trips = Logger(subsystem: subsystem, category: "trips")
     static let chat = Logger(subsystem: subsystem, category: "chat")
+    static let storeCheck = Logger(subsystem: subsystem, category: "store-check")
     static let claude = Logger(subsystem: subsystem, category: "claude")
 }

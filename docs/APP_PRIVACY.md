@@ -11,7 +11,7 @@ is kept longer than needed to answer the request. Anthropic (Claude) and the pro
 
 | Data type (Apple's name) | Collected because | Linked to the user? | Used for tracking? | Purpose |
 |---|---|---|---|---|
-| Photos or Videos | clothing photos sent to Anthropic for tagging (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat) | No | No | App Functionality |
+| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat) | No | No | App Functionality |
 | Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
 | Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |

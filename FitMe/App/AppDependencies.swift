@@ -13,6 +13,9 @@ struct AppDependencies: Sendable {
     let outfitGenerator: OutfitGenerator
     let photoProcessor: any PhotoProcessing
     let tagger: any TaggingService
+    /// The same tagger as capture's in the app; its own slot so the screenshot stage can give "Before you buy" a
+    /// canned one while capture keeps the live one.
+    var storeCheckTagger: any TaggingService
     var weather: any WeatherProviding
     let stylist: any OutfitStylist
     var stylistChat: any StylistChat
@@ -42,13 +45,15 @@ struct AppDependencies: Sendable {
             transport: URLSession.shared
         )
         let openMeteo = OpenMeteoTripWeather(transport: URLSession.shared)
+        let tagger = ClaudeTaggingService(client: claude)
         return AppDependencies(
             secrets: secrets,
             claudeAccess: accessKind,
             aiConsent: consent,
             outfitGenerator: OutfitGenerator(),
             photoProcessor: ImagePipeline(),
-            tagger: ClaudeTaggingService(client: claude),
+            tagger: tagger,
+            storeCheckTagger: tagger,
             weather: OpenMeteoWeatherService(locator: CoreLocationLocator(), transport: URLSession.shared),
             stylist: ClaudeStylist(client: claude),
             stylistChat: ClaudeStylistChat(client: claude),
@@ -94,6 +99,11 @@ struct AppDependencies: Sendable {
         InsightsModel(analyzer: closetAnalyzer)
     }
 
+    @MainActor
+    func makeStoreCheckModel(context: ModelContext) -> StoreCheckModel {
+        StoreCheckModel(processor: photoProcessor, tagger: storeCheckTagger, analyzer: closetAnalyzer, context: context)
+    }
+
     #if DEBUG
     static func preview() -> AppDependencies {
         AppDependencies(
@@ -103,6 +113,7 @@ struct AppDependencies: Sendable {
             outfitGenerator: OutfitGenerator(),
             photoProcessor: ImagePipeline(),
             tagger: PreviewTaggingService(),
+            storeCheckTagger: PreviewTaggingService(),
             weather: PreviewWeatherService(),
             stylist: PreviewStylist(),
             stylistChat: PreviewStylistChat(),

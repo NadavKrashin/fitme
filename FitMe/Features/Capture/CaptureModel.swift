@@ -244,22 +244,18 @@ final class CaptureModel {
         processor: any PhotoProcessing,
         tagger: any TaggingService
     ) async -> Outcome {
-        var photo: ProcessedPhoto
+        let photo: ProcessedPhoto
         do {
             photo = try await processor.process(job.image)
         } catch {
             return Outcome(id: job.id, photo: nil, tags: nil, errorMessage: "Couldn't read this photo.")
         }
-        let tagged: TaggedPhoto
         do {
-            tagged = try await tagger.tag(jpeg: photo.taggingJPEG, listing: job.listing)
+            let read = try await tagger.read(photo, listing: job.listing, processor: processor)
+            return Outcome(id: job.id, photo: read.photo, tags: read.tags, errorMessage: nil)
         } catch {
             return Outcome(id: job.id, photo: photo, tags: nil, errorMessage: message(for: error))
         }
-        if let box = tagged.itemBox, let cropped = try? await processor.crop(photo, to: box) {
-            photo = cropped
-        }
-        return Outcome(id: job.id, photo: photo, tags: tagged.tags, errorMessage: nil)
     }
 
     private func apply(_ outcome: Outcome) {

@@ -45,25 +45,56 @@ public struct ClosetAnalyzer: Sendable {
         candidates: [Item] = GapCatalog.menswear,
         gapLimit: Int = 3
     ) -> ClosetInsights {
-        let pieces = Self.wearable(closet)
-        var dressingsByItem: [String: Set<Dressing>] = [:]
-        for item in pieces where item.category.isCore {
-            dressingsByItem[item.id] = Set(goodOutfits(with: item, in: pieces).map(\.dressing))
-        }
-        let looksByItem = dressingsByItem.mapValues { Set($0.map(\.look)).count }
-        let hardToStyle = Set(looksByItem.filter { $0.value < Self.fewLooks }.keys)
-        let existing = Set(dressingsByItem.values.joined())
-
+        let baseline = baseline(for: closet)
         let gaps = candidates
-            .filter { !Self.owns(pieces, $0) }
-            .compactMap { gap(for: $0, closet: pieces, existing: existing, hardToStyle: hardToStyle) }
+            .filter { !Self.owns(baseline.pieces, $0) }
+            .compactMap { gap(for: $0, baseline: baseline) }
             .sorted { ($0.rank, $1.item.id) > ($1.rank, $0.item.id) }
 
         return ClosetInsights(
-            looksByItem: looksByItem,
-            totalLooks: Set(existing.map(\.look)).count,
+            looksByItem: baseline.looksByItem,
+            totalLooks: baseline.totalLooks,
             gaps: Array(gaps.prefix(gapLimit))
         )
+    }
+
+    /// What a closet can already do: every good outfit of every piece of clothing and pair of shoes on the typical
+    /// days. The slow part of judging a closet (about a second for a big one), so it's worked out once for a closet
+    /// and shared by everything asked of it.
+    public func baseline(for closet: [Item]) -> Baseline {
+        let pieces = Self.wearable(closet)
+        var dressingsByItem: [String: Set<Dressing>] = [:]
+        var outfits: [Dressing: [ScoredOutfit]] = [:]
+        for item in pieces where item.category.isCore {
+            let found = goodOutfits(with: item, in: pieces)
+            dressingsByItem[item.id] = Set(found.map(\.dressing))
+            for (dressing, scored) in found where !(outfits[dressing] ?? []).contains(where: { $0.id == scored.id }) {
+                outfits[dressing, default: []].append(scored)
+            }
+        }
+        let looksByItem = dressingsByItem.mapValues { Set($0.map(\.look)).count }
+        return Baseline(
+            pieces: pieces,
+            looksByItem: looksByItem,
+            hardToStyle: Set(looksByItem.filter { $0.value < Self.fewLooks }.keys),
+            outfits: outfits,
+            totalLooks: Set(outfits.keys.map(\.look)).count
+        )
+    }
+
+    /// What a closet can already do (see `baseline(for:)`). Opaque: only the analyzer reads it.
+    public struct Baseline: Sendable {
+        /// The closet, with laundry counted as wearable.
+        let pieces: [Item]
+        /// Core item id → how many looks it's part of.
+        let looksByItem: [String: Int]
+        /// Pieces in fewer than `fewLooks` looks.
+        let hardToStyle: Set<String>
+        /// The good outfits found for each look on each typical day: with and without a layer, and once for each
+        /// piece's search that found them. An extra is judged against them.
+        let outfits: [Dressing: [ScoredOutfit]]
+        /// Distinct looks across the closet, whatever the day.
+        let totalLooks: Int
     }
 
     /// A look worn on one of the typical kinds of day.
@@ -73,45 +104,45 @@ public struct ClosetAnalyzer: Sendable {
     }
 
     /// Every good outfit that includes `item`, on each typical day it suits, best first within a day.
-    func goodOutfits(with item: Item, in pool: [Item]) -> [(dressing: Dressing, outfit: Outfit)] {
+    func goodOutfits(with item: Item, in pool: [Item]) -> [(dressing: Dressing, scored: ScoredOutfit)] {
         Self.typicalDays.indices.flatMap { day in
             let context = Self.typicalDays[day]
-            guard Rules.isEligible(item, for: context) else { return [(dressing: Dressing, outfit: Outfit)]() }
+            guard Rules.isEligible(item, for: context) else { return [(dressing: Dressing, scored: ScoredOutfit)]() }
             return generator.build(from: pool, context: context, mustInclude: item, beam: generator.beamWidth)
                 .filter { $0.score >= scoreThreshold }
-                .map { (Dressing(day: day, look: Self.lookKey($0.outfit)), $0.outfit) }
+                .map { (Dressing(day: day, look: Self.lookKey($0.outfit)), $0) }
         }
     }
 
-    private func gap(
-        for candidate: Item,
-        closet: [Item],
-        existing: Set<Dressing>,
-        hardToStyle: Set<String>
-    ) -> GapSuggestion? {
+    private func gap(for candidate: Item, baseline: Baseline) -> GapSuggestion? {
         var added = Set<Dressing>()
         var partners: [String: Int] = [:]
         var bestPerDay: [Int: Outfit] = [:]
-        for (dressing, outfit) in goodOutfits(with: candidate, in: closet + [candidate])
-            where !existing.contains(dressing) {
+        for (dressing, scored) in goodOutfits(with: candidate, in: baseline.pieces + [candidate])
+            where baseline.outfits[dressing] == nil {
             // A look can come out twice for one day (with and without a layer); count its partners once.
             guard added.insert(dressing).inserted else { continue }
-            for item in outfit.items where item != candidate {
+            for item in scored.outfit.items where item != candidate {
                 partners[item.id, default: 0] += 1
             }
             if bestPerDay[dressing.day] == nil {
-                bestPerDay[dressing.day] = outfit
+                bestPerDay[dressing.day] = scored.outfit
             }
         }
         guard !added.isEmpty else { return nil }
-        let pairsWith = partners.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
+        let pairsWith = Self.mostFirst(partners)
         return GapSuggestion(
             item: candidate,
             newOutfits: added.count,
             pairsWith: pairsWith,
-            rescues: pairsWith.filter(hardToStyle.contains),
+            rescues: pairsWith.filter(baseline.hardToStyle.contains),
             examples: Self.examples(from: bestPerDay)
         )
+    }
+
+    /// Item ids by how often they came up, most first; ties by id.
+    static func mostFirst(_ counts: [String: Int]) -> [String] {
+        counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
     }
 
     /// How many example outfits a suggestion carries.

@@ -13,11 +13,13 @@ enum ScreenshotStage {
         ProcessInfo.processInfo.arguments.contains(launchArgument)
     }
 
-    /// The app's services with steady weather, an empty calendar, Claude already allowed and a canned stylist chat.
+    /// The app's services with steady weather, an empty calendar, Claude already allowed, a canned stylist chat and
+    /// canned readings for "Before you buy". Adding clothes keeps the live tagger.
     static func dependencies(_ live: AppDependencies) -> AppDependencies {
         var stage = live
         stage.weather = SteadyWeather()
         stage.stylistChat = ScreenshotStylistChat()
+        stage.storeCheckTagger = ScreenshotStoreTagger()
         stage.calendar = EmptyCalendar()
         stage.aiConsent = AlwaysAllowed()
         return stage

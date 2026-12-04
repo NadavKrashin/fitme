@@ -5,6 +5,19 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: Check before you buy: the engine judges, Claude only reads
+
+- **Context:** Nadav wants to photograph a piece in a shop and see how it goes with his closet.
+- **Claude reads the photo as it reads a closet photo** (the `.tag` feature, the same allowance), and the engine
+  judges it, with no second Claude call. The closet comparison is the engine's job everywhere else, it's free and
+  instant on the phone, and it gives numbers that agree with Insights.
+- **Nothing is stored unless it's bought;** the photo still goes to Claude, and the permission, Settings and the
+  privacy page say so. No separate permission: it's the same kind of photo as one added to the closet.
+- **"Plays the same part" is stricter than Insights' `owns`,** which stays as it was. A wrong "You have one like
+  it" talks someone out of a good buy; Insights' filter only hides a catalog suggestion.
+- **Colors are compared in lightness and hue separately,** because a shop's light changes how light a piece looks
+  far more than its hue.
+
 ### 2026-12-04: Right-to-left text picks its side by its dominant direction; diagnostics never carry content
 
 - **Context:** the chat answers in Hebrew when asked in Hebrew, and the text sat on the left (Nadav: "Does it work

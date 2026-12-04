@@ -45,7 +45,9 @@ final class InsightsModel {
     /// the same closet changes nothing, and a changed one keeps the last insights up until the new ones are ready.
     /// Going back to the spinner each time blanked the page and lost the reader's place.
     func analyze(_ closet: [Item]) async {
-        guard !Self.isSame(closet, as: self.closet) else { return }
+        if let analyzed = self.closet, closet.hasSameDetails(as: analyzed) {
+            return
+        }
         self.closet = closet
         latestAnalysis += 1
         let current = latestAnalysis
@@ -57,15 +59,6 @@ final class InsightsModel {
         guard current == latestAnalysis else { return }
         isRefreshing = false
         state = .analyzed(insights)
-    }
-
-    /// `Item ==` is identity, so the pieces are compared field by field. Wear counts too: how recently a piece was
-    /// worn moves outfits with it up or down, and so the looks counted. Order doesn't: two pieces with the same name
-    /// can come back from the store either way round.
-    private static func isSame(_ closet: [Item], as other: [Item]?) -> Bool {
-        guard let other, closet.count == other.count else { return false }
-        let byID = { (items: [Item]) in items.sorted { $0.id < $1.id } }
-        return zip(byID(closet), byID(other)).allSatisfy { $0.hasSameDetails(as: $1) }
     }
 
     /// Runs off the main actor: it searches every piece in every kind of day, about a second for a big closet.

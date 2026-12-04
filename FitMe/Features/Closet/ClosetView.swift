@@ -14,6 +14,7 @@ struct ClosetView: View {
     @State private var isShowingInbox = false
     @State private var isPickingPhotos = false
     @State private var isShowingCamera = false
+    @State private var isCheckingBeforeBuying = false
     /// Shots from the camera, imported once its screen has closed so the inbox can open.
     @State private var cameraShots: [@Sendable () async -> Data?] = []
     @State private var filter = ClosetFilter()
@@ -97,6 +98,7 @@ struct ClosetView: View {
                     Menu {
                         Button("Take photos", systemImage: "camera") { isShowingCamera = true }
                         Button("Choose from library", systemImage: "photo.on.rectangle") { isPickingPhotos = true }
+                        Button("Check before you buy", systemImage: "storefront") { isCheckingBeforeBuying = true }
                     } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 16, weight: .semibold))
@@ -118,6 +120,7 @@ struct ClosetView: View {
                 Task { await capture.importPhotos(selection.map(Self.loader)) }
             }
             .sheet(isPresented: $isShowingInbox) { InboxView() }
+            .sheet(isPresented: $isCheckingBeforeBuying) { StoreCheckView() }
             .onAppear(perform: openRequestedSource)
             .onChange(of: navigation.addRequest) { openRequestedSource() }
         }
