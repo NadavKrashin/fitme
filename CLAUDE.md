@@ -10,6 +10,33 @@ fewest items covering every day.
    AI-code anti-patterns that are review blockers.
 3. Check CI on `main`: `gh run list --limit 3`.
 
+## Who does what
+
+The owner's setup (2026-12-04): **the session he talks to plans and reviews; Opus writes the code.**
+
+- **You, the session (the planner; he runs it on Fable):**
+  - Read the code, decide the design, and write a brief for each coding task.
+  - Don't write app, engine, test or script code yourself. That includes fixes a review turns up.
+  - When the builder reports: read the diff, run `make lint test` and `make verify-release` yourself, check UI
+    changes in the Simulator, and review with Codex on the sol model (command in
+    [docs/HANDOFF.md](docs/HANDOFF.md)). Check each finding against the code, then send the confirmed ones back to
+    the same builder.
+  - Write the docs (the end-of-session list below), commit, and push.
+- **The builder (`fitme-builder`, Opus):**
+  - Start it with the Agent tool: `subagent_type: "fitme-builder"`. Its standing brief is
+    [.claude/agents/fitme-builder.md](.claude/agents/fitme-builder.md). If that type isn't listed in your session,
+    use a general-purpose agent with `model: "opus"` and tell it to read that file first.
+  - One builder at a time: the checkout, `DerivedData` and the Simulator are shared.
+  - It starts with none of your conversation. Follow-ups go to the same builder (SendMessage), not a new one.
+- **A brief says:**
+  - the goal in one or two sentences, and who asked for what, in the owner's words where they matter
+  - the files and types to change, and what you found in them that the builder needs
+  - the behavior wanted, case by case, and what must not change
+  - the tests wanted; for a bug, the failing test to write first
+  - what is out of scope, and what "done" means (which commands pass)
+- **What's yours only:** docs, briefs, memory, running checks, and one-line non-code edits (a typo in a doc). If
+  the owner says in the session to do a piece of code yourself, do that piece.
+
 ## Commands
 
 ```bash
@@ -47,5 +74,5 @@ make verify-release # Release build must contain no demo data
 
 ## Map
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Engine: `Packages/FitEngine/Sources/FitEngine/`. App:
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The builder's brief: `.claude/agents/fitme-builder.md`. Engine: `Packages/FitEngine/Sources/FitEngine/`. App:
 `FitMe/{App,Features,Models,Services,UI,DemoData}`. Pipeline: `.github/workflows/pipeline.yml` and `scripts/`.

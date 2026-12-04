@@ -5,6 +5,17 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: The session plans and reviews; an Opus builder writes the code
+
+- **Context:** Nadav: "You review things with codex and send the actual coding task to opus. Document that also in
+  the project so new sessions know this setup." Until now one session planned, wrote, reviewed and committed.
+- **Decision:** the session he talks to (he runs it on Fable) plans, briefs, reviews with Codex, checks in the
+  Simulator, writes the docs and commits. Code is written by `fitme-builder`, a project agent pinned to Opus
+  (`.claude/agents/fitme-builder.md`), which starts from that file and the brief and doesn't commit.
+- **Review fixes go back to the builder too.** The planner writing "just this one fix" is how the split erodes.
+- **One builder at a time**, since the checkout, `DerivedData` and the Simulator are shared.
+- **Where it's written:** [CLAUDE.md](../CLAUDE.md) ("Who does what"), which every session reads first.
+
 ### 2026-12-04: A photo of you in an outfit is kept with the wear, on the device
 
 - **Context:** Nadav: "after I wear something I would like to store a picture of me with the fit so I know how it

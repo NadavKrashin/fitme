@@ -5,6 +5,21 @@ session (person or agent) updates it before the final commit.
 
 _Last updated: 2026-12-04._
 
+## The session plans and reviews; Opus writes the code
+
+Nadav's setup (2026-12-04). The session he talks to doesn't write code: it briefs `fitme-builder` (Opus) for every
+coding task, then reviews what comes back with Codex, checks it, writes the docs and commits. The rules are in
+[CLAUDE.md](../CLAUDE.md) under "Who does what"; the builder's standing brief is
+[.claude/agents/fitme-builder.md](../.claude/agents/fitme-builder.md). Keep that file current: when a session
+learns something that would have saved the builder a mistake, add it there.
+
+- **Checked (2026-12-04):** a general-purpose agent started with `model: "opus"` and told to read that file ran as
+  Opus 5.5, read it with CLAUDE.md and the standards, and found no contradiction; two gaps it named (format versus
+  lint, where unverified work goes) are filled in.
+- **Not checked:** starting it by name (`subagent_type: "fitme-builder"`). The session that wrote the file couldn't
+  see it; agent definitions load when a session starts. A new session should, and if it doesn't, CLAUDE.md gives
+  the fallback. No coding task has gone through the split yet.
+
 ## Code reviews always include Codex
 
 Nadav's rule (2026-12-03): **every code review involves Codex**, alongside whatever else reviews the change. The
