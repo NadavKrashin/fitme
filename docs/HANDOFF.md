@@ -1096,10 +1096,30 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   - replies with outfit cards that Wear, Save and open like anywhere else
   - the engine's `Rules.compositionViolations`
   - the proxy's `chat` feature and allowance
-- **It doesn't work on a phone yet.** The app asks the staging proxy, which answers "Unknown feature." until it is
-  deployed with this code; the chat then says "The chat isn't switched on yet." **Nadav deploys the proxy**
-  (`cd server/claude-proxy && npm run deploy:staging`, then `deploy:production` with a release); an agent needs
-  his go-ahead.
+- **The staging proxy has the chat (deployed 2026-12-04).** Nadav said "Try" when asked whether to deploy it;
+  `npm run deploy:staging` in `server/claude-proxy`, version `6a4f616b-03f2-433e-ae69-ef8fdcf2ec76`. FitMe β can
+  chat once it has a build from `1435df8` or later. **The production proxy is not deployed**: FitForMe would answer
+  "The chat isn't switched on yet." It goes out with a release (`npm run deploy:production`), on Nadav's go-ahead.
+- **Tried against the real Claude (2026-12-04):** in the Simulator, through the staging proxy, with the demo closet
+  and no weather. Five requests in all (the Simulator's install has 30 a month).
+  - "Something for a gallery opening tomorrow night, around my olive field jacket. Not too dressy." → three
+    outfits, all around the jacket, all passed the engine's check and showed as cards; plain text; and it asked how
+    cold it would be, as the prompt tells it to when the weather isn't known. Roughly 15 to 20 s, not timed.
+  - "Around 6 degrees and dry. Which of the three would you pick?" → it picked the navy sweater look, said why the
+    other two lose, and sent that one card. 7 s.
+  - A library photo (a drawn figure: navy top, grey trousers, white sneakers) → a sound answer on the clothes that
+    used the conversation so far ("more practical at 6 degrees"), a stored photo line ("Navy crewneck sweater, dark
+    grey trousers, white sneakers") and no outfits. 8 s.
+  - **That photo answer came on the second try.** The first came back in 6 s as "The stylist's answer couldn't be
+    read. Try again." (`ClaudeError.invalidResponse`). Retry worked. The cause isn't known: three different checks
+    throw that error (the response's shape, the reply's JSON, an empty reply with no outfit left) and the log
+    doesn't say which. One in five is too often to leave.
+  - After a relaunch the unanswered message showed "This message wasn't sent." with Retry, and Retry sent it.
+  - The words run long. The first reply was five sentences and partly described the cards under it; each card's
+    line was 25 to 30 words (three to five lines on the card) where the prompt asks for one short line. It also
+    said "tonight" about an evening the user called tomorrow, and "very you".
+  - A scripted slip, not the app's as far as is known: Send tapped while the Simulator was still typing sent the
+    first 35 characters and left the whole sentence in the field.
 - **Verified:** `make lint test` and `make verify-release` pass (322 engine, 75 proxy, 372 app tests). In the
   Simulator:
   - the entry on Today; "Claude is off" with Open Settings; the Settings switch; the permission sheet
@@ -1113,9 +1133,10 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   photo couldn't be cancelled). Six Codex points declined, with reasons, in the plan. The last five fixes were
   checked by tests and the planner's read, not on screen, and not sent back to Codex.
 - **Not verified:**
-  - **Anything from the real model**: how good the outfits are, whether it keeps to the photo rules, whether
-    replies come back as plain text, how long a reply takes, what a month of use costs. The prompt has never met
-    Claude.
+  - **Most of what the real model does**: five requests on a demo closet say little about how good the outfits
+    are on a real closet, whether it keeps to the photo rules with a real person in the picture, or what a month of
+    use costs.
+  - Why one answer in five couldn't be read (above).
   - The camera (the Simulator has none), a real photo of a person, anything on a phone.
   - "The stylist is thinking…" and a failure line while scrolling (the canned stylist answers at once).
   - Leaving the chat while a reply is on its way and coming back (one model for the session now; not tried on
@@ -1133,10 +1154,12 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
      fit in Your style is being built from the plan there.
 
 0. **The stylist chat, in this order:**
-   - Nadav: deploy the staging proxy (`cd server/claude-proxy && npm run deploy:staging`).
-   - Then try it on FitMe β: ask for an outfit, send a photo of what you're wearing, ask a follow-up. Judge the
-     outfits, the tone, and how long an answer takes.
-   - Tune the prompt in `StylistChat.swift` from what that shows.
+   - Nadav tries it on FitMe β (the staging proxy is deployed): ask for an outfit, send a photo of what you're
+     wearing, ask a follow-up. Judge the outfits, the tone, and how long an answer takes.
+   - A builder task, once Nadav says go: shorter words from the stylist (the reply shouldn't describe the cards;
+     one short line per card), and a log line that says which check an unreadable answer failed, without its
+     content. Plan it with Codex first.
+   - The production proxy goes out with the release that carries the chat, on Nadav's go-ahead.
 
 0. **Try on FitMe β:**
    - Wear something, tap **Add a photo of you**, and take a mirror shot: does the camera feel right, and is the

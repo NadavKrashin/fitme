@@ -141,8 +141,12 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
   the outfit comes up again (Nadav, 2026-12-04). Private, on the device; not the social plan's S6.
 - [x] Stylist chat (Nadav, 2026-12-04): a conversation that builds outfits from the closet and comments on a photo
   of what you're wearing. Plan: [CHAT_PLAN.md](CHAT_PLAN.md).
-  - [ ] Deploy the proxy with the `chat` feature (staging, then production with a release): Nadav.
-  - [ ] Try it against the real model and tune the prompt.
+  - [x] Deploy the staging proxy with the `chat` feature (2026-12-04, on Nadav's "Try").
+  - [ ] Deploy the production proxy, with the release that carries the chat: Nadav's go-ahead.
+  - [x] First try against the real model, in the Simulator (2026-12-04): outfits, a follow-up and a photo all
+    answered; one answer in five couldn't be read.
+  - [ ] Shorter replies and card lines, and find out why an answer couldn't be read.
+  - [ ] Nadav tries it on FitMe β with his own closet and a real photo.
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.
 - [x] Calendar hints in the trip wizard (2026-11-14): new days get the occasions their events call for, once Today
   was given calendar access.
