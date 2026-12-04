@@ -969,6 +969,32 @@ Nadav: two ways to the same screen, from the Closet and from Settings, "which is
   still described the old ways in.
 - **Not verified:** nothing on a phone. The count fix was run through the tests, not looked at again on screen.
 
+## Insights lost its place on the way back (2026-12-04)
+
+Nadav's screen recording on FitMe β: Closet → Insights, open a piece, go back. The page came back blank, or on
+another section, then jumped.
+
+- **Cause:** `.task(id:)` runs again whenever the screen comes back into view. `InsightsModel.analyze` set the state
+  to `.analyzing` first, so the page shrank to the spinner and the scroll position was lost.
+- **Fix:** the same closet isn't analyzed again; a changed one keeps the last insights up while the new ones are
+  worked out (gap cards can't be opened meanwhile); a late, older analysis is dropped. Details and the reasons for
+  comparing wear and for `State` not being Equatable: [DECISIONS.md](DECISIONS.md).
+- **Tests:** `InsightsModelTests` takes an injectable analysis (`InsightsModel.Analysis`) that counts calls and can
+  be held at its start. The same-closet test failed against the old code; the rename test was seen failing with
+  `State: Equatable` put back. The other new tests were written with the fix.
+- **Verified:** `make lint test` and `make verify-release` pass. In the Simulator, before/after screen recordings:
+  coming back from the camel quarter-zip lands on the same spot, with no blank page.
+- **Codex:** two passes. The first found that wear changes the analysis, a race with an older analysis, the rename
+  case, the stale gap cards and two timing-dependent tests; the second found a test that would hang rather than
+  fail, a false change when two same-named pieces swap order, and no test for the rename. All fixed; the fixes
+  after the second pass were not sent back.
+- **Not verified:** on a phone. Editing, deleting or wearing a piece and coming back was covered by tests only.
+- **Seen in passing, not changed:** Today runs its search again each time its tab comes back into view
+  (`TodayRefreshKey` task). The suggestions stay on screen, but the stylist's picks are cleared. Not seen on
+  screen; asked Nadav whether to fix it.
+- **TestFlight:** runs 47230141451 and 47231260870 deployed, so FitMe β has the hanger icon, the redesigned Your
+  style and the Settings-only entry. This fix goes up with its own push.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**
@@ -976,6 +1002,7 @@ Nadav: two ways to the same screen, from the Closet and from Settings, "which is
      fit in Your style is being built from the plan there.
 
 0. **Try on FitMe β:**
+   - Closet → Insights: open a piece and go back a few times; the page should stay put.
    - Open Settings → Your style: is "What you told FitMe" clear now, and are the colors, the styles list and the
      fit choice each obvious at a glance?
    - Look at the new icon on your home screen, in light, dark and tinted (long-press the home screen → Edit →

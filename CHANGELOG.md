@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- Coming back to Closet → Insights from a piece no longer blanks the page or jumps to another spot: you're where
+  you left it. After you edit, delete or wear a piece, the page stays up while it updates.
 - Your style, and the same question when you first open FitMe, is calmer to look at:
   - Colors are a palette of swatches instead of twenty labelled buttons, with no numbers on them. Colors that aren't
     in your closet wait behind one line.

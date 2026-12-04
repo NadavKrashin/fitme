@@ -80,6 +80,7 @@ struct InsightsView: View {
                 .foregroundStyle(Theme.inkMuted)
             ForEach(insights.gaps) { gap in
                 GapCard(gap: gap, record: { recordsByID[$0] }, onOpen: { openGap = gap })
+                    .disabled(model?.isRefreshing ?? false)
             }
         }
     }

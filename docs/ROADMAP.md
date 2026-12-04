@@ -133,6 +133,8 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
   stronger dislike, and "Forget what FitMe learned".
 - [x] Insights (Closet → Insights): looks per piece, hard-to-style pieces, workhorses, resting pieces (never or not
   lately worn), and the best next buy from a catalog of menswear staples, counted by new outfits.
+  - [x] Coming back from a piece keeps the page and its place: the same closet isn't analyzed again (Nadav's
+    recording, 2026-12-04).
 - [x] Saved favorite outfits (shipped in Phase 2).
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.
 - [x] Calendar hints in the trip wizard (2026-11-14): new days get the occasions their events call for, once Today

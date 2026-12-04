@@ -5,6 +5,21 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: Insights works out a closet once, and keeps its page up while it works out a new one
+
+- **Context:** Nadav sent a screen recording: coming back to Insights from a piece blanked the page or jumped to
+  another section. Each return re-ran the analysis, which first dropped the page to the "Trying every piece…"
+  spinner, so the scroll position had nothing to land on.
+- **Decision:** `InsightsModel` keeps the closet it analyzed and does nothing when asked about the same one. A
+  changed closet is analyzed with the last insights still on screen (`isRefreshing`); its "Best next buy" cards
+  can't be opened meanwhile, since one may show a piece just deleted. A counter drops an analysis that finishes
+  after a newer one started.
+- **"The same closet":** compared field by field and by id, not with `Item ==` (identity) and not by order. Wear is
+  part of it: how recently a piece was worn moves its outfits' scores, so the looks counted.
+- **`InsightsModel.State` is not Equatable, on purpose.** A renamed piece gives insights that compare equal to the
+  old ones, and Observation doesn't announce setting an Equatable property to an equal value, so a suggestion's
+  example outfit would keep the old name. A test fails if the conformance comes back.
+
 ### 2026-12-04: One way to Your style, from Settings
 
 - **Context:** Nadav: "I found a way to get to the exact same place 'your style' from the closet and from the
