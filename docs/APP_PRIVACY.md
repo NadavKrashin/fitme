@@ -19,7 +19,8 @@ is kept longer than needed to answer the request. Anthropic (Claude) and the pro
 **Not collected:** contact info, health, financial info, precise location, contacts, browsing history (Find online's
 browser doesn't report pages to FitMe), search history, identifiers linked to an account, purchases, usage data,
 diagnostics (crash reports reach the developer only through Apple, if the user shares them with developers), and
-calendar data (read on the device only).
+calendar data (read on the device only), and photos of the user in an outfit they wore (kept on the device with
+the wear; no request carries them).
 
 **Tracking:** none. No third-party SDKs, no ads, no data brokers.
 

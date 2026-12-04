@@ -200,6 +200,12 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
 - **Wear history:** `FeedbackRecorder.wear` writes a `WearEntry` (outfit, occasion, date, and each piece's earlier
   `lastWorn`) and `unwear` reverses it exactly. Today shows today's entries and toggles "Wearing today"; Saved →
   Worn lists every entry by day.
+- **Wear photos:** a wear can carry a photo of the person in the outfit (`WearEntry.photo`, external storage,
+  prepared by `WearPhoto`). `OutfitLook` is how an outfit is drawn on cards, rows and the detail sheet: the
+  `OutfitCollage`, and as a second page the latest photo kept of that outfit (`WearEntry.latestWithPhoto`), or the
+  row's own wear. `WearPhotoButton` adds, replaces and removes it from the camera (`CameraPicker`) or the library.
+  A trip's card finds the wear its plan logged with `TripWearReader` (`PlannedOutfit.wearID`). Nothing sends the
+  photo anywhere.
 - **Outfit detail:** `OutfitDetailView` (a sheet from any outfit card in Today, Saved, Worn or a trip day) lists the
   pieces in wearing order with colors, dress code, warmth and fit, each linking to its item.
 - **Batch camera:** `CameraService` (actor, AVFoundation) behind `PhotoCapturing`; `BatchCameraModel` keeps the

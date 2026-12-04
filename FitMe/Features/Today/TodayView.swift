@@ -206,6 +206,7 @@ private struct OutfitPlanner: View {
         reason: String? = nil
     ) -> some View {
         let recorder = FeedbackRecorder(context: modelContext)
+        let worn = wornToday.first { $0.outfitID == outfit.id }
         return OutfitCard(
             outfit: outfit,
             image: image,
@@ -214,10 +215,18 @@ private struct OutfitPlanner: View {
             tasteNote: reason == nil
                 ? StyleSummary.fitNote(for: outfit.breakdown, leaning: profile.preferences.fit) : nil,
             isSaved: isSaved,
-            isWorn: wornToday.contains { $0.outfitID == outfit.id },
+            wornToday: worn,
             onToggleSave: { model.toggleSaved(outfit, isSaved: isSaved, recorder: recorder) },
             onDismiss: reason == nil ? { model.dismiss(outfit, recorder: recorder) } : nil,
-            onWear: { model.toggleWorn(outfit, recorder: recorder) },
+            // The wear the card shows, and asked about if it has a photo: the same outfit may be logged twice in a
+            // day (here and in a trip), and looking it up again could take back the other one.
+            onWear: {
+                if let worn {
+                    model.unwear(worn, recorder: recorder)
+                } else {
+                    model.toggleWorn(outfit, recorder: recorder)
+                }
+            },
             onOpen: {
                 selection = OutfitSelection(outfit: outfit.outfit, occasion: model.occasion, swapping: swapping)
             },

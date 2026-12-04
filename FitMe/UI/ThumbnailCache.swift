@@ -18,4 +18,17 @@ final class ThumbnailCache: @unchecked Sendable {
         cache.setObject(image, forKey: key as NSString)
         return image
     }
+
+    /// A large photo decoded no larger than it's shown: `maxPixels` on its long edge. `key` must change with the
+    /// data, as above; the size is added to it here.
+    func image(for key: String, data: Data, maxPixels: Int) -> UIImage? {
+        let sizedKey = "\(key)@\(maxPixels)" as NSString
+        if let cached = cache.object(forKey: sizedKey) {
+            return cached
+        }
+        guard let scaled = try? ImagePipeline.orientedImage(from: data, maxPixels: maxPixels) else { return nil }
+        let image = UIImage(cgImage: scaled)
+        cache.setObject(image, forKey: sizedKey)
+        return image
+    }
 }

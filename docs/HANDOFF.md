@@ -1017,6 +1017,41 @@ showed day 3's outfit.
 - **Not verified:** nothing on screen. The Simulator wasn't run in another time zone; the tests use explicit
   calendars. Nadav's own trip is repaired only once FitMe β has this build.
 
+## A photo of you in what you wore (2026-12-04)
+
+Nadav's request: keep a picture of himself in a fit after wearing it, and see it again, like a two-image carousel,
+when the outfit is suggested.
+
+- **What's built:** `WearEntry.photo`; `OutfitLook` (flat-lay and photo as two pages, with dots, "You, Dec 4" on
+  the photo, and a full-screen view) on Today's cards, Saved, Saved → Worn, trip outfit cards and the outfit
+  detail; `WearPhotoButton` ("Add a photo of you", then "Your photo" with Replace and Remove) wherever a wear is at
+  hand, a trip's worn outfits included, so photos can be added to days already worn. Design and privacy:
+  [DECISIONS.md](DECISIONS.md).
+- **Also changed:** the camera permission text (it now says the camera also takes a photo of you), the privacy
+  policy (`site/privacy.html`) and [APP_PRIVACY.md](APP_PRIVACY.md). The App Privacy answers don't change: the
+  photo never leaves the device.
+- **Tests:** `WearPhotoTests` (kept, replaced and removed in a store on disk reopened between steps; gone with the
+  wear; Undo leaves a wear with a photo; the latest photo of an outfit, whatever extras; the caption; a sideways
+  photo from a file and from the camera kept upright and smaller; a non-image refused) and
+  `TripModelTests.thePlanKeepsTheWearItLogged`.
+- **Verified:** `make lint test` and `make verify-release` pass. In the Simulator with a stand-in picture from the
+  library: Wear this → Add a photo of you → the card gets two pages; the photo survives a relaunch; the worn row,
+  the outfit detail, the full-screen view, Replace (the new picture shows at once) and the "Didn't wear it?"
+  question all work. The Simulator's store, made before `photo`, `photoAddedAt` and `wearID` existed, opened with
+  each of them added: the upgrade of an existing closet works there.
+- **Codex:** two passes, 12 and 6 findings. Fixed: the trip card's control could attach to another wear of the same
+  outfit that day (wears now have ids, and every control acts on the wear its card shows); a slow import could
+  overwrite a newer choice; Undo could delete a photo unasked; a failed save looked like a success; a replaced
+  photo of the same size showed the old one; each card read every old photo to pick one; a wear whose pieces were
+  deleted hid its photo for good; the camera encoded full size on the main thread; VoiceOver had no way to the
+  second page; the wording promised more than backups allow; the orientation test didn't test orientation. The
+  second pass's fixes were not sent back.
+- **Left as is, from Codex:** a failed save while taking a wear back is only logged, like every other change the
+  recorder makes; the photo can show in the app switcher's snapshot, like any photo app's.
+- **Not verified:** the camera (the Simulator has none), anything on a phone, a real portrait photo, a trip card
+  with a worn outfit on screen (the Simulator's trip hasn't started), dark mode, VoiceOver, and the largest text
+  sizes.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**
@@ -1024,6 +1059,8 @@ showed day 3's outfit.
      fit in Your style is being built from the plan there.
 
 0. **Try on FitMe β:**
+   - Wear something, tap **Add a photo of you**, and take a mirror shot: does the camera feel right, and is the
+     photo big enough on the card? Add photos to the Milan days you already wore.
    - Closet → Insights: open a piece and go back a few times; the page should stay put.
    - Open Settings → Your style: is "What you told FitMe" clear now, and are the colors, the styles list and the
      fit choice each obvious at a glance?

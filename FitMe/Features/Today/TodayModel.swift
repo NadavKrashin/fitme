@@ -247,7 +247,7 @@ final class TodayModel {
         }
         let entry = recorder.wear(outfit.outfit, occasion: occasion, on: now)
         toast = Toast(symbol: "checkmark.circle.fill", message: "Today's outfit. Find it in Saved → Worn.") {
-            recorder.unwear(entry)
+            recorder.undoWear(entry)
         }
     }
 

@@ -49,6 +49,9 @@ struct PlannedOutfit: Codable, Hashable, Sendable {
     var needsUnpackedPieces = false
     /// Set in trip mode when the user wears it.
     var wornOn: Date?
+    /// The wear logged then (`WearEntry.wearID`), so the photo kept of it is found whatever else was worn that
+    /// day. Nil for outfits worn before this was kept.
+    var wearID: UUID?
 
     var isCovered: Bool {
         !itemIDs.isEmpty
@@ -57,7 +60,7 @@ struct PlannedOutfit: Codable, Hashable, Sendable {
 
 extension PlannedOutfit {
     private enum CodingKeys: String, CodingKey {
-        case dayIndex, occasion, itemIDs, wornOn, repeatsAPiece, isTooCold, needsUnpackedPieces
+        case dayIndex, occasion, itemIDs, wornOn, wearID, repeatsAPiece, isTooCold, needsUnpackedPieces
     }
 
     /// Trips are stored as JSON, so fields added later decode with their defaults from older trips.
@@ -67,6 +70,7 @@ extension PlannedOutfit {
         occasion = try container.decode(Occasion.self, forKey: .occasion)
         itemIDs = try container.decode([String].self, forKey: .itemIDs)
         wornOn = try container.decodeIfPresent(Date.self, forKey: .wornOn)
+        wearID = try container.decodeIfPresent(UUID.self, forKey: .wearID)
         repeatsAPiece = try container.decodeIfPresent(Bool.self, forKey: .repeatsAPiece) ?? false
         isTooCold = try container.decodeIfPresent(Bool.self, forKey: .isTooCold) ?? false
         needsUnpackedPieces = try container.decodeIfPresent(Bool.self, forKey: .needsUnpackedPieces) ?? false

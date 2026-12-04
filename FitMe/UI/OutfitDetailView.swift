@@ -45,7 +45,7 @@ struct OutfitDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    OutfitCollage(outfit: outfit, image: { recordsByID[$0]?.cutout }, height: 280)
+                    OutfitLook(outfit: outfit, image: { recordsByID[$0]?.cutout }, height: 280)
                     VStack(alignment: .leading, spacing: 8) {
                         if let occasion {
                             Badge(text: occasion.title, tint: Theme.tint(for: occasion))

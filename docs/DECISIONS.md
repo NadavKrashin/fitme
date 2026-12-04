@@ -5,6 +5,35 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: A photo of you in an outfit is kept with the wear, on the device
+
+- **Context:** Nadav: "after I wear something I would like to store a picture of me with the fit so I know how it
+  looked like, and when I get suggested it again I'll also see the picture (like instagram carousel but with 2
+  images)".
+- **Decision:** the photo belongs to a wear (`WearEntry.photo`, a JPEG in external storage, 1600 pixels on its long
+  edge). An outfit shown anywhere (`OutfitLook`) has its flat-lay and, a swipe away, the latest photo kept of it; a
+  row of what was worn shows that wear's own photo.
+- **"The same outfit"** is `Outfit.id`: the clothes and shoes. A photo taken with one bag shows when the outfit
+  comes up with another.
+- **Never cropped:** the photo is fitted, not filled, so head to toe is in view at card height; a tap shows it full
+  screen.
+- **Camera:** the system camera (`CameraPicker`, `UIImagePickerController`) for this one shot: it has the front and
+  back switch and the "Use Photo" step a mirror shot wants. FitMe's own camera stays the one for shooting many
+  clothes in a row.
+- **Private:** no request carries the photo; the stylist and the bag check send text only, and tagging sends
+  clothing photos. It is in the phone's backups with the rest of the closet, so the app says FitMe "doesn't send
+  it anywhere", not that it never leaves the phone. A camera shot isn't also saved to the Photos library (that
+  would need another permission).
+- **Losing a photo always asks first:** taking a wear back deletes its photo, so that asks; "Undo" on the toast that
+  logged a wear leaves a wear that has a photo by then.
+- **Which wear:** the same outfit can be logged twice in a day (from Today and from a trip). Every control acts on
+  the wear its card shows. A trip's plan keeps the id of the wear it logged (`PlannedOutfit.wearID`,
+  `WearEntry.wearID`); outfits worn before ids are found by outfit and exact moment.
+- **`photoAddedAt`** says a wear has a photo without reading the photo (queries filter on it), and tells a photo
+  from the one it replaced (the image cache key).
+- **Not the social plan's "worn photos" (S6):** that is a photo shared on a post, with moderation and consent. This
+  one never leaves the phone.
+
 ### 2026-12-04: A trip's days stay at noon where it was planned, even when it's edited elsewhere
 
 - **Context:** Codex's review of the entry below: laying a trip out again re-anchored every day to noon in the

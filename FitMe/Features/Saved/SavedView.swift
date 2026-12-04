@@ -78,7 +78,7 @@ struct SavedView: View {
                 outfit: scored,
                 image: image,
                 isSaved: true,
-                isWorn: wornToday != nil,
+                wornToday: wornToday,
                 onToggleSave: {
                     recorder.unlike(outfit, savedID: entry.outfitID)
                     toast = Toast(symbol: "heart.slash", message: "Removed from saved")
@@ -89,7 +89,7 @@ struct SavedView: View {
                     } else {
                         let logged = recorder.wear(outfit, occasion: entry.occasion)
                         toast = Toast(symbol: "checkmark.circle.fill", message: "Logged as today's outfit") {
-                            recorder.unwear(logged)
+                            recorder.undoWear(logged)
                         }
                     }
                 },
@@ -116,7 +116,7 @@ struct SavedView: View {
                     .font(Theme.title(18))
                     .foregroundStyle(Theme.ink)
                 ForEach(days[day] ?? []) { entry in
-                    if let outfit = outfit(entry.itemIDs, recordsByID: recordsByID) {
+                    if let outfit = wornOutfit(entry, recordsByID: recordsByID) {
                         WornOutfitRow(
                             entry: entry,
                             outfit: outfit,
@@ -165,6 +165,13 @@ struct SavedView: View {
 
     /// The outfit as it is in the closet now; nil once too many of its clothes have been deleted (its extras alone
     /// aren't an outfit).
+    /// What a wear's row shows. A wear whose pieces have since left the closet drops out of the list, unless it has
+    /// a photo: that stays in reach, to look at or remove, with whatever pieces are left.
+    private func wornOutfit(_ entry: WearEntry, recordsByID: [String: ItemRecord]) -> Outfit? {
+        outfit(entry.itemIDs, recordsByID: recordsByID)
+            ?? (entry.hasPhoto ? Outfit(items: entry.itemIDs.compactMap { recordsByID[$0]?.item }) : nil)
+    }
+
     private func outfit(_ itemIDs: [String], recordsByID: [String: ItemRecord]) -> Outfit? {
         let outfit = Outfit(items: itemIDs.compactMap { recordsByID[$0]?.item })
         return outfit.items.count >= 2 ? outfit : nil

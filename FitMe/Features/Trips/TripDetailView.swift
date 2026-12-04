@@ -239,13 +239,17 @@ private struct TripOutfitCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Badge(text: planned.occasion.title, tint: Theme.tint(for: planned.occasion))
             if let scored = TripPlanner.scored(planned, in: details, itemsByID: itemsByID) {
-                Button {
-                    selection = OutfitSelection(outfit: scored.outfit, occasion: planned.occasion)
-                } label: {
-                    OutfitCollage(outfit: scored.outfit, image: { recordsByID[$0]?.cutout }, height: 200)
+                TripWearReader(planned: planned, outfitID: scored.outfit.id) { wear in
+                    // Worn: this wear's own photo, which the control below adds or removes. Not worn yet: the
+                    // latest photo kept of the outfit, from whenever it was worn before.
+                    OutfitLook(
+                        outfit: scored.outfit,
+                        image: { recordsByID[$0]?.cutout },
+                        height: 200,
+                        entry: wear,
+                        onOpen: { selection = OutfitSelection(outfit: scored.outfit, occasion: planned.occasion) }
+                    )
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Shows every piece")
                 Text(OutfitCard.title(for: scored.outfit))
                     .font(Theme.title(17))
                     .foregroundStyle(Theme.ink)
@@ -264,6 +268,12 @@ private struct TripOutfitCard: View {
                     } else if canWear {
                         Button("Wear this", systemImage: "tshirt", action: onWear)
                             .buttonStyle(.pill(.primary))
+                    }
+                }
+                TripWearReader(planned: planned, outfitID: scored.outfit.id) { wear in
+                    if let wear {
+                        WearPhotoButton(entry: wear)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
             } else {

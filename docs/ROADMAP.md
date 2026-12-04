@@ -137,6 +137,8 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
   - [x] Coming back from a piece keeps the page and its place: the same closet isn't analyzed again (Nadav's
     recording, 2026-12-04).
 - [x] Saved favorite outfits (shipped in Phase 2).
+- [x] A photo of you in what you wore: kept with the wear, and shown beside the flat-lay as a second page wherever
+  the outfit comes up again (Nadav, 2026-12-04). Private, on the device; not the social plan's S6.
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.
 - [x] Calendar hints in the trip wizard (2026-11-14): new days get the occasions their events call for, once Today
   was given calendar access.

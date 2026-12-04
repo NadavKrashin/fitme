@@ -59,6 +59,29 @@ struct FeedbackRecorder {
         save()
     }
 
+    /// Keeps a photo of the person in the outfit with the wear, replaces it, or (nil) removes it. If it can't be
+    /// stored (a full iPhone), the wear is left as it was and the error is thrown, so the screen can say so and
+    /// doesn't show a photo that won't be there next time.
+    func setPhoto(_ photo: Data?, for entry: WearEntry, at date: Date = .now) throws {
+        let previous = (photo: entry.photo, addedAt: entry.photoAddedAt)
+        entry.photo = photo
+        entry.photoAddedAt = photo == nil ? nil : date
+        do {
+            try context.save()
+        } catch {
+            entry.photo = previous.photo
+            entry.photoAddedAt = previous.addedAt
+            throw error
+        }
+    }
+
+    /// "Undo" on the toast that logged a wear: takes the wear back, unless a photo was kept with it since. A wear
+    /// with a photo is taken back from its card, which asks first, since the photo goes with it.
+    func undoWear(_ entry: WearEntry) {
+        guard !entry.hasPhoto else { return }
+        unwear(entry)
+    }
+
     /// The entry logging this outfit on the same day as `date`, if any.
     func wearEntry(for outfitID: String, on date: Date = .now, calendar: Calendar = .current) -> WearEntry? {
         let entries = (try? context

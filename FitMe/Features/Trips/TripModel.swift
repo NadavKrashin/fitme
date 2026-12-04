@@ -142,11 +142,13 @@ final class TripModel {
         guard let planned = details.outfits[safe: index], planned.wornOn == nil else { return }
         var updated = details
         updated.outfits[index].wornOn = date
-        commit(updated)
         let items = planned.itemIDs.compactMap { itemsByID[$0] }
         if !items.isEmpty {
-            FeedbackRecorder(context: context).wear(Outfit(items: items), occasion: planned.occasion, on: date)
+            let entry = FeedbackRecorder(context: context)
+                .wear(Outfit(items: items), occasion: planned.occasion, on: date)
+            updated.outfits[index].wearID = entry.wearID
         }
+        commit(updated)
         toast = Toast(symbol: "checkmark.circle.fill", message: "Logged as worn")
     }
 

@@ -5,6 +5,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- A photo of you in what you wore. After **Wear this**, on Today, in a trip or in Saved → Worn, tap **Add a photo
+  of you** and take one or choose one. The outfit then has two pages to swipe between, its flat-lay and your photo,
+  wherever it shows and whenever it's suggested again. Tap the photo to see it full screen. FitMe keeps it with
+  your closet and doesn't send it anywhere.
 - A trip keeps its dates when you travel to another time zone. A trip planned at home for December 3 to 6 showed
   December 2 to 5 in Milan, and "Today in Milan" showed the next day's outfit. Trips you already planned are put
   right when they open.

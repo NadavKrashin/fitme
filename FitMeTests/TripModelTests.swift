@@ -109,6 +109,30 @@ struct TripModelTests {
         #expect(model.details.plannedWornItemIDs == Set(model.details.outfits[0].itemIDs))
     }
 
+    /// The plan keeps which wear it logged. The same outfit logged from Today that day is another wear, and a
+    /// photo kept on the trip's card must go to the trip's.
+    @Test func thePlanKeepsTheWearItLogged() async throws {
+        let model = await model()
+        let itemsByID = Dictionary(uniqueKeysWithValues: closet.map { ($0.id, $0) })
+        for item in closet {
+            container.mainContext.insert(ItemRecord(item: item))
+        }
+        let planned = model.details.outfits[0]
+        let fromToday = FeedbackRecorder(context: container.mainContext).wear(
+            Outfit(items: planned.itemIDs.compactMap { itemsByID[$0] }),
+            occasion: planned.occasion,
+            on: TripFixtures.day(1)
+        )
+
+        model.wear(0, itemsByID: itemsByID, on: TripFixtures.day(1))
+
+        let wears = try container.mainContext.fetch(FetchDescriptor<WearEntry>())
+        let kept = try #require(model.details.outfits[0].wearID)
+        #expect(wears.count == 2)
+        #expect(kept != fromToday.wearID)
+        #expect(wears.filter { $0.wearID == kept }.count == 1)
+    }
+
     @Test func applyingASuggestionChangesTheBagAndClearsIt() async throws {
         let model = await model()
         await model.askForReview(closet: closet)

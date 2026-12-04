@@ -8,6 +8,8 @@ struct OutfitCollage: View {
     /// Cutout photo for an item id, when one exists.
     var image: (String) -> Data? = { _ in nil }
     var height: CGFloat = 240
+    /// The room above and below the pieces; a photo shown beside the flat-lay leaves the same.
+    static let verticalPadding: CGFloat = 12
 
     var body: some View {
         GeometryReader { proxy in
@@ -36,7 +38,7 @@ struct OutfitCollage: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .frame(height: height)
-        .padding(.vertical, 12)
+        .padding(.vertical, Self.verticalPadding)
         .background(Theme.photoBackdrop, in: .rect(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
     }
@@ -91,7 +93,8 @@ struct OutfitCard: View {
     /// What the user said that counted for this outfit ("Favored for its relaxed fit").
     var tasteNote: String?
     var isSaved = false
-    var isWorn = false
+    /// Today's wear of this outfit, when it's what the user is wearing: a photo of them in it can be kept with it.
+    var wornToday: WearEntry?
     var onToggleSave: () -> Void = {}
     var onDismiss: (() -> Void)?
     /// Logs the outfit as worn today, or takes that back when it already is.
@@ -99,18 +102,15 @@ struct OutfitCard: View {
     /// Opens the outfit's pieces in detail.
     var onOpen: (() -> Void)?
     var openLabel = "See every piece"
+    @State private var isConfirmingTakeBack = false
+
+    private var isWorn: Bool {
+        wornToday != nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let onOpen {
-                Button(action: onOpen) {
-                    OutfitCollage(outfit: outfit.outfit, image: image)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Shows every piece")
-            } else {
-                OutfitCollage(outfit: outfit.outfit, image: image)
-            }
+            OutfitLook(outfit: outfit.outfit, image: image, onOpen: onOpen)
 
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -159,14 +159,26 @@ struct OutfitCard: View {
                     CircleIconButton(symbol: "xmark", label: "Not for me", action: onDismiss)
                 }
                 Spacer()
-                Button(action: onWear) {
+                Button {
+                    // Taking a wear back deletes the photo kept with it, so that asks first.
+                    if wornToday?.hasPhoto != true {
+                        onWear()
+                    } else {
+                        isConfirmingTakeBack = true
+                    }
+                } label: {
                     Label(isWorn ? "Wearing today" : "Wear this", systemImage: isWorn ? "checkmark" : "tshirt")
                 }
                 .buttonStyle(.pill(isWorn ? .quiet : .primary))
                 .accessibilityHint(isWorn ? "Tap to take it back" : "Logs it as today's outfit")
             }
+            if let wornToday {
+                WearPhotoButton(entry: wornToday)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .card()
+        .takeBackConfirmation(isPresented: $isConfirmingTakeBack, action: onWear)
     }
 
     /// "Navy crewneck sweater with beige chinos": the two pieces that define the outfit.
@@ -195,6 +207,17 @@ struct OutfitCard: View {
         // The app's text is English, so the list is too, whatever the phone's language.
         return "With " + (named + (more > 0 ? ["\(more) more"] : []))
             .formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+    }
+}
+
+extension View {
+    /// Asked before a wear that has a photo is taken back: the photo goes with it.
+    func takeBackConfirmation(isPresented: Binding<Bool>, action: @escaping () -> Void) -> some View {
+        confirmationDialog("Didn't wear it?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Remove the wear and its photo", role: .destructive, action: action)
+        } message: {
+            Text("The photo of you in this outfit is deleted with it.")
+        }
     }
 }
 
