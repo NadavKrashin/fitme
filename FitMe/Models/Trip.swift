@@ -90,8 +90,9 @@ extension TripDetails {
         "\(count) \(singular)\(count == 1 ? "" : "s")"
     }
 
-    /// Why some plans have no outfit: what the closet lacks, and what the bag left at home.
-    var uncoveredNotes: [String] {
+    /// Why some plans have no outfit: what the closet lacks, and what the bag left at home. While the trip is on,
+    /// home is out of reach: the way out is a piece he has with him.
+    func uncoveredNotes(now: Date = .now) -> [String] {
         let uncovered = outfits.filter { !$0.isCovered }
         let leftAtHome = uncovered.count(where: \.needsUnpackedPieces)
         let missing = uncovered.count - leftAtHome
@@ -100,7 +101,10 @@ extension TripDetails {
         if missing > 0 {
             notes.append("\(needs(missing)) something your closet doesn't have")
         }
-        if leftAtHome > 0 {
+        if leftAtHome > 0, phase(now: now) == .ongoing {
+            let have = leftAtHome == 1 ? "1 plan has" : "\(leftAtHome) plans have"
+            notes.append("\(have) nothing from your bag. Add a piece you have with you.")
+        } else if leftAtHome > 0 {
             notes
                 .append(
                     "\(needs(leftAtHome)) pieces left at home. Add them to the bag, or bring fewer shoes or jackets."
@@ -131,6 +135,11 @@ struct TripDetails: Codable, Hashable, Sendable {
     var outfitCount = 0
     /// Packing-list entries already in the bag: item ids and essential names.
     var checkedOff: Set<String> = []
+    /// During the trip: pieces added to the bag that wait under "New in your bag" for a day to wear them, in the
+    /// order they were added. Adding a piece mid-trip changes no outfit; the owner picks one.
+    var wearSoon: [String] = []
+    /// Pieces bought during the trip and added to its bag. They weren't packed from home.
+    var boughtOnTrip: Set<String> = []
     var debrief: TripDebrief?
     /// Written with every trip: its days are kept at noon. Trips saved before have them at midnight.
     let daysAtNoon = true
@@ -234,10 +243,11 @@ struct TripDetails: Codable, Hashable, Sendable {
         Set(outfits.filter { $0.wornOn != nil }.flatMap(\.itemIDs))
     }
 
-    /// Packed items that came home unworn, once the debrief is done.
+    /// Packed items that came home unworn, once the debrief is done. Pieces bought on the trip weren't packed from
+    /// home, so coming home unworn says nothing about packing them next time.
     var packedUnwornItemIDs: Set<String> {
         guard let debrief else { return [] }
-        return Set(packedItemIDs).subtracting(debrief.wornItemIDs)
+        return Set(packedItemIDs).subtracting(debrief.wornItemIDs).subtracting(boughtOnTrip)
     }
 }
 
@@ -264,7 +274,7 @@ extension TripDetails {
 
     private enum CodingKeys: String, CodingKey {
         case startDate, stops, laundry, luggage, days, packedItemIDs, mustPackItemIDs, outfits, outfitCount,
-             checkedOff, debrief, daysAtNoon
+             checkedOff, wearSoon, boughtOnTrip, debrief, daysAtNoon
     }
 
     /// Trips are stored as JSON, so fields added later decode with their defaults from older trips.
@@ -280,6 +290,8 @@ extension TripDetails {
         outfits = try container.decode([PlannedOutfit].self, forKey: .outfits)
         outfitCount = try container.decode(Int.self, forKey: .outfitCount)
         checkedOff = try container.decode(Set<String>.self, forKey: .checkedOff)
+        wearSoon = try container.decodeIfPresent([String].self, forKey: .wearSoon) ?? []
+        boughtOnTrip = try container.decodeIfPresent(Set<String>.self, forKey: .boughtOnTrip) ?? []
         debrief = try container.decodeIfPresent(TripDebrief.self, forKey: .debrief)
         if try container.decodeIfPresent(Bool.self, forKey: .daysAtNoon) != true {
             let calendar = Self.calendarKey.flatMap { decoder.userInfo[$0] } as? Calendar ?? .current

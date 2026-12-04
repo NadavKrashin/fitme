@@ -47,7 +47,8 @@ final class StoreCheckModel {
 
     /// Where a photo already added is.
     enum KeptPlace: Equatable {
-        case closet
+        /// In the closet, as the piece with this id.
+        case closet(itemID: String)
         /// Waiting in the capture inbox to be reviewed.
         case inbox
     }
@@ -72,6 +73,9 @@ final class StoreCheckModel {
     /// Edited details are being judged; the last result stays up meanwhile.
     private(set) var isRejudging = false
     private(set) var purchase: Purchase = .notYet
+    /// Set when a trip is on: the bag a bought piece can join.
+    var tripBag: TripBag?
+    private(set) var bagAdd: BagAdd = .notYet
 
     private let processor: any PhotoProcessing
     private let tagger: any TaggingService
@@ -232,8 +236,11 @@ final class StoreCheckModel {
     /// Adds the piece to the closet as it was read and edited, with its photo, cutout, colors and fingerprint, as
     /// confirming a capture does. A photo already in the closet or the inbox adds nothing. Not while edited details
     /// are being judged: the piece is already the edited one, and the verdict on screen is still the last one's.
-    func buy() {
-        guard case .judged = step, !isRejudging, purchase != .added, let photo, let piece else { return }
+    /// Opened from a trip, the piece joins its bag too. Gives back the piece's id in the closet: the one just
+    /// added, or the one already there.
+    @discardableResult
+    func buy() -> String? {
+        guard case .judged = step, !isRejudging, purchase != .added, let photo, let piece else { return nil }
         // A lookup that fails isn't "not there": adding then could make a second copy.
         let kept: KeptPlace?
         do {
@@ -241,23 +248,28 @@ final class StoreCheckModel {
         } catch {
             Logger.storeCheck.error("Couldn't look for a bought piece: \(Self.summary(of: error), privacy: .public)")
             purchase = .failed
-            return
+            return nil
         }
         if let kept {
             purchase = .alreadyKept(kept)
-            return
+        } else {
+            let record = ItemRecord(item: piece, photo: photo.processed.photoJPEG, cutout: photo.processed.cutoutPNG)
+            record.sourceFingerprint = photo.fingerprint
+            context.insert(record)
+            do {
+                try save(context)
+                purchase = .added
+            } catch {
+                Logger.storeCheck.error("Couldn't add a bought piece: \(Self.summary(of: error), privacy: .public)")
+                context.delete(record)
+                purchase = .failed
+                return nil
+            }
         }
-        let record = ItemRecord(item: piece, photo: photo.processed.photoJPEG, cutout: photo.processed.cutoutPNG)
-        record.sourceFingerprint = photo.fingerprint
-        context.insert(record)
-        do {
-            try save(context)
-            purchase = .added
-        } catch {
-            Logger.storeCheck.error("Couldn't add a bought piece: \(Self.summary(of: error), privacy: .public)")
-            context.delete(record)
-            purchase = .failed
+        if tripBag?.joinsWithPurchase == true {
+            addToBag()
         }
+        return closetItemID
     }
 
     // MARK: Starting over
@@ -283,6 +295,7 @@ final class StoreCheckModel {
         piece = nil
         isRejudging = false
         purchase = .notYet
+        bagAdd = .notYet
         return request
     }
 
@@ -316,9 +329,10 @@ final class StoreCheckModel {
 
     /// The closet first: a photo there and in the inbox is in the closet.
     static func whereKept(_ fingerprint: String, in context: ModelContext) throws -> KeptPlace? {
-        let records = FetchDescriptor<ItemRecord>(predicate: #Predicate { $0.sourceFingerprint == fingerprint })
-        if try context.fetchCount(records) > 0 {
-            return .closet
+        var records = FetchDescriptor<ItemRecord>(predicate: #Predicate { $0.sourceFingerprint == fingerprint })
+        records.fetchLimit = 1
+        if let record = try context.fetch(records).first {
+            return .closet(itemID: record.itemID)
         }
         let drafts = FetchDescriptor<CaptureDraft>(predicate: #Predicate { $0.fingerprint == fingerprint })
         return try context.fetchCount(drafts) > 0 ? .inbox : nil
@@ -374,5 +388,42 @@ final class StoreCheckModel {
         case .refusal: "Claude declined to describe this photo. Fill in the details yourself."
         default: error.userMessage
         }
+    }
+}
+
+// MARK: A trip's bag
+
+extension StoreCheckModel {
+    /// The bag of the trip on now, which a bought piece can join.
+    struct TripBag {
+        /// "your bag" from the trip itself; "your Lisbon bag" from the Closet.
+        let name: String
+        /// Opened from the trip: Bought it puts the piece in the bag too. From the Closet, a button offers it.
+        let joinsWithPurchase: Bool
+        /// Adds the piece with this closet id to the bag; false when the trip couldn't be saved.
+        let add: @MainActor (_ itemID: String) -> Bool
+    }
+
+    enum BagAdd: Equatable {
+        case notYet
+        case added
+        /// The trip couldn't be saved; the piece is in the closet, and adding it to the bag can be tried again.
+        case failed
+    }
+
+    /// The bought piece's id in the closet: just added, or already there. Nil for a photo still in the inbox.
+    var closetItemID: String? {
+        switch purchase {
+        case .added: piece?.id
+        case let .alreadyKept(.closet(itemID)): itemID
+        case .alreadyKept(.inbox), .failed, .notYet: nil
+        }
+    }
+
+    /// Puts the bought piece in the trip's bag. Only a piece in the closet: one in the inbox isn't a closet piece
+    /// yet. When the trip can't be saved, the piece stays in the closet and this can be tried again.
+    func addToBag() {
+        guard let tripBag, bagAdd != .added, let itemID = closetItemID else { return }
+        bagAdd = tripBag.add(itemID) ? .added : .failed
     }
 }

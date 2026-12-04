@@ -5,7 +5,8 @@ import SwiftData
 import SwiftUI
 
 /// "Before you buy", opened from the Closet's "+": a photo of a piece in a shop, and how it would go with the
-/// closet. Nothing is kept unless the piece is bought.
+/// closet. Nothing is kept unless the piece is bought. Opened from a trip ("Bought something"), a piece bought goes
+/// in its bag too; from the Closet while a trip is on, a button offers to put it there.
 struct StoreCheckView: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(\.modelContext) private var modelContext
@@ -13,6 +14,9 @@ struct StoreCheckView: View {
     @Environment(\.openURL) private var openURL
     @Environment(AppNavigation.self) private var navigation
     @Query private var records: [ItemRecord]
+    @Query(sort: \TripRecord.startDate) private var trips: [TripRecord]
+    /// The trip it was opened from.
+    var trip: TripModel?
     @State private var model: StoreCheckModel?
     @State private var isTakingPhoto = false
     @State private var isPickingPhoto = false
@@ -37,7 +41,9 @@ struct StoreCheckView: View {
         }
         .task {
             if model == nil {
-                model = dependencies.makeStoreCheckModel(context: modelContext)
+                let model = dependencies.makeStoreCheckModel(context: modelContext)
+                model.tripBag = tripBag
+                self.model = model
             }
         }
         // Closed with the button or by swiping down: what's on its way is dropped.
@@ -56,6 +62,18 @@ struct StoreCheckView: View {
 
     private var closet: [Item] {
         records.map(\.item)
+    }
+
+    /// The trip it was opened from, or else the trip on now, as Today finds it.
+    private var tripBag: StoreCheckModel.TripBag? {
+        if let trip {
+            return StoreCheckModel.TripBag(name: "your bag", joinsWithPurchase: true) { trip.addBought($0) }
+        }
+        guard let ongoing = trips.first(where: { $0.details.phase() == .ongoing }) else { return nil }
+        let (dependencies, context) = (dependencies, modelContext)
+        return StoreCheckModel.TripBag(name: "your \(ongoing.name) bag", joinsWithPurchase: false) { itemID in
+            dependencies.makeTripModel(ongoing, context: context).addBought(itemID)
+        }
     }
 
     @ViewBuilder

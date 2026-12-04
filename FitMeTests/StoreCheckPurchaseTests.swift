@@ -33,6 +33,16 @@ struct StoreCheckPurchaseTests: StoreCheckTesting {
         #expect(record.item.hasSameTags(as: edited))
     }
 
+    @Test func boughtItGivesBackTheNewPiecesID() async throws {
+        let check = model()
+        await check.check(load(photo), closet: closet)
+
+        let id = check.buy()
+
+        #expect(id != nil)
+        #expect(try records().map(\.itemID) == [id])
+    }
+
     @Test func tappingBoughtItTwiceAddsItOnce() async throws {
         let check = model()
         await check.check(load(photo), closet: closet)
@@ -51,9 +61,10 @@ struct StoreCheckPurchaseTests: StoreCheckTesting {
         let check = model()
         await check.check(load(photo), closet: closet)
 
-        check.buy()
+        let id = check.buy()
 
-        #expect(check.purchase == .alreadyKept(.closet))
+        #expect(check.purchase == .alreadyKept(.closet(itemID: closet[0].id)))
+        #expect(id == closet[0].id, "the piece already in the closet")
         #expect(try records().count == 1)
     }
 
@@ -65,10 +76,108 @@ struct StoreCheckPurchaseTests: StoreCheckTesting {
         let check = model()
         await check.check(load(photo), closet: closet)
 
-        check.buy()
+        #expect(check.buy() == nil)
 
         #expect(check.purchase == .alreadyKept(.inbox))
         #expect(try records().isEmpty)
+    }
+
+    // MARK: A trip's bag
+
+    /// Opened from a trip, Bought it puts the piece in the closet and in the trip's bag.
+    @Test func boughtFromATripGoesInItsBag() async throws {
+        let check = model()
+        let added = Box<[String]>([])
+        check.tripBag = bag(joinsWithPurchase: true, added: added)
+        await check.check(load(photo), closet: closet)
+
+        let id = try #require(check.buy())
+
+        #expect(added.value == [id])
+        #expect(check.bagAdd == .added)
+    }
+
+    /// A photo of a piece already in the closet: the bag gets that piece, by its closet id.
+    @Test func aPieceAlreadyInTheClosetGoesInTheBagByItsID() async {
+        let owned = ItemRecord(item: closet[0])
+        owned.sourceFingerprint = CaptureModel.fingerprint(of: photo)
+        container.mainContext.insert(owned)
+        let check = model()
+        let added = Box<[String]>([])
+        check.tripBag = bag(joinsWithPurchase: true, added: added)
+        await check.check(load(photo), closet: closet)
+
+        check.buy()
+
+        #expect(added.value == [closet[0].id])
+    }
+
+    /// A photo waiting in the inbox isn't a closet piece yet: its id never goes in a bag.
+    @Test func aPieceInTheInboxStaysOutOfTheBag() async {
+        container.mainContext.insert(CaptureDraft(
+            originalImage: photo,
+            fingerprint: CaptureModel.fingerprint(of: photo)
+        ))
+        let check = model()
+        let added = Box<[String]>([])
+        check.tripBag = bag(joinsWithPurchase: true, added: added)
+        await check.check(load(photo), closet: closet)
+
+        check.buy()
+        check.addToBag()
+
+        #expect(added.value.isEmpty)
+        #expect(check.bagAdd == .notYet)
+    }
+
+    /// From the Closet, the bag waits for its own button.
+    @Test func fromTheClosetTheBagWaitsForItsButton() async throws {
+        let check = model()
+        let added = Box<[String]>([])
+        check.tripBag = bag(joinsWithPurchase: false, added: added)
+        await check.check(load(photo), closet: closet)
+
+        let id = try #require(check.buy())
+        #expect(added.value.isEmpty)
+
+        check.addToBag()
+        #expect(added.value == [id])
+        #expect(check.bagAdd == .added)
+    }
+
+    @Test func aClosetSaveThatFailsLeavesTheTripAlone() async {
+        let check = model(save: { _ in throw CocoaError(.fileWriteOutOfSpace) })
+        let added = Box<[String]>([])
+        check.tripBag = bag(joinsWithPurchase: true, added: added)
+        await check.check(load(photo), closet: closet)
+
+        #expect(check.buy() == nil)
+        check.addToBag()
+
+        #expect(added.value.isEmpty)
+    }
+
+    /// The piece is in the closet; the trip couldn't be saved. Adding to the bag can be tried again.
+    @Test func aTripThatCantBeSavedCanBeTriedAgain() async {
+        let check = model()
+        let fails = Box(true)
+        check.tripBag = StoreCheckModel.TripBag(name: "your bag", joinsWithPurchase: true) { _ in !fails.value }
+        await check.check(load(photo), closet: closet)
+
+        check.buy()
+        #expect(check.purchase == .added)
+        #expect(check.bagAdd == .failed)
+
+        fails.value = false
+        check.addToBag()
+        #expect(check.bagAdd == .added)
+    }
+
+    private func bag(joinsWithPurchase: Bool, added: Box<[String]>) -> StoreCheckModel.TripBag {
+        StoreCheckModel.TripBag(name: "your bag", joinsWithPurchase: joinsWithPurchase) { id in
+            added.value.append(id)
+            return true
+        }
     }
 
     @Test func aFailedSaveSaysSoAndKeepsTheResult() async throws {

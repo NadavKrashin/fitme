@@ -83,7 +83,7 @@ public struct PackingOptimizer: Sendable {
 
     /// Whether `pool` makes a valid outfit for the group, warm enough, with any rain gear it needs, and scoring at
     /// least `minScore`.
-    private func canDress(_ group: TripPlan.Group, from pool: [Item], minScore: Double = 0) -> Bool {
+    func canDress(_ group: TripPlan.Group, from pool: [Item], minScore: Double = 0) -> Bool {
         generator.build(from: pool, context: group.context, mustInclude: nil, beam: generator.beamWidth)
             .contains { $0.score >= minScore && group.accepts($0.outfit) }
     }
@@ -293,27 +293,7 @@ public struct PackingOptimizer: Sendable {
     /// `closet`, when known, keeps the too-cold fallback to days nothing in it can dress: a day only the bag is too
     /// cold for (a warm coat left out by the jacket limit) is left undressed, not called colder than the closet.
     private func assemble(capsule: [Item], trip: [TripDay], plan: TripPlan, closet: [Item]?) -> PackingResult {
-        var closetCouldDress = Set<Int>()
-        let outfitsByGroup = plan.groups.enumerated().map { index, group in
-            let outfits = generator.allOutfits(from: capsule, context: group.context, minScore: options.scoreThreshold)
-                .filter { group.accepts($0.outfit) }
-            guard outfits.isEmpty else { return outfits }
-            if let closet {
-                // As good as the bag must be: then the bag left something at home.
-                if canDress(group, from: closet, minScore: options.scoreThreshold) {
-                    closetCouldDress.insert(index)
-                    return []
-                }
-                // Warm enough outfits exist, just none good enough: the closet lacks something, not warmth.
-                if canDress(group, from: closet) {
-                    return []
-                }
-            }
-            // Colder than anything in the closet: dress the day in the warmest that's otherwise right, and say so.
-            return generator.warmestFallback(from: capsule, context: group.context, mustInclude: nil, beam: nil) {
-                group.accepts($0)
-            }
-        }
+        let (outfitsByGroup, closetCouldDress) = outfitsByGroup(capsule: capsule, plan: plan, closet: closet)
         let baseCounts = outfitsByGroup.map { Set($0.map(\.outfit.baseKey)).count }
         var picks: [Int: (outfit: ScoredOutfit, overLimit: Bool)] = [:]
 
@@ -348,11 +328,46 @@ public struct PackingOptimizer: Sendable {
         return PackingResult(
             items: capsule.sorted { ($0.category.layerOrder, $0.id) < ($1.category.layerOrder, $1.id) },
             assignments: assignments,
-            outfitCount: Set(outfitsByGroup.flatMap { $0.map(\.id) }).count
+            outfitCount: Self.distinctCount(outfitsByGroup)
         )
     }
 
-    private func isWithinWearLimits(_ outfit: Outfit, wears: [String: Int]) -> Bool {
+    /// The outfits the capsule makes for each group, and the groups it can't dress that the closet could.
+    func outfitsByGroup(
+        capsule: [Item],
+        plan: TripPlan,
+        closet: [Item]?
+    ) -> (outfits: [[ScoredOutfit]], closetCouldDress: Set<Int>) {
+        var closetCouldDress = Set<Int>()
+        let outfits = plan.groups.enumerated().map { index, group in
+            let outfits = generator.allOutfits(from: capsule, context: group.context, minScore: options.scoreThreshold)
+                .filter { group.accepts($0.outfit) }
+            guard outfits.isEmpty else { return outfits }
+            if let closet {
+                // As good as the bag must be: then the bag left something at home.
+                if canDress(group, from: closet, minScore: options.scoreThreshold) {
+                    closetCouldDress.insert(index)
+                    return []
+                }
+                // Warm enough outfits exist, just none good enough: the closet lacks something, not warmth.
+                if canDress(group, from: closet) {
+                    return []
+                }
+            }
+            // Colder than anything in the closet: dress the day in the warmest that's otherwise right, and say so.
+            return generator.warmestFallback(from: capsule, context: group.context, mustInclude: nil, beam: nil) {
+                group.accepts($0)
+            }
+        }
+        return (outfits, closetCouldDress)
+    }
+
+    /// How many distinct outfits the groups have between them: the "outfits" a bag is said to make.
+    static func distinctCount(_ outfitsByGroup: [[ScoredOutfit]]) -> Int {
+        Set(outfitsByGroup.flatMap { $0.map(\.id) }).count
+    }
+
+    func isWithinWearLimits(_ outfit: Outfit, wears: [String: Int]) -> Bool {
         let fresh = Self.oncePerCycle(outfit).allSatisfy { wears[$0, default: 0] < 1 }
         let bottomOK = outfit.bottom.map { wears[$0.id, default: 0] < options.maxWearsPerBottom } ?? true
         return fresh && bottomOK
@@ -364,7 +379,7 @@ public struct PackingOptimizer: Sendable {
     }
 
     /// Fallback ordering when every option breaks a wear limit: least-worn base, then best score.
-    private func leastWorn(_ a: ScoredOutfit, _ b: ScoredOutfit, wears: [String: Int]) -> Bool {
+    func leastWorn(_ a: ScoredOutfit, _ b: ScoredOutfit, wears: [String: Int]) -> Bool {
         (wears[a.outfit.baseKey, default: 0], -a.rankScore, a.id)
             < (wears[b.outfit.baseKey, default: 0], -b.rankScore, b.id)
     }

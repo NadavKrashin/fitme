@@ -22,16 +22,34 @@ final class TripModel {
     private(set) var isReplanning = false
     var toast: Toast?
 
+    /// During the trip, what "New in your bag" offers for each piece waiting there.
+    private(set) var offers: [String: Offer] = [:]
+
+    enum Offer: Equatable {
+        /// The soonest slot the piece suits, or the one "Another day" moved on to, and the outfit for it.
+        case slot(SlotChoice)
+        /// Nothing in the bag goes with it yet.
+        case nothingFits
+    }
+
     private let planner: TripPlanner
     private let reviewer: any CapsuleReviewing
     private let context: ModelContext
+    private let save: (ModelContext) throws -> Void
 
-    init(record: TripRecord, planner: TripPlanner, reviewer: any CapsuleReviewing, context: ModelContext) {
+    init(
+        record: TripRecord,
+        planner: TripPlanner,
+        reviewer: any CapsuleReviewing,
+        context: ModelContext,
+        save: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
         self.record = record
         details = record.details
         self.planner = planner
         self.reviewer = reviewer
         self.context = context
+        self.save = save
     }
 
     /// Picks up changes made elsewhere, e.g. the trip was edited and repacked.
@@ -54,8 +72,15 @@ final class TripModel {
         commit(updated)
     }
 
-    /// Leaves an item at home and replans the days without it.
-    func leaveOut(_ item: Item, closet: [Item]) async {
+    /// Leaves an item at home and replans the days without it. During the trip, only the days to come that wore it
+    /// change.
+    func leaveOut(_ item: Item, closet: [Item], now: Date = .now) async {
+        if let today = today(now) {
+            let changed = planner.leavingOut([item.id], in: details, closet: closet, profile: profile, today: today)
+            let toast = Toast(symbol: "minus.circle", message: "\(item.name) is out of the bag")
+            commitDuringTrip(from: details, to: changed, toast: toast, closet: closet, now: now)
+            return
+        }
         await changeBag(
             packedIDs: details.packedItemIDs.filter { $0 != item.id },
             closet: closet,
@@ -63,77 +88,195 @@ final class TripModel {
         )
     }
 
-    /// Adds closet items to the bag and replans the days with them.
-    func bring(_ items: [Item], closet: [Item]) async {
+    /// Adds closet items to the bag and replans the days with them. During the trip no outfit changes: the pieces
+    /// wait under "New in your bag" for a day to wear them.
+    func bring(_ items: [Item], closet: [Item], now: Date = .now) async {
         let new = items.filter { !details.packedItemIDs.contains($0.id) }
         guard !new.isEmpty else { return }
         let message = new.count == 1 ? "Packed \(new[0].name.lowercased())" : "Packed \(new.count) pieces"
-        await changeBag(
-            packedIDs: details.packedItemIDs + new.map(\.id),
-            closet: closet,
-            toast: Toast(symbol: "plus.circle", message: message)
-        )
+        let toast = Toast(symbol: "plus.circle", message: message)
+        if today(now) != nil {
+            let packed = details.packing(new.map(\.id), bought: false)
+            commitDuringTrip(from: details, to: packed, toast: toast, closet: closet, now: now)
+            return
+        }
+        await changeBag(packedIDs: details.packedItemIDs + new.map(\.id), closet: closet, toast: toast)
     }
 
-    /// Applies one of the stylist's suggestions.
-    func apply(_ change: CapsuleReview.Change, closet: [Item]) async {
+    /// Applies one of the stylist's suggestions. During the trip, like leaving out and bringing by hand: a piece
+    /// brought waits under "New in your bag", and only the days to come that wore the piece left out change.
+    func apply(_ change: CapsuleReview.Change, closet: [Item], now: Date = .now) async {
         var ids = details.packedItemIDs.filter { $0 != change.leaveOut }
         if let bring = change.bring, !ids.contains(bring) {
             ids.append(bring)
         }
         let names = Dictionary(uniqueKeysWithValues: closet.map { ($0.id, $0.name) })
+        let today = today(now)
         let message = switch (change.leaveOut.flatMap { names[$0] }, change.bring.flatMap { names[$0] }) {
         case let (out?, bring?): "Swapped \(out.lowercased()) for \(bring.lowercased())"
-        case let (out?, nil): "\(out) stays home"
+        case let (out?, nil): today == nil ? "\(out) stays home" : "\(out) is out of the bag"
         case let (nil, bring?): "Packed \(bring.lowercased())"
         case (nil, nil): "Bag updated"
         }
-        await changeBag(packedIDs: ids, closet: closet, toast: Toast(symbol: "sparkles", message: message))
-        if case var .reviewed(current) = review {
+        let toast = Toast(symbol: "sparkles", message: message)
+        let saved: Bool
+        if let today {
+            var changed = details.packing([change.bring].compactMap(\.self), bought: false)
+            if let leaveOut = change.leaveOut {
+                changed = planner.leavingOut([leaveOut], in: changed, closet: closet, profile: profile, today: today)
+            }
+            saved = commitDuringTrip(from: details, to: changed, toast: toast, closet: closet, now: now)
+        } else {
+            saved = await changeBag(packedIDs: ids, closet: closet, toast: toast)
+        }
+        // A suggestion that couldn't be saved stays, so it can be applied again.
+        if saved, case var .reviewed(current) = review {
             current.changes.removeAll { $0 == change }
             review = .reviewed(current)
         }
     }
 
     /// Replans the days around `packedIDs`. What the user adds by hand stays through a repack; what they leave out
-    /// no longer has to come.
-    private func changeBag(packedIDs: [String], closet: [Item], toast: Toast) async {
+    /// no longer has to come. False when the trip couldn't be saved.
+    @discardableResult
+    private func changeBag(packedIDs: [String], closet: [Item], toast: Toast) async -> Bool {
         let before = details
         var edited = details
         let added = Set(packedIDs).subtracting(details.packedItemIDs)
         edited.mustPackItemIDs = details.mustPackItemIDs.union(added).intersection(packedIDs)
         isReplanning = true
-        let replanned = await planner.replan(
-            edited,
-            packedIDs: packedIDs,
-            closet: closet,
-            profile: FeedbackRecorder(context: context).profile()
-        )
+        let replanned = await planner.replan(edited, packedIDs: packedIDs, closet: closet, profile: profile)
         isReplanning = false
-        commit(replanned)
+        let saved = commit(replanned)
         var withUndo = toast
         withUndo.undo = { [weak self] in self?.commit(before) }
         self.toast = withUndo
+        return saved
+    }
+
+    // MARK: New in your bag
+
+    /// A piece bought on the trip joins the bag, as one brought by hand does. False when the trip couldn't be saved;
+    /// then nothing changed, and it can be tried again.
+    @discardableResult
+    func addBought(_ itemID: String, now: Date = .now) -> Bool {
+        let packed = details.packing([itemID], bought: true)
+        guard packed != details else { return true }
+        // Opened from the store check, which has no closet to hand: the store has it.
+        let closet: [Item]
+        do {
+            closet = try context.fetch(FetchDescriptor<ItemRecord>()).map(\.item)
+        } catch {
+            Logger.trips.error("Couldn't read the closet to add a bought piece: \(String(describing: error))")
+            return false
+        }
+        return commitDuringTrip(from: details, to: packed, toast: nil, closet: closet, now: now)
+    }
+
+    /// Puts a packed piece under "New in your bag".
+    func wearSoon(_ item: Item) {
+        let pending = details.wearingSoon(item.id)
+        guard pending != details else { return }
+        commit(pending)
+        toast = Toast(symbol: "sparkles", message: "Finding a day for \(item.name.lowercased())")
+    }
+
+    /// Takes a piece off "New in your bag"; it stays in the bag.
+    func notNow(_ itemID: String) {
+        commit(details.notWearingSoon(itemID))
+        offers[itemID] = nil
+    }
+
+    /// Finds what "New in your bag" offers for each piece waiting there. A piece keeps the slot it was offered,
+    /// or the one "Another day" moved on to, while that slot still suits it; otherwise the next one that does.
+    func refreshOffers(closet: [Item], now: Date = .now) {
+        guard let today = today(now) else {
+            offers = [:]
+            return
+        }
+        let itemsByID = Dictionary(closet.map { ($0.id, $0) }) { first, _ in first }
+        var refreshed: [String: Offer] = [:]
+        for id in details.pendingWearSoon {
+            guard let piece = itemsByID[id] else { continue }
+            let start = if case let .slot(offered)? = offers[id] {
+                offered.slot
+            } else {
+                0
+            }
+            refreshed[id] = offer(for: piece, closet: closet, today: today, startingAt: start)
+        }
+        offers = refreshed
+    }
+
+    /// The next slot after the one offered that the piece suits, coming back round to the first.
+    func anotherDay(for item: Item, closet: [Item], now: Date = .now) {
+        guard let today = today(now), case let .slot(offered)? = offers[item.id] else { return }
+        let next = offer(for: item, closet: closet, today: today, startingAt: offered.slot + 1)
+        offers[item.id] = next
+        if next == .slot(offered) {
+            toast = Toast(symbol: "calendar", message: "No other day works for it yet")
+        }
+    }
+
+    /// Wears the piece in the outfit offered for its slot, and changes that slot only. The offer is checked again
+    /// first: when the days changed since it was made, the card shows what fits now instead.
+    func useOffer(for item: Item, closet: [Item], now: Date = .now) {
+        guard let today = today(now), case let .slot(offered)? = offers[item.id],
+              let planned = details.outfits[safe: offered.slot]
+        else { return }
+        let found = offer(for: item, closet: closet, today: today, startingAt: offered.slot)
+        guard found == .slot(offered) else {
+            offers[item.id] = found
+            let message = found == .nothingFits ? "It doesn't go with any day now" : "Here's where it fits now"
+            toast = Toast(symbol: "calendar", message: "Your days changed. \(message).")
+            return
+        }
+        let dressed = TripPlanner.dressing(offered.slot, in: details, with: offered.outfit.outfit, profile: profile)
+        let saved = commitDuringTrip(
+            from: details,
+            to: TripPlanner.markingRepeats(in: dressed.notWearingSoon(item.id), items: closet),
+            toast: Toast(symbol: "tshirt", message: "Wearing it \(Self.when(planned, today: today))"),
+            closet: closet,
+            now: now
+        )
+        if saved {
+            offers[item.id] = nil
+        }
+    }
+
+    /// When a slot comes, from day `today`: "tonight", "tomorrow", "on Day 5".
+    static func when(_ planned: PlannedOutfit, today: Int) -> String {
+        switch planned.dayIndex - today {
+        case 0: [.date, .formal].contains(planned.occasion) ? "tonight" : "today"
+        case 1: "tomorrow"
+        default: "on Day \(planned.dayIndex + 1)"
+        }
+    }
+
+    private func offer(for piece: Item, closet: [Item], today: Int, startingAt start: Int) -> Offer {
+        planner.soonestSlot(
+            for: piece,
+            in: details,
+            closet: closet,
+            profile: profile,
+            today: today,
+            startingAt: start
+        ).map(Offer.slot) ?? .nothingFits
     }
 
     // MARK: Day plan
 
     func alternatives(to index: Int, closet: [Item]) -> [ScoredOutfit] {
         guard let planned = details.outfits[safe: index] else { return [] }
-        return planner.alternatives(
-            to: planned,
-            in: details,
-            closet: closet,
-            profile: FeedbackRecorder(context: context).profile()
-        )
+        return planner.alternatives(to: planned, in: details, closet: closet, profile: profile)
     }
 
-    /// Replaces one planned outfit with another from the bag.
+    /// Replaces one planned outfit with another from the bag. An outfit already worn stays: it's what was worn, and
+    /// its wear (and any photo of it) is logged under it.
     func swap(_ index: Int, to outfit: Outfit, closet: [Item]) {
-        guard details.outfits.indices.contains(index) else { return }
-        var updated = details
-        updated.outfits[index].itemIDs = outfit.allItems.map(\.id)
-        commit(TripPlanner.markingRepeats(in: updated, items: closet))
+        guard let planned = details.outfits[safe: index], planned.wornOn == nil else { return }
+        let swapped = TripPlanner.dressing(index, in: details, with: outfit, profile: profile)
+        commit(TripPlanner.markingRepeats(in: swapped, items: closet))
         toast = Toast(symbol: "arrow.triangle.2.circlepath", message: "Outfit swapped")
     }
 
@@ -179,13 +322,66 @@ final class TripModel {
 
     // MARK: Storage
 
-    private func commit(_ updated: TripDetails) {
+    /// The day of the trip it is, while the trip is on.
+    private func today(_ now: Date) -> Int? {
+        details.phase(now: now) == .ongoing ? details.dayIndex(of: now) : nil
+    }
+
+    private var profile: StyleProfile {
+        FeedbackRecorder(context: context).profile()
+    }
+
+    /// Saves an edit made during the trip, from the trip as it is now. When it can't be saved, the trip is left as
+    /// it was. Its Undo takes back this edit only, from whatever the trip holds by then.
+    @discardableResult
+    private func commitDuringTrip(
+        from before: TripDetails,
+        to after: TripDetails,
+        toast: Toast?,
+        closet: [Item],
+        now: Date
+    ) -> Bool {
+        let after = recounted(after, from: before, closet: closet)
+        guard commit(after) else {
+            details = before
+            record.details = before
+            return false
+        }
+        if var toast {
+            toast.undo = { [weak self] in self?.undo(from: before, to: after, closet: closet, now: now) }
+            self.toast = toast
+        }
+        return true
+    }
+
+    private func undo(from before: TripDetails, to after: TripDetails, closet: [Item], now: Date) {
+        var undone = details.undoing(from: before, to: after)
+        // A piece taken back out may have been planned into a day since: that day is dressed again without it.
+        let takenOut = Set(details.packedItemIDs).subtracting(undone.packedItemIDs)
+        if !takenOut.isEmpty, let today = today(now) {
+            undone = planner.leavingOut(takenOut, in: undone, closet: closet, profile: profile, today: today)
+        }
+        commit(recounted(TripPlanner.markingRepeats(in: undone, items: closet), from: details, closet: closet))
+    }
+
+    /// The bag changed without a replan: the headline's outfit count is worked out again for it.
+    private func recounted(_ updated: TripDetails, from before: TripDetails, closet: [Item]) -> TripDetails {
+        guard Set(updated.packedItemIDs) != Set(before.packedItemIDs) else { return updated }
+        var recounted = updated
+        recounted.outfitCount = planner.outfitCount(of: updated, closet: closet, profile: profile)
+        return recounted
+    }
+
+    @discardableResult
+    private func commit(_ updated: TripDetails) -> Bool {
         details = updated
         record.details = updated
         do {
-            try context.save()
+            try save(context)
+            return true
         } catch {
             Logger.trips.error("Couldn't save the trip: \(String(describing: error))")
+            return false
         }
     }
 }

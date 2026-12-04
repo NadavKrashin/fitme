@@ -21,7 +21,12 @@ struct TripDetailView: View {
         .navigationTitle(trip.name)
         .editorialCanvas()
         .task {
-            if model == nil {
+            if let model {
+                // A piece bought from the Closet's store check may have joined the bag meanwhile.
+                if !model.isReplanning {
+                    model.reload()
+                }
+            } else {
                 model = dependencies.makeTripModel(trip, context: modelContext)
             }
         }
@@ -42,6 +47,7 @@ private struct TripDetailContent: View {
     @State private var swapping: SwapTarget?
     @State private var isEditing = false
     @State private var isDebriefing = false
+    @State private var isCheckingAPurchase = false
 
     var body: some View {
         let recordsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.itemID, $0) })
@@ -53,6 +59,7 @@ private struct TripDetailContent: View {
                 TripHeadline(details: details)
                 if details.phase() == .ongoing, let today = details.dayIndex() {
                     todaySection(day: today, itemsByID: itemsByID, recordsByID: recordsByID)
+                    newInYourBag(today: today, recordsByID: recordsByID)
                 }
                 if details.phase() == .finished || details.debrief != nil {
                     DebriefCard(model: model) { isDebriefing = true }
@@ -80,9 +87,15 @@ private struct TripDetailContent: View {
                 ProgressView().controlSize(.large).tint(Theme.terracotta)
             }
         }
+        .task(id: OfferInputs(details: details, closetCount: records.count)) {
+            model.refreshOffers(closet: records.map(\.item))
+        }
         .toast(model.toast) { model.toast = nil }
         .toolbar {
             Menu("Trip options", systemImage: "ellipsis.circle") {
+                if details.phase() == .ongoing {
+                    Button("Bought something", systemImage: "bag") { isCheckingAPurchase = true }
+                }
                 Button("Edit trip", systemImage: "pencil") { isEditing = true }
                 Button("What did I wear?", systemImage: "checklist") { isDebriefing = true }
                 Button("Delete trip", systemImage: "trash", role: .destructive) { delete() }
@@ -96,6 +109,21 @@ private struct TripDetailContent: View {
         }
         .sheet(item: $swapping) { target in
             SwapSheet(model: model, index: target.index, recordsByID: recordsByID)
+        }
+        .sheet(isPresented: $isCheckingAPurchase) { StoreCheckView(trip: model) }
+    }
+
+    /// Pieces added during the trip, each with the soonest day it goes in an outfit.
+    @ViewBuilder
+    private func newInYourBag(today: Int, recordsByID: [String: ItemRecord]) -> some View {
+        let pending = model.details.pendingWearSoon.compactMap { recordsByID[$0]?.item }
+        if !pending.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionTitle(text: "New in your bag")
+                ForEach(pending) { item in
+                    WearSoonCard(model: model, item: item, today: today, recordsByID: recordsByID)
+                }
+            }
         }
     }
 
@@ -117,6 +145,8 @@ private struct TripDetailContent: View {
                     onWear: { model.wear(index, itemsByID: itemsByID) }
                 )
             }
+            Button("Bought something", systemImage: "bag") { isCheckingAPurchase = true }
+                .buttonStyle(.pill(.quiet))
         }
     }
 
@@ -180,7 +210,7 @@ private struct TripHeadline: View {
             Text(details.bagSummary(separator: " → "))
                 .font(Theme.display(30))
                 .foregroundStyle(Theme.ink)
-            let uncoveredNotes = details.uncoveredNotes
+            let uncoveredNotes = details.uncoveredNotes()
             if uncoveredNotes.isEmpty {
                 Label(
                     // "Occasions", not outfits: the line above counts the outfits the bag can make.
@@ -258,8 +288,11 @@ private struct TripOutfitCard: View {
                     Badge(text: "Repeats a top", tint: (Theme.butter, Theme.butterInk))
                 }
                 HStack(spacing: 10) {
-                    Button("Swap", systemImage: "arrow.triangle.2.circlepath", action: onSwap)
-                        .buttonStyle(.pill(.quiet))
+                    // What was worn stays as it was: its wear, and any photo of it, are logged under it.
+                    if planned.wornOn == nil {
+                        Button("Swap", systemImage: "arrow.triangle.2.circlepath", action: onSwap)
+                            .buttonStyle(.pill(.quiet))
+                    }
                     Spacer()
                     if planned.wornOn != nil {
                         Label("Worn", systemImage: "checkmark")
@@ -334,6 +367,22 @@ private struct SwapSheet: View {
                 }
             }
         }
+    }
+}
+
+/// What "New in your bag" is worked out from: refreshed when the bag, the plan or the closet changes, not when a
+/// piece is ticked off.
+private struct OfferInputs: Hashable {
+    let wearSoon: [String]
+    let packedItemIDs: [String]
+    let outfits: [PlannedOutfit]
+    let closetCount: Int
+
+    init(details: TripDetails, closetCount: Int) {
+        wearSoon = details.wearSoon
+        packedItemIDs = details.packedItemIDs
+        outfits = details.outfits
+        self.closetCount = closetCount
     }
 }
 

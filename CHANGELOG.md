@@ -5,6 +5,18 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **Change your outfits during a trip.** Things you add to the bag once the trip has started don't change the
+  outfits you've planned:
+  - Each new piece shows under **New in your bag**, with the soonest outfit it works in ("Wear it tonight").
+    **Use this outfit** changes that one outfit; **Another day** finds the next; **Not now** leaves it in the bag.
+  - **Bought something**, on the trip, takes a photo of a piece you just bought and adds it to your closet and your
+    bag. **Check before you buy** in the Closet offers to add a piece you bought to the trip too. Pieces bought on
+    the trip have their own section in the packing list, and coming home unworn doesn't count against them.
+  - Long-press a piece in the packing list and tap **Wear it soon** to find it a day: one you packed that FitMe
+    didn't plan, or one you skipped.
+  - **Take out of the bag** changes only the outfits still to come that wore it. Outfits you've worn don't change,
+    and they can no longer be swapped.
+  - The pieces → outfits count follows what's in the bag.
 - **Check before you buy**, from the + in Closet. In a shop, take a photo of a piece and FitMe tells you how it
   goes with your closet: how many new outfits it makes, how many of your pieces it goes with, whether you already
   have one like it, and a few outfits it would make. **Bought it** adds it to your closet with its photo and

@@ -1082,6 +1082,42 @@ when the outfit is suggested.
   with a worn outfit on screen (the Simulator's trip hasn't started), dark mode, VoiceOver, and the largest text
   sizes.
 
+## Changing the bag during a trip (2026-12-04)
+
+Nadav: "Buying things in the middle of a trip and want to use them instead of what was packed, as of now the app is
+not built for changing fits during trip." His answers: add both ways, "but I dont want to automatically change all
+the looks"; "Soonest day it fits, but ... Dont force it", and be able to add later, including "something I didnt buy
+but packed"; Check before you buy keeps judging against the whole closet. Planned here and with Codex (sol), built by
+an Opus builder in three rounds, each reviewed line by line here and once by Codex. This session ran on Opus.
+
+- **What's built (only while a trip is on; before it, edits replan as they always did):**
+  - Adding to the bag (Add from closet, the stylist's suggestions, a purchase) changes no outfit. The piece is ticked
+    and waits under **New in your bag** (`TripDetails.wearSoon`) with the soonest unworn slot from today on that a
+    good outfit from the bag with it dresses: **Use this outfit** (that slot only, checked again on tap), **Another
+    day**, **Not now**. **Wear it soon** on a packing-list row puts any packed piece there.
+  - **Bought something** (trip menu, and under Today's outfits) opens Check before you buy for the trip; Bought it
+    adds to the closet and the bag. From the Closet while a trip is on, a button offers "Add to your <trip> bag".
+    `boughtOnTrip` gives them a packing-list section and keeps them out of `packedUnworn`.
+  - **Take out of the bag** (the mid-trip name for Leave at home) redoes only unworn slots from today on that wore
+    the piece. If every good outfit breaks a laundry limit, it takes the one that breaks them least and the slot is
+    marked "Repeats a top" (as the packer does). The headline's outfit count follows the bag.
+  - Worn outfits can't be swapped (Swap is hidden), and a swap judges its warmth again.
+  - Engine: `TripInProgress.swift` (`soonestSlot`, `outfit(forSlot:)`, `redressed`, `closetCouldDress`,
+    `outfitCount`); app: `TripDetails+DuringTheTrip.swift`, `TripPlanner+DuringTheTrip.swift`, `WearSoonCard`.
+- **Verified:** `make lint test` (engine 360, proxy 75, app all passing) and `make verify-release`, run here after
+  each round. In the Simulator, with the demo Lisbon trip started the day before (a temporary edit to
+  `ScreenshotStage`, reverted): buying from the Closet's Check before you buy and "Add to your Lisbon bag"; the "New
+  in your bag" card ("Wear it today · Casual"); the count going 19 → 20 pieces and 114 → 162 outfits, then down
+  after taking a piece out; "Take out of the bag" and its toast; taking out today's top dressing today again with a
+  repeat. The builder also saw Use this outfit, Another day, Not now, Wear it soon and Bought something from the
+  trip.
+- **Found in the Simulator and fixed:** the first version left today bare after taking out its top on a no-laundry
+  trip (every other top was planned elsewhere), and said the bag had nothing.
+- **Not verified:** on a phone; the "No other day works" and "Nothing in your bag goes with it yet" states, the
+  "Your days changed" re-offer, Undo of Use this outfit, a failed save (tests only); dark mode, VoiceOver.
+- **Left out on purpose:** Edit trip during a trip still repacks from the whole closet and can move worn outfits when
+  dates change. It's on the roadmap as its own piece.
+
 ## Check before you buy (2026-12-04)
 
 Nadav: "When in store, have a consultant which I can use to take a picture of an item that I am looking at and see
@@ -1236,6 +1272,9 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
   the end; fixed with the keyboard, above.)
 
 ## Next steps, in order
+
+0. **Changing the bag during a trip:** Nadav tries it on his next trip on FitMe β. Then, if he wants it, Edit trip
+   during a trip (plan from the bag, keep the days already begun).
 
 0. **Check before you buy:** Nadav tries it in a shop on FitMe β: are the verdicts believable, is the photo read
    right under shop light, and does "You have one like it" catch what he owns and nothing else.

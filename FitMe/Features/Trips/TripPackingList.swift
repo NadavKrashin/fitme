@@ -24,6 +24,8 @@ struct TripPackingList: View {
         let essentials = Essentials.checklist(for: model.details)
         let keys = packed.map(\.id) + essentials.map(\.name)
         let done = keys.count(where: model.isChecked)
+        let bought = packed.filter { model.details.boughtOnTrip.contains($0.id) }
+        let isUnderway = model.details.phase() == .ongoing
 
         VStack(alignment: .leading, spacing: 22) {
             CapsuleReviewCard(model: model, recordsByID: recordsByID)
@@ -45,19 +47,13 @@ struct TripPackingList: View {
             }
 
             ForEach(ItemCategory.allCases, id: \.self) { category in
-                let items = packed.filter { $0.category == category }
+                let items = packed.filter { $0.category == category && !bought.contains($0) }
                 if !items.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(category.title.uppercased())
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.inkMuted)
-                            .padding(.bottom, 4)
-                        ForEach(items) { item in
-                            itemRow(item, closet: closet)
-                        }
-                    }
-                    .card()
+                    section(category.title, items: items, closet: closet, isUnderway: isUnderway)
                 }
+            }
+            if !bought.isEmpty {
+                section("Bought on the trip", items: bought, closet: closet, isUnderway: isUnderway)
             }
 
             Button {
@@ -87,7 +83,9 @@ struct TripPackingList: View {
             let packedIDs = Set(model.details.packedItemIDs)
             ItemPickerSheet(
                 title: "Add to the bag",
-                note: "Tap everything you want to bring. FitMe replans the days with it, and keeps it if you repack.",
+                note: isUnderway
+                    ? "Tap what you have with you. Your plans stay as they are, and FitMe finds a day for each piece."
+                    : "Tap everything you want to bring. FitMe replans the days with it, and keeps it if you repack.",
                 items: closet.filter { $0.category.isStyled && !packedIDs.contains($0.id) },
                 recordsByID: recordsByID,
                 confirmTitle: { $0 == 0 ? "Add to the bag" : "Add \($0) to the bag" },
@@ -98,10 +96,26 @@ struct TripPackingList: View {
         }
     }
 
-    /// Tap to tick off, swipe left to leave at home, press and hold to see the piece.
-    private func itemRow(_ item: Item, closet: [Item]) -> some View {
+    private func section(_ title: String, items: [Item], closet: [Item], isUnderway: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title.uppercased())
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.inkMuted)
+                .padding(.bottom, 4)
+            ForEach(items) { item in
+                itemRow(item, closet: closet, isUnderway: isUnderway)
+            }
+        }
+        .card()
+    }
+
+    /// Tap to tick off, swipe left to leave at home, press and hold to see the piece. During the trip, Wear it soon
+    /// puts a piece under "New in your bag" to find it a day.
+    private func itemRow(_ item: Item, closet: [Item], isUnderway: Bool) -> some View {
         let leaveOut: () -> Void = { Task { await model.leaveOut(item, closet: closet) } }
-        return SwipeActionRow(title: "Leave at home", systemImage: "minus.circle", action: leaveOut) {
+        // Away from home, a piece isn't left there: it comes out of the bag.
+        let leaveOutTitle = isUnderway ? "Take out of the bag" : "Leave at home"
+        return SwipeActionRow(title: leaveOutTitle, systemImage: "minus.circle", action: leaveOut) {
             CheckRow(isChecked: model.isChecked(item.id)) {
                 model.toggleChecked(item.id)
             } label: {
@@ -111,7 +125,10 @@ struct TripPackingList: View {
                 }
             }
             .contextMenu {
-                Button("Leave at home", systemImage: "minus.circle", action: leaveOut)
+                if isUnderway, item.category.isStyled, !model.details.wearSoon.contains(item.id) {
+                    Button("Wear it soon", systemImage: "sparkles") { model.wearSoon(item) }
+                }
+                Button(leaveOutTitle, systemImage: "minus.circle", action: leaveOut)
             } preview: {
                 PackedItemPreview(
                     item: item,

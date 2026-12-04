@@ -108,10 +108,19 @@ struct TripDetailsTests {
             PlannedOutfit(dayIndex: 2, occasion: .casual, itemIDs: [], needsUnpackedPieces: true),
         ]
 
-        #expect(details.uncoveredNotes == [
+        #expect(details.uncoveredNotes(now: TripFixtures.now) == [
             "1 plan needs something your closet doesn't have",
             "2 plans need pieces left at home. Add them to the bag, or bring fewer shoes or jackets.",
         ])
+        // During the trip home is out of reach: the way out is a piece he has with him.
+        let onDayTwo = TripFixtures.day(2).addingTimeInterval(12 * 3600)
+        #expect(details.uncoveredNotes(now: onDayTwo) == [
+            "1 plan needs something your closet doesn't have",
+            "2 plans have nothing from your bag. Add a piece you have with you.",
+        ])
+        details.outfits[2].needsUnpackedPieces = false
+        #expect(details.uncoveredNotes(now: onDayTwo)
+            .last == "1 plan has nothing from your bag. Add a piece you have with you.")
     }
 
     @Test func phaseFollowsTheDates() {
@@ -223,6 +232,45 @@ struct TripStorageCompatibilityTests {
 
         #expect(decoded == details)
         #expect(decoded.mustPackItemIDs.isEmpty)
+    }
+
+    /// Trips saved before pieces could be added during the trip must still load, with nothing waiting or bought.
+    @Test func tripsFromBeforeAddingDuringTheTripDecode() throws {
+        var details = TripFixtures.trip()
+        details.packedItemIDs = ["t01"]
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(details)) as? [String: Any])
+        json["wearSoon"] = nil
+        json["boughtOnTrip"] = nil
+        let old = try JSONSerialization.data(withJSONObject: json)
+
+        let decoded = try JSONDecoder().decode(TripDetails.self, from: old)
+
+        #expect(decoded == details)
+        #expect(decoded.wearSoon.isEmpty)
+        #expect(decoded.boughtOnTrip.isEmpty)
+    }
+
+    @Test func piecesAddedDuringTheTripSurviveAStoreRoundTrip() throws {
+        var details = TripFixtures.trip()
+        details.packedItemIDs = ["t01", "t02"]
+        details.wearSoon = ["t02", "t01"]
+        details.boughtOnTrip = ["t02"]
+
+        let decoded = try JSONDecoder().decode(TripDetails.self, from: JSONEncoder().encode(details))
+
+        #expect(decoded.wearSoon == ["t02", "t01"])
+        #expect(decoded.boughtOnTrip == ["t02"])
+    }
+
+    /// Bought on the trip, not packed from home: coming home unworn doesn't make it costlier to pack next time.
+    @Test func piecesBoughtOnTheTripDontCountAsPackedUnworn() {
+        var details = TripFixtures.trip()
+        details.packedItemIDs = ["t01", "t02", "t03"]
+        details.boughtOnTrip = ["t03"]
+        details.debrief = TripDebrief(wornItemIDs: ["t01"], completedAt: TripFixtures.now)
+
+        #expect(details.packedUnwornItemIDs == ["t02"])
+        #expect(TripPlanner.packedUnworn(from: [details]) == ["t02": 1])
     }
 
     @Test func aTooColdOutfitKeepsItsFlag() throws {

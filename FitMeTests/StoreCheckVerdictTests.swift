@@ -136,11 +136,27 @@ struct StoreCheckVerdictTests {
 
     @Test func whatBoughtItSays() {
         #expect(StoreCheckResultView.note(.added, isNamed: true) == "Added to your closet")
-        #expect(StoreCheckResultView.note(.alreadyKept(.closet), isNamed: true) == "It's already in your closet.")
+        #expect(StoreCheckResultView.note(.alreadyKept(.closet(itemID: "t1")), isNamed: true)
+            == "It's already in your closet.")
         #expect(StoreCheckResultView.note(.alreadyKept(.inbox), isNamed: true)
             == "It's already in your inbox, waiting to be added.")
         #expect(StoreCheckResultView.note(.failed, isNamed: true)?.hasPrefix("Couldn't add it") == true)
         #expect(StoreCheckResultView.note(.notYet, isNamed: true) == nil)
         #expect(StoreCheckResultView.note(.notYet, isNamed: false)?.contains("name") == true)
+    }
+
+    /// While a trip is on, the note says whether the piece went in its bag too.
+    @Test func whatBoughtItSaysWhileATripIsOn() {
+        let bag = { (state: StoreCheckModel.BagAdd) in (name: "your bag", state: state) }
+        #expect(StoreCheckResultView.note(.added, isNamed: true, bag: bag(.added))
+            == "Added to your closet and your bag")
+        #expect(StoreCheckResultView.note(.added, isNamed: true, bag: (name: "your Lisbon bag", state: .notYet))
+            == "Added to your closet")
+        #expect(StoreCheckResultView.note(.added, isNamed: true, bag: bag(.failed))?
+            .contains("Couldn't add it to your bag") == true)
+        #expect(StoreCheckResultView.note(.alreadyKept(.closet(itemID: "t1")), isNamed: true, bag: bag(.added))
+            == "It's already in your closet. Added to your bag.")
+        #expect(StoreCheckResultView.note(.alreadyKept(.inbox), isNamed: true, bag: bag(.notYet))
+            == "It's already in your inbox. Add it to your closet from there first, then to your bag.")
     }
 }

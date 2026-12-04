@@ -5,6 +5,23 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: During a trip, the bag changes one outfit at a time
+
+- **Context:** Nadav buys things mid-trip and wants to wear them, and said: "I dont want to automatically change
+  all the looks if i chose to add it to the trip" and "Soonest day it fits, but ... Dont force it".
+- **Once a trip has started, nothing replans the whole trip.** Adding a piece changes no outfit; it waits under
+  "New in your bag" with an offer for the soonest slot it suits, and he chooses. Taking a piece out, the stylist's
+  changes and Undo redo only the unworn slots from today on that wore it. Before the trip, edits still replan
+  everything, as before.
+- **Laundry limits:** an offer for a new piece keeps them strictly (it's never offered in an outfit that repeats a
+  top). A slot redone after a piece is taken out does what the packer does: if every good outfit breaks a limit,
+  it takes the one that breaks them least and is marked "Repeats a top", rather than being left bare.
+- **Bought pieces are marked bought,** so coming home unworn doesn't make them cost more to pack next time.
+- **Check before you buy still judges against the whole closet during a trip** (his choice); it only offers to add
+  the piece to the trip's bag.
+- **Edit trip during a trip is left as it was** (it repacks from the whole closet): changing dates under worn days
+  needs its own design.
+
 ### 2026-12-04: Check before you buy: the engine judges, Claude only reads
 
 - **Context:** Nadav wants to photograph a piece in a shop and see how it goes with his closet.

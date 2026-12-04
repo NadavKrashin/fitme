@@ -81,17 +81,24 @@ struct StoreCheckResultView: View {
     }
 
     private var actions: some View {
-        VStack(spacing: 8) {
-            if let note = Self.note(model.purchase, isNamed: !piece.name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        let isNamed = !piece.name.trimmingCharacters(in: .whitespaces).isEmpty
+        let bag = model.tripBag.map { (name: $0.name, state: model.bagAdd) }
+        return VStack(spacing: 8) {
+            if let note = Self.note(model.purchase, isNamed: isNamed, bag: bag) {
                 Text(note)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(model.purchase == .added ? Theme.sageInk : Theme.inkMuted)
                     .multilineTextAlignment(.center)
             }
+            if let tripBag = model.tripBag, model.closetItemID != nil, model.bagAdd != .added,
+               !tripBag.joinsWithPurchase || model.bagAdd == .failed {
+                Button("Add to \(tripBag.name)", systemImage: "bag", action: model.addToBag)
+                    .buttonStyle(.pill(.accent))
+            }
             HStack(spacing: 10) {
                 Button("Check another") { model.startOver() }
                     .buttonStyle(.pill(.quiet))
-                Button("Bought it", action: model.buy)
+                Button("Bought it") { model.buy() }
                     .buttonStyle(.pill(.primary))
                     // While edited details are judged, the verdict on screen is still the last one's.
                     .disabled(model.purchase == .added || model.isRejudging
@@ -104,14 +111,27 @@ struct StoreCheckResultView: View {
         .background(Theme.canvas)
     }
 
-    /// What Bought it did, or why it can't yet: a closet piece needs a name, as it does in the inbox.
-    static func note(_ purchase: StoreCheckModel.Purchase, isNamed: Bool) -> String? {
-        switch purchase {
-        case .added: "Added to your closet"
-        case .alreadyKept(.closet): "It's already in your closet."
-        case .alreadyKept(.inbox): "It's already in your inbox, waiting to be added."
-        case .failed: "Couldn't add it to your closet. Try again."
-        case .notYet: isNamed ? nil : "Give it a name in Edit details to add it to your closet."
+    /// What Bought it did, or why it can't yet: a closet piece needs a name, as it does in the inbox. While a trip
+    /// is on, `bag` is its bag ("your bag", "your Lisbon bag") and whether the piece went in.
+    static func note(
+        _ purchase: StoreCheckModel.Purchase,
+        isNamed: Bool,
+        bag: (name: String, state: StoreCheckModel.BagAdd)? = nil
+    ) -> String? {
+        let bagName = bag?.name ?? ""
+        return switch (purchase, bag?.state) {
+        case (.added, .added?): "Added to your closet and \(bagName)"
+        case (.added, .failed?): "Added to your closet. Couldn't add it to \(bagName). Try again."
+        case (.added, _): "Added to your closet"
+        case (.alreadyKept(.closet), .added?): "It's already in your closet. Added to \(bagName)."
+        case (.alreadyKept(.closet), .failed?):
+            "It's already in your closet. Couldn't add it to \(bagName). Try again."
+        case (.alreadyKept(.closet), _): "It's already in your closet."
+        case (.alreadyKept(.inbox), nil): "It's already in your inbox, waiting to be added."
+        case (.alreadyKept(.inbox), _?):
+            "It's already in your inbox. Add it to your closet from there first, then to \(bagName)."
+        case (.failed, _): "Couldn't add it to your closet. Try again."
+        case (.notYet, _): isNamed ? nil : "Give it a name in Edit details to add it to your closet."
         }
     }
 }

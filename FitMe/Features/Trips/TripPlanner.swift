@@ -127,6 +127,7 @@ struct TripPlanner: Sendable {
         let packed = Set(updated.packedItemIDs)
         let essentials = Set(Essentials.checklist(for: updated).map(\.name))
         updated.checkedOff = details.checkedOff.filter { packed.contains($0) || essentials.contains($0) }
+        updated.wearSoon = details.wearSoon.filter(packed.contains)
         return updated
     }
 }
