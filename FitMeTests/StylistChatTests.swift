@@ -113,6 +113,11 @@ struct StylistChatTests {
         #expect(system.contains("(5 more pieces aren't listed.)"))
     }
 
+    /// The prompt names the words a photo sent alone carries, from the same constant, so the two can't drift.
+    @Test func thePromptKnowsThePhotoOnlyText() {
+        #expect(ClaudeStylistChat.instructions.contains("\"\(ChatExchange.photoOnlyText)\""))
+    }
+
     @Test func anEmptyClosetIsSaid() async throws {
         let system = try #require(try await sent(brief: brief(closet: [inLaundry])).json["system"] as? String)
         #expect(system.contains("The closet is empty"))
@@ -261,15 +266,25 @@ struct StylistChatTests {
         let small = try await schema(sent(brief: brief(closet: [tee, chinos, sneakers])).json)
         #expect(full == small)
     }
+}
 
-    // MARK: The answer
+// MARK: The answer
+
+extension StylistChatTests {
+    private func answer(_ outfits: String, reply: String = "Try these.") -> String {
+        #"{"reply":"\#(reply)","photo":"","outfits":[\#(outfits)]}"#
+    }
 
     private func decode(_ outfits: String, reply: String = "Try these.", photoSent: Bool = false) throws -> ChatReply {
         try ClaudeStylistChat.decode(
-            #"{"reply":"\#(reply)","photo":"","outfits":[\#(outfits)]}"#,
+            answer(outfits, reply: reply),
             closet: NumberedCloset(closet),
             photoSent: photoSent
         )
+    }
+
+    private func unreadable(_ reason: UnreadableAnswer) -> StylistChatError {
+        .unreadableAnswer(reason)
     }
 
     private func proposal(_ pieces: [Int], _ occasion: String = "smartCasual", why: String = "Works.") -> String {
@@ -324,15 +339,18 @@ struct StylistChatTests {
     }
 
     @Test func anUnknownOccasionOrUnreadableJSONIsAnError() throws {
-        #expect(throws: ClaudeError.invalidResponse) { try decode(proposal([1, 2, 3], "party")) }
-        #expect(throws: ClaudeError.invalidResponse) {
+        let party = answer(proposal([1, 2, 3], "party"))
+        #expect(throws: unreadable(.notTheSchema(what: "dataCorrupted at outfits[0].occasion", length: party.count))) {
+            try decode(proposal([1, 2, 3], "party"))
+        }
+        #expect(throws: unreadable(.notTheSchema(what: "dataCorrupted at the top", length: 9))) {
             try ClaudeStylistChat.decode("{\"reply\":", closet: NumberedCloset(closet), photoSent: false)
         }
     }
 
     @Test func anEmptyReplyNeedsAnOutfit() throws {
-        #expect(throws: ClaudeError.invalidResponse) { try decode("", reply: "  ") }
-        #expect(throws: ClaudeError.invalidResponse) { try decode(proposal([1, 2]), reply: "") }
+        #expect(throws: unreadable(.nothingToShow(proposed: 0))) { try decode("", reply: "  ") }
+        #expect(throws: unreadable(.nothingToShow(proposed: 1))) { try decode(proposal([1, 2]), reply: "") }
         #expect(try decode(proposal([1, 2, 3]), reply: "").outfits.count == 1)
     }
 

@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: Right-to-left text picks its side by its dominant direction; diagnostics never carry content
+
+- **Context:** the chat answers in Hebrew when asked in Hebrew, and the text sat on the left (Nadav: "Does it work
+  with hebrew?"). One answer in about eight couldn't be read, and nothing said why.
+- **The app stays left to right; a block of text chooses its own side.** `WritingDirection` counts the strong
+  characters (Unicode bidi classes) and takes the majority, the first one breaking a tie. The first strong
+  character alone, which is how a paragraph's direction is normally decided, would send an English sentence that
+  starts with a Hebrew piece name to the right, and keep a Hebrew one that starts with a brand on the left. It is
+  applied to the chat's bubble, reply and the outfit card's reason line, nowhere else.
+- **The stylist answers in the language the user last wrote in.** The app's own words stay English.
+- **An unreadable chat answer is a typed error with its reason,** and logs about answers and responses are built
+  from our own key names, counts and known protocol values only, marked public so they can be read on a phone.
+  Never a description that could hold what the model or the user wrote (a `DecodingError`'s own text does).
+
 ### 2026-12-04: The stylist chat: Claude composes, the engine checks, and the chat asks for its own permission
 
 - **Context:** Nadav: "Chatbot to build an outfit, and to consult about outfits I am wearing by sending a pic." The

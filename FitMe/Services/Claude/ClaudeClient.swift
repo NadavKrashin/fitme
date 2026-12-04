@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Sends HTTP requests. `URLSession` in the app; a recorder in tests.
 protocol HTTPTransport: Sendable {
@@ -105,7 +106,15 @@ struct ClaudeClient: Sendable {
         switch response.stopReason {
         case "refusal": throw ClaudeError.refusal(category: response.stopDetails?.category)
         case "max_tokens": throw ClaudeError.truncated
-        default: break
+        case "end_turn", nil: break
+        case let reason?:
+            // Read as usual; logged so an answer cut short another way (the context window) can be told apart. By
+            // name only for the protocol's own values: the field is a string from the network.
+            let known = ["stop_sequence", "tool_use", "pause_turn", "model_context_window_exceeded"]
+            let name = known.contains(reason) ? reason : "unknown stop reason"
+            Logger.claude.info(
+                "Unusual stop reason \(name, privacy: .public) for \(ask.feature.rawValue, privacy: .public)"
+            )
         }
         let text = response.content.compactMap(\.text).joined()
         guard !text.isEmpty else { throw ClaudeError.noTextOutput }
@@ -160,13 +169,22 @@ struct ClaudeClient: Sendable {
         do {
             return try JSONDecoder().decode(MessagesResponse.self, from: data)
         } catch {
+            // Where the envelope broke, never what it said.
+            let what = (error as? DecodingError)?.summary ?? "not decodable"
+            Logger.claude.error("""
+            Messages response unreadable: \(what, privacy: .public), \(data.count, privacy: .public) bytes, \
+            feature \(feature.rawValue, privacy: .public)
+            """)
             throw ClaudeError.invalidResponse
         }
     }
 
     /// Throws the API's (or the proxy's, which uses the same shape) error for a non-2xx response.
     static func check(_ data: Data, _ response: URLResponse) throws {
-        guard let http = response as? HTTPURLResponse else { throw ClaudeError.invalidResponse }
+        guard let http = response as? HTTPURLResponse else {
+            Logger.claude.error("Response check: not an HTTP response")
+            throw ClaudeError.invalidResponse
+        }
         guard (200 ..< 300).contains(http.statusCode) else {
             let error = try? JSONDecoder().decode(APIErrorBody.self, from: data)
             throw ClaudeError.api(status: http.statusCode, type: error?.error.type, message: error?.error.message)

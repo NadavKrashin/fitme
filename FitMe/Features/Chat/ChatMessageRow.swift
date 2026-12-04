@@ -34,7 +34,9 @@ struct ChatMessageRow<OutfitCard: View>: View {
                 .accessibilityHint("Shows it full screen")
             }
             if !message.text.isEmpty {
+                // Only the words follow their direction: the bubble stays on the trailing side.
                 Text(message.text)
+                    .layoutDirection(following: message.text)
                     .foregroundStyle(Theme.onTerracotta)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -53,9 +55,11 @@ struct ChatMessageRow<OutfitCard: View>: View {
     private var stylistReply: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !message.text.isEmpty {
+                // The full-width frame is inside the override, so a short Hebrew reply starts at the column's right.
                 Text(message.text)
                     .foregroundStyle(Theme.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutDirection(following: message.text)
             }
             ForEach(Array(message.outfits.enumerated()), id: \.offset) { _, outfit in
                 outfitCard(outfit)
@@ -74,3 +78,20 @@ struct ChatMessageRow<OutfitCard: View>: View {
         )
     }
 }
+
+#if DEBUG
+#Preview("Right to left") {
+    let question = ChatMessage(order: 0, author: .user, text: "מה ללבוש לארוחת ערב?")
+    let answer = ChatMessage(
+        order: 1,
+        author: .stylist,
+        text: "שתי אפשרויות לארוחת ערב רגועה: אחת קצת יותר מסודרת ואחת קלילה. כמה קר יהיה בערב?"
+    )
+    return VStack(spacing: 18) {
+        ChatMessageRow(message: question) { _ in EmptyView() }
+        ChatMessageRow(message: answer) { _ in EmptyView() }
+    }
+    .padding(.horizontal, Theme.gutter)
+    .environment(\.dependencies, .preview())
+}
+#endif

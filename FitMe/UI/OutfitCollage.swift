@@ -145,11 +145,15 @@ struct OutfitCard: View {
             }
 
             if let reason {
+                // A reason in Hebrew reads from the right, with the sparkle on its right. The full-width frame is
+                // inside the override, or the card's leading stack would keep the line on the left.
                 Label {
                     Text(reason).font(.callout).foregroundStyle(Theme.ink)
                 } icon: {
                     Image(systemName: "sparkles").foregroundStyle(Theme.terracotta)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutDirection(following: reason)
             }
 
             HStack(spacing: 10) {

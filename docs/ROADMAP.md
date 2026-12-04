@@ -145,7 +145,9 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
   - [ ] Deploy the production proxy, with the release that carries the chat: Nadav's go-ahead.
   - [x] First try against the real model, in the Simulator (2026-12-04): outfits, a follow-up and a photo all
     answered; one answer in five couldn't be read.
-  - [ ] Shorter replies and card lines, and find out why an answer couldn't be read.
+  - [x] Hebrew (right-to-left text) on the right, shorter replies and card lines, and a log that says why an
+    answer couldn't be read (2026-12-04).
+  - [ ] Find out why an answer couldn't be read, the next time one can't.
   - [ ] Nadav tries it on FitMe β with his own closet and a real photo.
 - [x] Calendar hints on Today: today's events suggest an occasion ("Dinner with Dana" → Date), on device.
 - [x] Calendar hints in the trip wizard (2026-11-14): new days get the occasions their events call for, once Today

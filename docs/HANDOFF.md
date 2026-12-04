@@ -1124,6 +1124,24 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
     lines are in Hebrew too, in 18 s; the prompt says nothing about language. The letters run right to left, but
     the bubble, the reply and the card's line all sit against the left edge, where Hebrew should sit against the
     right. Piece names, the occasion badge and the buttons stay in English, as the app is.
+  - **Follow-up, built the same day** (Nadav: "Yes"): right-to-left text sits on the right, the stylist is told to
+    answer in the user's language and in fewer words, and an unreadable answer says why.
+    - Which side: the direction most of a text's strong characters take (`WritingDirection`), applied to the
+      bubble's words, the reply and the card's line (the sparkle moves to the right with it). The screen itself
+      stays left to right.
+    - Tried against the real Claude with the new prompt, once: the same kind of Hebrew question got a
+      two-sentence reply and card lines of 8 to 10 words, all on the right, in 12 s.
+    - Why an answer couldn't be read: the chat's own decoding now throws
+      `StylistChatError.unreadableAnswer` with the reason (not the schema, and where; or nothing to show, and how
+      many outfits were sent), and the client logs under the `claude` category when the response's envelope, a
+      non-HTTP response or the attest challenge is the cause. These lines are public in the log and hold no
+      content, so they can be read on a phone in Console. No unreadable answer has happened since, so none of
+      these lines has been seen for real.
+    - Known and left: a mostly-English message that starts with a Hebrew word sits on the left, as it should, but
+      iOS orders the words inside each line from the first letter, so a line can read "?the weekend". The text
+      field aligns by the first letter too, while typing.
+    - Not checked: an English conversation against the new prompt; a photo sent without words after Hebrew (the
+      prompt now says that text is FitMe's); Arabic on screen; VoiceOver and the largest text sizes with Hebrew.
   - A scripted slip, not the app's as far as is known: Send tapped while the Simulator was still typing sent the
     first 35 characters and left the whole sentence in the field.
 - **Verified:** `make lint test` and `make verify-release` pass (322 engine, 75 proxy, 372 app tests). In the
@@ -1162,10 +1180,8 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
 0. **The stylist chat, in this order:**
    - Nadav tries it on FitMe β (the staging proxy is deployed): ask for an outfit, send a photo of what you're
      wearing, ask a follow-up. Judge the outfits, the tone, and how long an answer takes.
-   - A builder task, once Nadav says go: shorter words from the stylist (the reply shouldn't describe the cards;
-     one short line per card), a log line that says which check an unreadable answer failed, without its
-     content, and Hebrew (any right-to-left text) against the right edge in the bubble, the reply and the card's
-     line. Plan it with Codex first.
+   - When an answer can't be read again, look at the log for why (categories `chat` and `claude`; Console on a
+     phone shows them) and decide then whether the app should try once more by itself.
    - The production proxy goes out with the release that carries the chat, on Nadav's go-ahead.
 
 0. **Try on FitMe β:**

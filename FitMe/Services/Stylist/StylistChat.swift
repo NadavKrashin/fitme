@@ -1,5 +1,6 @@
 import FitEngine
 import Foundation
+import os
 
 /// What the stylist is told about the user for one request.
 struct ChatBrief: Sendable {
@@ -46,6 +47,24 @@ enum StylistChatError: Error, Equatable {
     case messageTooLong
     /// No words and no photo: there is nothing to answer.
     case emptyMessage
+    /// The answer came back but couldn't be used, and why: what the screen says is the same either way, the log
+    /// tells them apart.
+    case unreadableAnswer(UnreadableAnswer)
+}
+
+/// Why an answer couldn't be used, holding nothing the model wrote: safe to log.
+enum UnreadableAnswer: Equatable {
+    /// Not the JSON the schema asks for: where it broke (`DecodingError.summary`), and how long the answer was.
+    case notTheSchema(what: String, length: Int)
+    /// No words, and none of the outfits it proposed survived the checks; `proposed` counts them all.
+    case nothingToShow(proposed: Int)
+
+    var summary: String {
+        switch self {
+        case let .notTheSchema(what, length): "not the schema: \(what), \(length) characters"
+        case let .nothingToShow(proposed): "nothing to show: no words, none of \(proposed) outfits kept"
+        }
+    }
 }
 
 protocol StylistChat: Sendable {
@@ -147,7 +166,8 @@ struct ClaudeStylistChat: StylistChat {
     - no pieces from very different dress codes, like a blazer with gym shorts
 
     How to speak: short, plain and specific to the pieces, by their names. No lists of rules, no jargon. Plain \
-    text only: no Markdown, no bullet lists, no headings. It is shown as written.
+    text only: no Markdown, no bullet lists, no headings. It is shown as written. Write in the language the user \
+    last wrote in. No compliments to the user.
 
     Today's weather is given below when FitMe knows it. If it isn't given and it matters for your answer, ask the \
     user instead of guessing.
@@ -155,17 +175,21 @@ struct ClaudeStylistChat: StylistChat {
     When the user sends a photo of what they are wearing: talk about the clothes (color, fit, proportion, dress \
     code), never about the person's body or looks, and never about who they are: don't identify anyone. If \
     several people are in it, talk about the one most in view; if that's unclear, ask which one. Say what works \
-    and what to change. Suggest changes from the closet first; if the closet lacks something, say so in words.
+    and what to change. Suggest changes from the closet first; if the closet lacks something, say so in words. A \
+    photo sent without words arrives with the text "\(ChatExchange.photoOnlyText)": FitMe wrote that, not the \
+    user, so it says nothing about their language.
 
     Your answer:
-    - reply: your message to the user. Each outfit you suggest is shown as a card with its pieces and your line of \
-    why, so don't list an outfit's pieces again here: say what the outfits are for and the one thing worth knowing.
+    - reply: your message to the user, two or three sentences. Each outfit you suggest is shown as a card with its \
+    pieces and your line of why, so don't list an outfit's pieces here and don't walk through the outfits one by \
+    one: say what they are for and the one thing worth knowing, or ask the one question you need answered.
     - photo: when the user's latest message has a photo, one neutral line naming the clothes you see in it (e.g. \
     "Light blue oxford shirt, beige chinos, white sneakers"). Otherwise an empty string. If you're asking which \
     person to look at, leave it empty until you know whose outfit to describe.
     - outfits: only outfits made of the numbered closet pieces below, at most \(maxOutfits), each with the \
-    occasion it is for and one short line of why it works. Leave it empty when you're not suggesting an outfit, or \
-    when the closet can't make one; never list a piece that isn't numbered below.
+    occasion it is for and one short line of why it works, a dozen words at most, in the same language as reply. \
+    Leave it empty when you're not suggesting an outfit, or when the closet can't make one; never list a piece \
+    that isn't numbered below.
     """
 
     static func system(brief: ChatBrief, closet: NumberedCloset) -> String {
@@ -258,8 +282,12 @@ struct ClaudeStylistChat: StylistChat {
     /// Numbers back to pieces. An outfit that names a piece that isn't listed, names one twice, doesn't hold together
     /// or repeats an earlier one is dropped, not repaired.
     static func decode(_ json: String, closet: NumberedCloset, photoSent: Bool) throws -> ChatReply {
-        guard let response = try? JSONDecoder().decode(ChatResponse.self, from: Data(json.utf8)) else {
-            throw ClaudeError.invalidResponse
+        let response: ChatResponse
+        do {
+            response = try JSONDecoder().decode(ChatResponse.self, from: Data(json.utf8))
+        } catch {
+            let what = (error as? DecodingError)?.summary ?? "not decodable"
+            throw StylistChatError.unreadableAnswer(.notTheSchema(what: what, length: json.count))
         }
         var seen = Set<String>()
         let outfits = response.outfits.prefix(maxOutfits).compactMap { proposal -> ChatOutfit? in
@@ -270,8 +298,18 @@ struct ClaudeStylistChat: StylistChat {
             guard Rules.compositionViolations(of: outfit).isEmpty, seen.insert(outfit.id).inserted else { return nil }
             return ChatOutfit(outfit: outfit, occasion: proposal.occasion, why: proposal.why)
         }
+        let lookedAt = min(response.outfits.count, maxOutfits)
+        if outfits.count < response.outfits.count {
+            // How often the checks throw outfits away, to tell a weak answer from a cut list. Counts only.
+            Logger.chat.info("""
+            Outfits: \(response.outfits.count, privacy: .public) sent, \(lookedAt, privacy: .public) looked at, \
+            \(outfits.count, privacy: .public) kept
+            """)
+        }
         let text = response.reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty || !outfits.isEmpty else { throw ClaudeError.invalidResponse }
+        guard !text.isEmpty || !outfits.isEmpty else {
+            throw StylistChatError.unreadableAnswer(.nothingToShow(proposed: response.outfits.count))
+        }
         let photo = response.photo.trimmingCharacters(in: .whitespacesAndNewlines)
         return ChatReply(text: text, photoDescription: photoSent && !photo.isEmpty ? photo : nil, outfits: outfits)
     }

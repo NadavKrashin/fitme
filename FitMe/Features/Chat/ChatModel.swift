@@ -160,6 +160,10 @@ final class ChatModel {
             guard asked == conversation else { return }
             turnInFlight = nil
             Logger.chat.error("The stylist didn't answer: \(String(describing: error))")
+            if case let StylistChatError.unreadableAnswer(reason) = error {
+                // Holds no content, so it can be read on a device, where the line above shows as <private>.
+                Logger.chat.error("Unreadable answer: \(reason.summary, privacy: .public)")
+            }
             failure = ChatFailure(error)
         }
         isWaiting = false

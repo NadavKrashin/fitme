@@ -30,6 +30,7 @@ enum ChatFailure: Equatable {
         case let error as ClaudeError: self = Self.from(error)
         case is URLError: self = .offline
         case StylistChatError.messageTooLong: self = .tooLong
+        case StylistChatError.unreadableAnswer: self = .unreadable
         case is ImagePipelineError: self = .unusablePhoto
         default: self = .other
         }

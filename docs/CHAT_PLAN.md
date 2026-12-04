@@ -216,7 +216,17 @@ Each round was read line by line by the planner and reviewed by Codex; confirmed
 - **Final pass:** 5 fixed. "New chat" now cancels the turn on its way, and a cancelled request is never posted;
   a photo still being prepared can be cancelled; Retry is hidden only where a different message is needed (a
   refusal, a message too long); a failed delete says so; one test no longer leaves a task suspended.
+- **Follow-up (Hebrew on the right, shorter words, why an answer couldn't be read):** Codex on the plan changed
+  three things (the frame inside the direction override; Unicode bidi classes, not script ranges; logs built from
+  safe fields and marked public). Its review of the code: 5 points, 4 taken. The largest changed the rule itself,
+  from the first strong character to the dominant direction, so an English line that starts with a Hebrew piece
+  name stays on the left, on Today's picks too. Also: stop reasons logged by allowlist, the prompt told that a
+  photo-only message's words are FitMe's, and the demo answering in Hebrew only to Hebrew. A second pass found
+  one more point, declined below.
 - **Declined, with why:**
+  - direction per paragraph or by Unicode isolates: one block of text gets one side
+  - making the card's direction opt-in for the chat: the dominant-direction rule leaves English lines alone
+  - the demo stylist telling Hebrew letters from Hebrew punctuation: it is a canned answer for screenshots
   - a suit jacket over a one-piece as a split suit: the chat uses the engine's rule as it is
   - re-checking both permissions at the instant of posting: the gap is the fraction of a second the phone takes to
     sign, and the switch is two screens away

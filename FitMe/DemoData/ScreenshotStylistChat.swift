@@ -28,12 +28,39 @@ struct ScreenshotStylistChat: StylistChat {
         Canned(ids: ["t04", "b01", "s01"], occasion: .casual, why: "Navy over dark indigo, lifted by white sneakers."),
     ]
 
-    func reply(to _: String, photo: Data?, history _: [ChatExchange], brief: ChatBrief) async throws -> ChatReply {
+    /// The same two outfits, in Hebrew, for a message with Hebrew letters in it: what the chat looks like for someone
+    /// writing right to left. Any other language gets the English answer.
+    static let hebrewOutfits = [
+        Canned(
+            ids: outfits[0].ids,
+            occasion: outfits[0].occasion,
+            why: "הבלייזר מחדד את הצ'ינו, והמוקסינים שומרים על זה רגוע."
+        ),
+        Canned(
+            ids: outfits[1].ids,
+            occasion: outfits[1].occasion,
+            why: "כחול כהה מעל ג'ינס כהה, עם סניקרס לבנות שמרימות."
+        ),
+    ]
+
+    func reply(
+        to message: String,
+        photo: Data?,
+        history _: [ChatExchange],
+        brief: ChatBrief
+    ) async throws -> ChatReply {
         if photo != nil {
             return ChatReply(
                 text: "The fit is good and the colors are calm. To dress it up, swap the tee for a collared shirt.",
                 photoDescription: "Grey tee, dark jeans, white sneakers",
                 outfits: Self.chatOutfits([Self.photoOutfit], in: brief.closet)
+            )
+        }
+        if message.unicodeScalars.contains(where: { (0x0590 ... 0x05FF).contains($0.value) }) {
+            return ChatReply(
+                text: "שתי אפשרויות לארוחת ערב רגועה: אחת קצת יותר מסודרת ואחת קלילה. כמה קר יהיה בערב?",
+                photoDescription: nil,
+                outfits: Self.chatOutfits(Self.hebrewOutfits, in: brief.closet)
             )
         }
         return ChatReply(

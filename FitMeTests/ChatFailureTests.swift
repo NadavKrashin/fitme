@@ -56,6 +56,18 @@ struct ChatFailureTests {
         #expect(ChatFailure(error).message == message)
     }
 
+    /// An answer that came back but couldn't be used reads to the user like any unreadable answer, and can be sent
+    /// again: the reason is for the log.
+    @Test(arguments: [
+        UnreadableAnswer.notTheSchema(what: "keyNotFound reply at the top", length: 12),
+        .nothingToShow(proposed: 2)
+    ])
+    func anUnusableAnswerReadsAsUnreadable(reason: UnreadableAnswer) {
+        let failure = ChatFailure(StylistChatError.unreadableAnswer(reason))
+        #expect(failure.message == "The stylist's answer couldn't be read. Try again.")
+        #expect(failure.canRetry)
+    }
+
     @Test func claudeTurnedOffMeanwhileSaysSo() {
         #expect(ChatFailure(ClaudeError.consentNeeded).message == "Claude is off. Turn it on in Settings to chat.")
     }

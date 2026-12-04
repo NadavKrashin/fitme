@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 
 /// What a Claude request is for. The proxy counts each against its own monthly allowance.
 enum ClaudeFeature: String, Sendable {
@@ -149,7 +150,10 @@ actor ProxyAccess: ClaudeAccess {
         try ClaudeClient.check(data, response)
         guard let text = try? JSONDecoder().decode([String: String].self, from: data)["challenge"],
               let bytes = Data(base64Encoded: text)
-        else { throw ClaudeError.invalidResponse }
+        else {
+            Logger.claude.error("Attest challenge unreadable: \(data.count, privacy: .public) bytes")
+            throw ClaudeError.invalidResponse
+        }
         return (text, bytes)
     }
 
