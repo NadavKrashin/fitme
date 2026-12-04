@@ -100,23 +100,35 @@ public extension PackingOptimizer {
 
     /// A slot that lost pieces when they were left out of the bag. When only extras went, it keeps its clothes and
     /// is finished again from the bag's extras: leaving a tote behind shouldn't change what's worn. Otherwise the
-    /// best good outfit the bag has (`outfit(forSlot:)`).
+    /// best good outfit the bag has (`outfit(forSlot:)`). On a day colder than anything in the `closet` can dress,
+    /// the warmest the bag has, marked not warm enough, as packing dresses such a day (`outfitsByGroup`); when the
+    /// closet could dress it, it's left bare, since the bag is short of something the owner has.
     func redressed(
         slot index: Int,
         of slots: [TripSlot],
         trip: [TripDay],
         bag: [Item],
+        closet: [Item]? = nil,
         profile: StyleProfile? = nil
     ) -> ScoredOutfit? {
-        guard slots.indices.contains(index) else { return nil }
+        guard let group = group(forSlot: index, of: slots, trip: trip, bag: bag, profile: profile) else { return nil }
         let clothes = Outfit(items: slots[index].items).items
-        if !clothes.isEmpty, clothes.allSatisfy(bag.contains),
-           let group = group(forSlot: index, of: slots, trip: trip, bag: bag, profile: profile) {
+        if !clothes.isEmpty, clothes.allSatisfy(bag.contains) {
             let kept = Outfit(items: clothes)
             return ScoredOutfit(outfit: kept, breakdown: generator.scorer.score(kept, context: group.context))
                 .wearing(Finishing.finish(kept, from: bag, context: group.context))
         }
-        return outfit(forSlot: index, of: slots, trip: trip, bag: bag, profile: profile)
+        if let found = outfit(forSlot: index, of: slots, trip: trip, bag: bag, profile: profile) {
+            return found
+        }
+        guard let closet, !canDress(group, from: closet) else { return nil }
+        let wears = wearsInCycle(around: index, of: slots, tripLength: trip.count)
+        let warmest = generator.warmestFallback(from: bag, context: group.context, mustInclude: nil, beam: nil) {
+            group.accepts($0)
+        }
+        let pick = warmest.first { isWithinWearLimits($0.outfit, wears: wears) }
+            ?? warmest.min { leastWorn($0, $1, wears: wears) }
+        return pick.map { $0.wearing(Finishing.finish($0.outfit, from: bag, context: group.context)) }
     }
 
     /// Whether the closet at home could dress a slot the bag can't, as the packer decides it when it leaves a day

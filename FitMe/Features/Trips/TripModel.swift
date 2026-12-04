@@ -176,14 +176,13 @@ final class TripModel {
     /// Puts a packed piece under "New in your bag".
     func wearSoon(_ item: Item) {
         let pending = details.wearingSoon(item.id)
-        guard pending != details else { return }
-        commit(pending)
+        guard pending != details, commitOrRestore(pending) else { return }
         toast = Toast(symbol: "sparkles", message: "Finding a day for \(item.name.lowercased())")
     }
 
     /// Takes a piece off "New in your bag"; it stays in the bag.
     func notNow(_ itemID: String) {
-        commit(details.notWearingSoon(itemID))
+        guard commitOrRestore(details.notWearingSoon(itemID)) else { return }
         offers[itemID] = nil
     }
 
@@ -241,15 +240,6 @@ final class TripModel {
         )
         if saved {
             offers[item.id] = nil
-        }
-    }
-
-    /// When a slot comes, from day `today`: "tonight", "tomorrow", "on Day 5".
-    static func when(_ planned: PlannedOutfit, today: Int) -> String {
-        switch planned.dayIndex - today {
-        case 0: [.date, .formal].contains(planned.occasion) ? "tonight" : "today"
-        case 1: "tomorrow"
-        default: "on Day \(planned.dayIndex + 1)"
         }
     }
 
@@ -342,11 +332,7 @@ final class TripModel {
         now: Date
     ) -> Bool {
         let after = recounted(after, from: before, closet: closet)
-        guard commit(after) else {
-            details = before
-            record.details = before
-            return false
-        }
+        guard commitOrRestore(after) else { return false }
         if var toast {
             toast.undo = { [weak self] in self?.undo(from: before, to: after, closet: closet, now: now) }
             self.toast = toast
@@ -372,6 +358,17 @@ final class TripModel {
         return recounted
     }
 
+    /// Saves `updated`; when it can't be saved, the trip is left as it was.
+    private func commitOrRestore(_ updated: TripDetails) -> Bool {
+        let before = details
+        guard commit(updated) else {
+            details = before
+            record.details = before
+            return false
+        }
+        return true
+    }
+
     @discardableResult
     private func commit(_ updated: TripDetails) -> Bool {
         details = updated
@@ -382,6 +379,17 @@ final class TripModel {
         } catch {
             Logger.trips.error("Couldn't save the trip: \(String(describing: error))")
             return false
+        }
+    }
+}
+
+extension TripModel {
+    /// When a slot comes, from day `today`: "tonight", "tomorrow", "on Day 5".
+    static func when(_ planned: PlannedOutfit, today: Int) -> String {
+        switch planned.dayIndex - today {
+        case 0: [.date, .formal].contains(planned.occasion) ? "tonight" : "today"
+        case 1: "tomorrow"
+        default: "on Day \(planned.dayIndex + 1)"
         }
     }
 }

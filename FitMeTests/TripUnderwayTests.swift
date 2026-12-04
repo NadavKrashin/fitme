@@ -7,35 +7,9 @@ import Testing
 /// During the trip, the bag changes and the days don't replan: a new piece waits under "New in your bag" until the
 /// owner picks a day for it, and a piece left out changes only the days to come that wore it.
 @MainActor
-struct TripUnderwayTests {
+struct TripUnderwayTests: TripUnderwayTesting {
     let closet = try! DemoCloset.items()
     let container = try! Persistence.makeInMemoryContainer()
-
-    /// Day 2 of the fixture trip (index 1), at noon UTC: the same date in any time zone the tests run in.
-    let onDayTwo = TripFixtures.day(2).addingTimeInterval(12 * 3600)
-    /// Day 3 (index 2).
-    let onDayThree = TripFixtures.day(3).addingTimeInterval(12 * 3600)
-
-    private func model(
-        _ edit: (inout TripDetails) -> Void = { _ in },
-        save: @escaping (ModelContext) throws -> Void = { try $0.save() }
-    ) async -> TripModel {
-        var details = await TripPlanner().pack(TripFixtures.trip(), closet: closet, profile: StyleProfile())
-        edit(&details)
-        let record = TripRecord(details: details)
-        container.mainContext.insert(record)
-        return TripModel(
-            record: record,
-            planner: TripPlanner(),
-            reviewer: FakeCapsuleReviewer(),
-            context: container.mainContext,
-            save: save
-        )
-    }
-
-    private func unpacked(_ model: TripModel, _ category: ItemCategory = .top) throws -> Item {
-        try #require(closet.first { $0.category == category && !model.details.packedItemIDs.contains($0.id) })
-    }
 
     // MARK: Adding to the bag
 
@@ -272,121 +246,5 @@ struct TripUnderwayTests {
         fails.value = false
         #expect(model.addBought(shirt.id, now: onDayTwo))
         #expect(model.details.boughtOnTrip == [shirt.id])
-    }
-
-    // MARK: Review fixes
-
-    /// A piece under "New in your bag" that a repack left out is offered nowhere, and the repack drops it.
-    @Test func aPendingPieceNoLongerInTheBagIsNotOffered() async throws {
-        let gone = try #require(closet.first { $0.category == .top })
-        let model = await model { details in
-            details.packedItemIDs.removeAll { $0 == gone.id }
-            details.wearSoon = [gone.id]
-        }
-
-        model.refreshOffers(closet: closet, now: onDayTwo)
-
-        #expect(model.details.pendingWearSoon.isEmpty)
-        #expect(model.offers[gone.id] == nil)
-        var stale = TripFixtures.trip()
-        stale.wearSoon = ["not-in-the-closet"]
-        let repacked = await TripPlanner().pack(stale, closet: closet, profile: StyleProfile())
-        #expect(repacked.wearSoon.isEmpty)
-    }
-
-    /// With every pair of shoes taken out, the days to come can't be dressed from the bag, though the closet at
-    /// home could: they say so, as a packed trip does. The bag then makes no outfits.
-    @Test func takingOutEveryPairOfShoesLeavesDaysTheClosetCouldDress() async throws {
-        let model = await model()
-        let byID = Dictionary(uniqueKeysWithValues: closet.map { ($0.id, $0) })
-        let shoes = model.details.packedItemIDs.compactMap { byID[$0] }.filter { $0.category == .shoes }
-        let countBefore = model.details.outfitCount
-        try #require(!shoes.isEmpty && countBefore > 0)
-
-        for pair in shoes {
-            await model.leaveOut(pair, closet: closet, now: onDayTwo)
-        }
-
-        let toCome = model.details.outfits.filter { $0.dayIndex >= 1 }
-        #expect(toCome.allSatisfy { !$0.isCovered && $0.needsUnpackedPieces })
-        #expect(model.details.outfitCount == 0)
-        #expect(model.details.uncoveredNotes(now: onDayTwo).last?.hasSuffix("Add a piece you have with you.") == true)
-    }
-
-    @Test func aPieceThatMakesNewOutfitsRaisesTheCount() async throws {
-        let model = await model()
-        let before = model.details.outfitCount
-        let shirt = try unpacked(model)
-
-        await model.bring([shirt], closet: closet, now: onDayTwo)
-
-        #expect(model.details.outfitCount > before)
-        let undo = try #require(model.toast?.undo)
-        undo()
-        #expect(model.details.outfitCount == before)
-    }
-
-    /// The same bag counted again mid-trip gives the number packing gave.
-    @Test func theCountMatchesPacking() async {
-        let model = await model()
-
-        let recounted = TripPlanner().outfitCount(of: model.details, closet: closet, profile: StyleProfile())
-
-        #expect(recounted == model.details.outfitCount)
-    }
-
-    /// A suggestion that couldn't be saved stays, so it can be applied again; during the trip and before it.
-    @Test func aSuggestionThatCouldntBeSavedStays() async {
-        let fails = Box(true)
-        let save = { (context: ModelContext) in
-            if fails.value {
-                throw CocoaError(.fileWriteOutOfSpace)
-            }
-            try context.save()
-        }
-        for now in [onDayTwo, TripFixtures.now] {
-            fails.value = true
-            let model = await model(save: save)
-            await model.askForReview(closet: closet)
-            guard case let .reviewed(review) = model.review, let change = review.changes.first else {
-                Issue.record("expected a suggestion")
-                return
-            }
-
-            await model.apply(change, closet: closet, now: now)
-            #expect(model.review == .reviewed(review), "kept after a failed save")
-
-            fails.value = false
-            await model.apply(change, closet: closet, now: now)
-            #expect(model.review == .reviewed(CapsuleReview(verdict: review.verdict, changes: [])))
-        }
-    }
-
-    /// No laundry, and the packed bag has a top for each day. Taking out the top of a day to come leaves that day
-    /// in an outfit that repeats a top, as packing would, not bare (found in the Simulator, 2026-12-04).
-    @Test func takingOutADaysOnlyTopRepeatsOneRatherThanLeavingItBare() async throws {
-        let model = await model()
-        let byID = Dictionary(uniqueKeysWithValues: closet.map { ($0.id, $0) })
-        let last = try #require(model.details.outfits.indices.last)
-        let top = try #require(model.details.outfits[last].itemIDs.compactMap { byID[$0] }.first {
-            $0.category == .top || $0.category == .onePiece
-        })
-
-        await model.leaveOut(top, closet: closet, now: onDayTwo)
-
-        let redressed = model.details.outfits[last]
-        #expect(redressed.isCovered, "the bag still dresses the day")
-        #expect(!redressed.itemIDs.contains(top.id))
-        #expect(redressed.repeatsAPiece, "Repeats a top")
-        #expect(!model.details.uncoveredNotes(now: onDayTwo).contains { $0.contains("nothing from your bag") })
-    }
-
-    @Test func leavingOutBeforeTheTripStillSaysItStaysHome() async throws {
-        let model = await model()
-        let item = try #require(closet.first { $0.id == model.details.packedItemIDs[0] })
-
-        await model.leaveOut(item, closet: closet, now: TripFixtures.now)
-
-        #expect(model.toast?.message == "\(item.name) stays home")
     }
 }

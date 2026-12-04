@@ -27,7 +27,10 @@ extension TripPlanner {
     }
 
     /// The bag without `removed`. Only slots from day `today` on, not worn yet, that wore one of them are dressed
-    /// again; one the bag can't dress is left uncovered. Worn outfits and the days gone by stay as they were.
+    /// again; one the bag can't dress is left uncovered. Worn outfits and the days gone by stay as they were. Pieces
+    /// under "New in your bag" go only where they're already planned: an added piece changes no outfit until the
+    /// owner picks one. What was
+    /// bought on the trip stays bought, though it's out of the bag.
     func leavingOut(
         _ removed: Set<String>,
         in details: TripDetails,
@@ -40,10 +43,10 @@ extension TripPlanner {
         updated.wearSoon.removeAll { removed.contains($0) }
         updated.mustPackItemIDs.subtract(removed)
         updated.checkedOff.subtract(removed)
-        updated.boughtOnTrip.subtract(removed)
 
         let itemsByID = Self.packableByID(closet)
-        let bag = updated.packedItemIDs.compactMap { itemsByID[$0] }
+        let pending = Set(updated.pendingWearSoon)
+        let wholeCloset = Array(itemsByID.values)
         let packer = PackingOptimizer(generator: generator, options: options(for: details))
         let trip = Self.engineDays(updated)
         for index in updated.outfits.indices {
@@ -52,14 +55,26 @@ extension TripPlanner {
             else { continue }
             // Each slot is dressed with what the ones before it now wear, so the laundry limits hold.
             let slots = Self.slots(of: updated, itemsByID: itemsByID)
-            let outfit = packer.redressed(slot: index, of: slots, trip: trip, bag: bag, profile: profile)
+            // A piece under "New in your bag" isn't put into a day he hasn't chosen it for; one already planned on
+            // this day stays usable there, so a day that only lost its tote keeps its clothes.
+            let bag = updated.packedItemIDs
+                .filter { !pending.contains($0) || planned.itemIDs.contains($0) }
+                .compactMap { itemsByID[$0] }
+            let outfit = packer.redressed(
+                slot: index,
+                of: slots,
+                trip: trip,
+                bag: bag,
+                closet: wholeCloset,
+                profile: profile
+            )
             // Undressed, it says whether the closet at home has what it takes, as a packed day does.
             let closetCould = outfit == nil && packer.closetCouldDress(
                 slot: index,
                 of: slots,
                 trip: trip,
                 bag: bag,
-                closet: Array(itemsByID.values),
+                closet: wholeCloset,
                 profile: profile
             )
             updated = Self.dressing(

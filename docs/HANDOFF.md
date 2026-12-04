@@ -1113,6 +1113,14 @@ an Opus builder in three rounds, each reviewed line by line here and once by Cod
   trip.
 - **Found in the Simulator and fixed:** the first version left today bare after taking out its top on a no-laundry
   trip (every other top was planned elsewhere), and said the bag had nothing.
+- **Codex's review of the pushed commit (9c61108) and the fixes after it** (the first push went out after Codex had
+  reviewed only the first round; Nadav asked, and every round now gets one): pieces under New in your bag are never
+  put into a day automatically (they were by the stylist's Apply), except on a day that already wore them; a day
+  colder than the closet can dress keeps the warmest the bag has, marked too cold, instead of going bare; a bought
+  piece stays bought when taken out; Wear it soon and Not now roll back when the save fails. Declined: moving the
+  slot search off the main actor and sharing one closet search for an uncovered day (milliseconds), re-checking the
+  trip's phase when a purchase is added past midnight on its last day, and a different note for an uncovered day when
+  a pending piece in the bag could dress it (its card offers that day).
 - **Not verified:** on a phone; the "No other day works" and "Nothing in your bag goes with it yet" states, the
   "Your days changed" re-offer, Undo of Use this outfit, a failed save (tests only); dark mode, VoiceOver.
 - **Left out on purpose:** Edit trip during a trip still repacks from the whole closet and can move worn outfits when

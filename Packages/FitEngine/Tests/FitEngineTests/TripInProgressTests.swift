@@ -229,4 +229,20 @@ struct TripInProgressTests {
         #expect(count(bag.filter { $0.category != .shoes }) == 0, "nothing is an outfit without shoes")
         #expect(count(bag) == packer().plan(packed: bag, trip: trip).outfitCount, "counted as packing counts")
     }
+
+    /// Colder than anything in the closet: a day that lost its jacket is dressed in the warmest left in the bag,
+    /// marked not warm enough, as packing dresses such a day. When the closet at home could dress it, it's left
+    /// bare instead: the bag is short, not the closet.
+    @Test func aDayColderThanTheClosetGetsTheWarmestTheBagHas() throws {
+        let trip = Fixtures.days(1, weather: Weather(feelsLikeC: -2), occasions: [.casual])
+        let slots = [slot(0, ["t18", "b01", "s02", "o05"])]
+        let bag = ["t01", "b01", "s02"].map(Fixtures.item)
+
+        let fromThisCloset = try #require(packer().redressed(slot: 0, of: slots, trip: trip, bag: bag, closet: bag))
+        let fromAFullCloset = packer().redressed(slot: 0, of: slots, trip: trip, bag: bag, closet: Fixtures.closet)
+
+        #expect(!fromThisCloset.isWarmEnough)
+        #expect(fromThisCloset.outfit.items.allSatisfy(bag.contains))
+        #expect(fromAFullCloset == nil)
+    }
 }
