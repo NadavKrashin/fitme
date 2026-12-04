@@ -126,10 +126,10 @@ struct StoreCheckModelTests: StoreCheckTesting {
 
         await check.check(load(photo), closet: closet)
 
-        let notRead = try #require(notRead(check))
-        #expect(notRead.opensSettings == failure.opensSettings)
-        #expect(notRead.canRetry == failure.canRetry)
-        #expect(!notRead.message.contains("by hand"), "\(notRead.message)")
+        let shown = try #require(notRead(check))
+        #expect(shown.opensSettings == failure.opensSettings)
+        #expect(shown.canRetry == failure.canRetry)
+        #expect(!shown.message.contains("by hand"), "\(shown.message)")
         #expect(check.photo != nil, "the photo is kept to fill in by hand")
         #expect(considered.total == 0)
     }
