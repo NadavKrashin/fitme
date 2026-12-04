@@ -75,7 +75,9 @@ struct OpenMeteoTripWeather: PlaceSearching, TripWeatherProviding {
         guard let horizon = calendar.date(byAdding: .day, value: Self.forecastHorizonDays, to: today) else {
             throw WeatherError.unavailable
         }
-        let forecastDays = days.filter { $0 >= today && $0 <= horizon }
+        // By date: a trip day is kept at noon.
+        let forecastDays = days
+            .filter { calendar.startOfDay(for: $0) >= today && calendar.startOfDay(for: $0) <= horizon }
         let typicalDays = days.filter { !forecastDays.contains($0) }
 
         var byDay: [String: DailyWeather] = [:]

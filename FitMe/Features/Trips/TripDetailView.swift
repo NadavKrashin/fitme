@@ -122,7 +122,7 @@ private struct TripDetailContent: View {
 
     private func daySection(_ day: Int, itemsByID: [String: Item], recordsByID: [String: ItemRecord]) -> some View {
         let plan = model.details.days[day]
-        let isPast = Calendar.current.startOfDay(for: .now) >= plan.date
+        let isPast = model.details.hasBegun(day: day)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Day \(day + 1)")

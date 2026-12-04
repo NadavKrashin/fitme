@@ -128,6 +128,8 @@ struct TripDetails: Codable, Hashable, Sendable {
     /// Packing-list entries already in the bag: item ids and essential names.
     var checkedOff: Set<String> = []
     var debrief: TripDebrief?
+    /// Written with every trip: its days are kept at noon. Trips saved before have them at midnight.
+    let daysAtNoon = true
 
     var endDate: Date {
         days.last?.date ?? startDate
@@ -147,7 +149,7 @@ struct TripDetails: Codable, Hashable, Sendable {
     /// its weather while its date is unchanged.
     func laidOut(calendar: Calendar = .current) -> TripDetails {
         var copy = self
-        let start = calendar.startOfDay(for: startDate)
+        let start = Self.tripDay(startDate, calendar: calendar)
         let stopByDay = stops.flatMap { Array(repeating: $0.id, count: max($0.nights, 1)) }
         let dayCount = stopByDay.count + 1
         copy.startDate = start
@@ -164,7 +166,8 @@ struct TripDetails: Codable, Hashable, Sendable {
             )
             if let old = days[safe: index], old.stopID == stopID {
                 day.occasions = old.occasions
-                if old.date == date {
+                // The same date, though laid out again in another time zone it's a different instant.
+                if calendar.isDate(old.date, inSameDayAs: date) {
                     day.weather = old.weather
                 }
             }
@@ -184,6 +187,12 @@ struct TripDetails: Codable, Hashable, Sendable {
 
     enum Phase {
         case upcoming, ongoing, finished
+    }
+
+    /// Whether day `index` has come: its outfits can be marked worn.
+    func hasBegun(day index: Int, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard let day = days[safe: index] else { return false }
+        return calendar.startOfDay(for: now) >= calendar.startOfDay(for: day.date)
     }
 
     /// The day index of `now` while the trip is on.
@@ -219,9 +228,31 @@ struct TripDetails: Codable, Hashable, Sendable {
 }
 
 extension TripDetails {
+    /// Trip days are calendar dates, not instants, and each is kept at noon on its date. Noon is the same date
+    /// anywhere within 12 hours of where the trip was planned. Midnight, kept until December 2026, was the evening
+    /// before anywhere to the west: a trip planned at home for December 3 to 6 read December 2 to 5 in Milan.
+    static func tripDay(_ date: Date, calendar: Calendar) -> Date {
+        calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
+    }
+
+    /// A day kept at midnight where the trip was planned, from before days were kept at noon: the nearest midnight
+    /// here is that date. Right wherever the trip is read within 12 hours of where it was planned.
+    static func dayKeptAtMidnight(_ date: Date, calendar: Calendar) -> Date {
+        let start = calendar.startOfDay(for: date)
+        guard let next = calendar.date(byAdding: .day, value: 1, to: start) else { return tripDay(
+            date,
+            calendar: calendar
+        ) }
+        let nearest = date.timeIntervalSince(start) < next.timeIntervalSince(date) ? start : next
+        return tripDay(nearest, calendar: calendar)
+    }
+
+    /// The calendar a decoder reads days kept at midnight with; `Calendar.current` unless a test sets another.
+    static let calendarKey = CodingUserInfoKey(rawValue: "FitMe.TripDetails.calendar")
+
     private enum CodingKeys: String, CodingKey {
         case startDate, stops, laundry, luggage, days, packedItemIDs, mustPackItemIDs, outfits, outfitCount,
-             checkedOff, debrief
+             checkedOff, debrief, daysAtNoon
     }
 
     /// Trips are stored as JSON, so fields added later decode with their defaults from older trips.
@@ -238,5 +269,12 @@ extension TripDetails {
         outfitCount = try container.decode(Int.self, forKey: .outfitCount)
         checkedOff = try container.decode(Set<String>.self, forKey: .checkedOff)
         debrief = try container.decodeIfPresent(TripDebrief.self, forKey: .debrief)
+        if try container.decodeIfPresent(Bool.self, forKey: .daysAtNoon) != true {
+            let calendar = Self.calendarKey.flatMap { decoder.userInfo[$0] } as? Calendar ?? .current
+            startDate = Self.dayKeptAtMidnight(startDate, calendar: calendar)
+            for index in days.indices {
+                days[index].date = Self.dayKeptAtMidnight(days[index].date, calendar: calendar)
+            }
+        }
     }
 }

@@ -995,6 +995,23 @@ another section, then jumped.
 - **TestFlight:** runs 47230141451 and 47231260870 deployed, so FitMe β has the hanger icon, the redesigned Your
   style and the Settings-only entry. This fix goes up with its own push.
 
+## A trip a day early abroad (2026-12-04)
+
+Nadav, on day 2 of Milan (planned at home for December 3 to 6): the trip read "Dec 2 – 5", and "Today in Milan"
+showed day 3's outfit.
+
+- **Cause:** trip days were kept as midnight in the planning time zone. Midnight in Israel is 11 pm the day before
+  in Milan, so every date and "today" slid one day.
+- **Fix:** days are kept at noon on their dates; trips saved before are repaired when they're read (nearest
+  midnight, then noon). "Wear this" and the weather lookup compare by date. Why noon and its limit (12 hours from
+  where the trip was planned): [DECISIONS.md](DECISIONS.md).
+- **Tests:** `aTripPlannedAtHomeKeepsItsDatesAbroad` (Jerusalem → Rome) failed first with the old code: days 2 to 5,
+  and the wrong day for December 4. `tripsKeptAtMidnightReadOnTheirOwnDates` (an old trip opened in Milan, saved
+  and read back at home) was written with the fix. Two existing assertions now expect noon.
+- **Verified:** `make lint test` and `make verify-release` pass.
+- **Not verified:** nothing on screen. The Simulator wasn't run in another time zone; the tests use explicit
+  calendars. Nadav's own trip is repaired only once FitMe β has this build.
+
 ## Next steps, in order
 
 0. **Decisions from Nadav:**

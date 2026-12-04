@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-04: Trip days are kept at noon on their dates
+
+- **Context:** Nadav, on day 2 of a trip to Milan planned at home for December 3 to 6: the trip read December 2 to
+  5, and "Today in Milan" showed day 3's outfit. Each day was kept as midnight where it was planned, which is 11 pm
+  the evening before in Milan.
+- **Decision:** a trip day is a calendar date, kept as noon on that date (`TripDetails.tripDay`). Noon reads as the
+  same date anywhere within 12 hours of where it was planned. Everything that compares days does it by date
+  (`startOfDay`, `isDate(_:inSameDayAs:)`), never by instant.
+- **Trips saved before:** their JSON has no `daysAtNoon`. On decode, each day is rounded to the nearest midnight in
+  the current time zone and moved to noon, which recovers the planned date within the same 12 hours.
+- **Not chosen:** keeping year, month and day as their own type, which is exact everywhere. It would change every
+  screen, the planner and the weather lookup, during a trip that's under way. Noon covers everything short of
+  crossing more than 12 hours.
+
 ### 2026-12-04: Insights works out a closet once, and keeps its page up while it works out a new one
 
 - **Context:** Nadav sent a screen recording: coming back to Insights from a piece blanked the page or jumped to

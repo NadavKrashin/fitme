@@ -5,6 +5,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- A trip keeps its dates when you travel to another time zone. A trip planned at home for December 3 to 6 showed
+  December 2 to 5 in Milan, and "Today in Milan" showed the next day's outfit. Trips you already planned are put
+  right when they open.
 - Coming back to Closet → Insights from a piece no longer blanks the page or jumps to another spot: you're where
   you left it. After you edit, delete or wear a piece, the page stays up while it updates.
 - Your style, and the same question when you first open FitMe, is calmer to look at:

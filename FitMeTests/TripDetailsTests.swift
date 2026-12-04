@@ -9,8 +9,9 @@ struct TripDetailsTests {
     @Test func oneDayPerNightPlusTheDayHome() {
         let details = TripFixtures.trip(nights: 4)
         #expect(details.days.count == 5)
-        #expect(details.days.first?.date == TripFixtures.day(1))
-        #expect(details.endDate == TripFixtures.day(5))
+        // Kept at noon on their dates.
+        #expect(details.days.first?.date == TripFixtures.day(1).addingTimeInterval(12 * 3600))
+        #expect(details.endDate == TripFixtures.day(5).addingTimeInterval(12 * 3600))
     }
 
     @Test func travelDaysAreTheFirstTheLastAndEachMove() {
@@ -34,6 +35,40 @@ struct TripDetailsTests {
 
         details.startDate = TripFixtures.day(10)
         #expect(details.laidOut(calendar: calendar).days.allSatisfy { $0.weather == .unknown }, "new dates")
+    }
+
+    static func calendar(in zone: String) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone)!
+        return calendar
+    }
+
+    static let home = calendar(in: "Asia/Jerusalem")
+    static let milan = calendar(in: "Europe/Rome")
+
+    /// Nadav planned Milan at home for December 3 to 6 and opened it in Milan, an hour behind: every day showed one
+    /// early, and on day 2 "Today in Milan" showed day 3's outfit (2026-12-04).
+    @Test func aTripPlannedAtHomeKeepsItsDatesAbroad() throws {
+        let start = try #require(Self.home.date(from: DateComponents(year: 2026, month: 12, day: 3)))
+        var details = TripDetails(startDate: start, stops: [TripStop(place: TripFixtures.lisbon, nights: 3)])
+            .laidOut(calendar: Self.home)
+        for index in details.days.indices {
+            details.days[index].weather = FakeTripWeather().day
+        }
+
+        #expect(details.days.map { Self.milan.component(.day, from: $0.date) } == [3, 4, 5, 6])
+        let secondMorning = try #require(
+            Self.milan.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 10))
+        )
+        #expect(details.dayIndex(of: secondMorning, calendar: Self.milan) == 1)
+        // "Wear this" opens on the day itself, not before.
+        #expect(details.hasBegun(day: 1, now: secondMorning, calendar: Self.milan))
+        #expect(!details.hasBegun(day: 2, now: secondMorning, calendar: Self.milan))
+
+        // Laid out again in Milan, after an edit: the same dates, and the weather kept.
+        let relaidOut = details.laidOut(calendar: Self.milan)
+        #expect(relaidOut.days.map { Self.milan.component(.day, from: $0.date) } == [3, 4, 5, 6])
+        #expect(relaidOut.days.allSatisfy { $0.weather == FakeTripWeather().day })
     }
 
     /// A plan the bag can't dress isn't blamed on the closet (Codex review, 2026-12-03).
@@ -95,6 +130,40 @@ struct TripStorageCompatibilityTests {
         let json = #"{"dayIndex":2,"occasion":"casual","itemIDs":["t01","b01"]}"#
         let planned = try JSONDecoder().decode(PlannedOutfit.self, from: Data(json.utf8))
         #expect(planned == PlannedOutfit(dayIndex: 2, occasion: .casual, itemIDs: ["t01", "b01"]))
+    }
+
+    /// Trips saved before days were kept at noon have them at midnight where they were planned. Nadav's Milan
+    /// trip, planned at home for December 3 to 6 and opened in Milan, must read December 3 to 6, and stay so once
+    /// saved again and read back at home.
+    @Test func tripsKeptAtMidnightReadOnTheirOwnDates() throws {
+        let home = TripDetailsTests.home, milan = TripDetailsTests.milan
+        let start = try #require(home.date(from: DateComponents(year: 2026, month: 12, day: 3)))
+        var old = TripDetails(startDate: start, stops: [TripStop(place: TripFixtures.lisbon, nights: 3)])
+        old.days = try (0 ..< 4).map { offset in
+            try TripDayPlan(
+                date: #require(home.date(byAdding: .day, value: offset, to: start)),
+                stopID: old.stops[0].id,
+                occasions: [.casual],
+                weather: .unknown
+            )
+        }
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as? [String: Any])
+        json["daysAtNoon"] = nil
+        let saved = try JSONSerialization.data(withJSONObject: json)
+
+        let inMilan = JSONDecoder()
+        try inMilan.userInfo[#require(TripDetails.calendarKey)] = milan
+        let read = try inMilan.decode(TripDetails.self, from: saved)
+
+        #expect(milan.component(.day, from: read.startDate) == 3)
+        #expect(read.days.map { milan.component(.day, from: $0.date) } == [3, 4, 5, 6])
+        let secondMorning = try #require(milan.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 10)))
+        #expect(read.dayIndex(of: secondMorning, calendar: milan) == 1)
+
+        let atHome = JSONDecoder()
+        try atHome.userInfo[#require(TripDetails.calendarKey)] = home
+        let back = try atHome.decode(TripDetails.self, from: JSONEncoder().encode(read))
+        #expect(back.days.map { home.component(.day, from: $0.date) } == [3, 4, 5, 6])
     }
 
     /// Trips saved before "bringing for sure" existed must still load, with nothing marked.
