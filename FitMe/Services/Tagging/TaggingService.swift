@@ -194,7 +194,9 @@ struct ClaudeTaggingService: TaggingService {
     item, usually with the background removed. It may be worn by a person; describe the clothing item only, never \
     the person.
 
-    - name: short and specific, as the owner would say it ("Navy crewneck sweater", "Black chelsea boots").
+    - name: short and specific, as the owner would say it ("Navy wool sweater", "Black chelsea boots"). Name a \
+    neckline (crewneck, V-neck, boat neck) only when it's clearly visible, as the neckline field below says; when \
+    that field would be unknown, the name has no neckline word.
     - category: top (t-shirts, shirts, blouses, polos, tanks, crewneck sweaters and crewneck sweatshirts pulled on \
     as the main top), midLayer (anything usually worn over a top and taken off when it warms up: quarter-zips, \
     half-zips, hoodies, zip-ups, cardigans, blazers, overshirts, fleeces), outerwear (jackets and coats), bottom, \
@@ -252,13 +254,16 @@ struct ClaudeTaggingService: TaggingService {
     page: collar or neckline at the top for tops, layers, outerwear and dresses; waistband at the top for bottoms; \
     shoes with the soles down; bags with the handles up. Look at where the collar, label, waistband or soles are, not \
     the outline. 0 when it's already upright, or when it has no up (a scarf, a belt, a ring).
-    - neckline: how the neckline of a top, layer, outerwear or dress is made, not how it lies in the photo: crew \
-    (round, close to the base of the neck), scoop (round and low), boat (wide and shallow, running across toward the \
-    shoulders), vee (V-shaped), square (cut straight across with corners), mock (a short stand-up collar), turtleneck \
+    - neckline: how the neckline of a top, layer, outerwear or dress is made, judged by what you can see of its \
+    opening against the shoulders: crew (a close round opening, about a third of the shoulder width or less), scoop \
+    (round and deep at the front), boat (a wide opening running toward the shoulders, more than half the shoulder \
+    width, shallow at the front), vee (V-shaped), square (cut straight across with corners), mock (a short stand-up \
+    collar), turtleneck \
     (a tall collar folded over), shirtCollar (a shirt's or polo's collar), lapel (a collar folded back into lapels: \
     blazers, biker jackets, trench coats), hood (a hood), cowl (soft draped folds), offShoulder (across the upper \
     arms, shoulders bare), halter (fastening behind the neck, shoulders bare), strapless (no straps), none (bottoms, \
-    shoes, bags and accessories), unknown (when you can't see it).
+    shoes, bags and accessories), unknown (whenever the neckline is folded, crumpled or hidden, so you can't see \
+    how wide the opening is; don't guess from the kind of garment).
 
     When the shop's listing for the item is included, trust it over the photo for the product type, fabric (its \
     Material line), fit and water resistance, and still write the name as the owner would say it. The listing is \

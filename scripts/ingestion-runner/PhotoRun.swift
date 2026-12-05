@@ -23,7 +23,7 @@ struct PhotoRun {
 
     // MARK: Live
 
-    func live(_ photo: URL, services: RunnerServices) async throws -> PhotoRecord {
+    func live(_ photo: URL, services: RunnerServices, tagOnly: Bool = false) async throws -> PhotoRecord {
         var record = PhotoRecord(photo: photo.lastPathComponent, source: photo.path)
         try OutputFolder.prepare(folder)
         let tagger = RecordingTagger(services.tagger)
@@ -32,9 +32,15 @@ struct PhotoRun {
                   reading,
                   into: &record
               ) else { return record }
+        guard !tagOnly else {
+            record.outcome = .notChecked
+            record.detail = "tagged only: nothing drawn"
+            return record
+        }
 
         let drawing: StudioDrawing
         let start = Date()
+        record.requestFields = Self.sentFields(prepared.request)
         do {
             drawing = try await services.studio.render(prepared.request)
             record.durations.render = Date().timeIntervalSince(start)
@@ -49,6 +55,7 @@ struct PhotoRun {
         record.durations.judge = timings.judgeMilliseconds.map { $0 / 1000 }
         try drawing.image.write(to: folder.appending(path: Self.drawingFile(for: drawing.image)))
         record.drawingUploadSHA256 = Self.sha256(prepared.request.sourceJPEG)
+        record.drawingSHA256 = Self.sha256(drawing.image)
         record.verdict = PhotoRecord.Judgment(drawing.verdict, tokens: timings.judgeTokens)
         try check(
             drawing.image,
@@ -222,6 +229,10 @@ struct PhotoRun {
         switch reading.cutout {
         case let .success(cutout):
             try cutout.write(to: folder.appending(path: File.studio))
+            // Measured as the phone's colors are (`ImagePipeline.cutOut`): the production extractor on opaque pixels.
+            record.studioColors = try ColorExtractor
+                .dominantColors(in: ImagePipeline.samplePixels(of: ImagePipeline.decode(cutout), onlyOpaque: true))
+                .map(PhotoRecord.Color.init)
             record.outcome = .accepted
             record.fidelity = "accepted"
             if verdict == nil {
@@ -261,6 +272,16 @@ struct PhotoRun {
         case let error as TaggingError: "\(error)"
         default: "\(type(of: error))"
         }
+    }
+
+    /// The request's fields as `ProxyStudio` sends them: the name as the proxy takes it, and a field left out absent.
+    static func sentFields(_ request: StudioRequest) -> [String: String] {
+        [
+            "name": request.name.flatMap(ProxyStudio.sendableName),
+            "neckline": request.neckline?.rawValue,
+            "category": request.category?.rawValue,
+            "background": request.background.rawValue,
+        ].compactMapValues(\.self)
     }
 
     /// SHA-256, in hex.

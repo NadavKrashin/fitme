@@ -29,8 +29,8 @@ ALLOWED_MODELS = "claude-opus-5-5"
 ALLOWANCE = '{"tag":200,"stylist":60,"bag":20,"chat":150,"studio":100}'
 # The Simulator and the ingestion runner (make ingestion-run) have no App Attest; they get an allowance by install
 # ID. Tags and studio photos are higher than the rest so the runner can take a test set of about 18 photos through
-# the whole chain a few times a month.
-UNATTESTED_ALLOWANCE = '{"tag":150,"stylist":10,"bag":5,"chat":30,"studio":100}'
+# the whole chain several times a month, with its judge-only calls (each counts as a studio use).
+UNATTESTED_ALLOWANCE = '{"tag":300,"stylist":10,"bag":5,"chat":30,"studio":300}'
 DAILY_TOKEN_CAP = "2000000"
 # Studio photos: Google's image model, and how many it may draw a day across every device (about $0.04 each).
 STUDIO_MODEL = "gemini-nano-banana-2.1"

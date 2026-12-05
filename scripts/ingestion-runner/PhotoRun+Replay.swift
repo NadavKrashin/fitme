@@ -1,3 +1,4 @@
+import FitEngine
 import Foundation
 
 /// The local stages again, on what an earlier run saved.
@@ -46,7 +47,7 @@ extension PhotoRun {
         }
         record.background = saved.drawnOn
         (record.border, record.palettes, record.fidelity, record.addsColor) = (nil, nil, nil, nil)
-        (record.outcome, record.detail, record.durations.studioCutout) = (nil, nil, nil)
+        (record.outcome, record.detail, record.durations.studioCutout, record.studioColors) = (nil, nil, nil, nil)
         if !stages.contains(.phone) {
             try keep(saved, into: home)
         }
@@ -54,10 +55,13 @@ extension PhotoRun {
         let verdict: StudioVerdict?
         do {
             verdict = try await self.verdict(on: drawn, saved: saved, judge: judge, into: &record)
-        } catch RunnerError.unpairedDrawing {
-            (record.outcome, record.verdict, record.durations.judge) = (.drawingUnpaired, nil, nil)
-            record.detail = "not judged again: the upload beside the drawing isn't known to be the one it was drawn " +
-                "from (no pair recorded, or another upload)"
+        } catch let RunnerError.unpairedDrawing(reason) {
+            // The verdict it had is kept as history only, and the drawing is marked: no later replay accepts it, so a
+            // drawing judged different can't pass as one from before the judge.
+            record.verdictHistory = saved.record.verdict ?? saved.record.earlierStudio?.verdict
+                ?? saved.record.verdictHistory
+            (record.verdict, record.failedPairing, record.outcome) = (nil, reason, .drawingUnpaired)
+            record.detail = "not judged again: \(reason)"
             return record
         } catch {
             record.outcome = .judgeUnavailable
@@ -93,7 +97,13 @@ extension PhotoRun {
         try copyIfThere(saved.drawingFolder.appending(path: File.upload), into: keep)
         try Self.drawing(in: saved.drawingFolder).map { try copyIfThere($0, into: keep) }
         try saved.studioFile.map { try copyIfThere($0, into: keep) }
-        record.drawingUploadSHA256 = earlierRecord.drawingUploadSHA256
+        (record.drawingUploadSHA256, record.drawingSHA256) = (
+            earlierRecord.drawingUploadSHA256,
+            earlierRecord.drawingSHA256
+        )
+        // The drawing's history goes with it: its pair check, its earlier verdict, and the fields it was drawn with.
+        (record.failedPairing, record.verdictHistory) = (earlierRecord.failedPairing, earlierRecord.verdictHistory)
+        record.requestFields = earlierRecord.requestFields
         guard let tagging = earlierRecord.tagging else {
             record.outcome = .taggingFailed
             record.detail = "no saved tagging answer"
@@ -161,22 +171,30 @@ extension PhotoRun {
         into record: inout PhotoRecord
     ) async throws -> StudioVerdict? {
         guard let judge else {
+            if let reason = saved.record.failedPairing {
+                throw RunnerError.unpairedDrawing(reason)
+            }
             record.verdict = saved.record.verdict ?? saved.record.earlierStudio?.verdict
             return record.verdict?.studioVerdict
         }
-        // Only the pair the drawing was made from is judged: the upload beside it must be the one recorded with it.
-        let upload = try? Data(contentsOf: saved.drawingFolder.appending(path: File.upload))
-        guard let upload, let pair = saved.record.drawingUploadSHA256, Self.sha256(upload) == pair else {
-            throw RunnerError.unpairedDrawing
+        // Only the pair the drawing was made from is judged: it and the upload beside it must be the ones recorded.
+        guard let pair = saved.record.drawingUploadSHA256, let recorded = saved.record.drawingSHA256 else {
+            throw RunnerError.unpairedDrawing("no pair recorded (a run from before pair digests)")
+        }
+        guard let upload = try? Data(contentsOf: saved.drawingFolder.appending(path: File.upload)) else {
+            throw RunnerError.unpairedDrawing("no upload beside the drawing")
+        }
+        guard Self.sha256(upload) == pair, Self.sha256(drawn) == recorded else {
+            throw RunnerError.unpairedDrawing("the drawing or the upload beside it changed since the pair was recorded")
         }
         // Nothing of an earlier judgment stays: if this call fails, the record says it had no verdict.
         record.durations.judge = nil
         record.verdict = PhotoRecord.Judgment(.unavailable, tokens: nil)
-        let judged = try await judge.judge(
-            upload: upload,
-            drawing: drawn,
-            category: saved.record.tagging?.tags.category
-        )
+        // Judged under the category it was drawn and judged under.
+        let category = (saved.record.requestFields?["category"] ?? saved.record.tagging?.tags.category.rawValue)
+            .flatMap(ItemCategory.init(rawValue:))
+        let judged = try await judge.judge(upload: upload, drawing: drawn, category: category)
+        record.failedPairing = nil
         record.durations.judge = judged.timings.judgeMilliseconds.map { $0 / 1000 }
         record.verdict = PhotoRecord.Judgment(judged.verdict, tokens: judged.timings.judgeTokens)
         return judged.verdict

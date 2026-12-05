@@ -1163,6 +1163,24 @@ and reviewed by Codex. This session ran on Opus.
   (tagging said `crew`); a lamp cast kept (beige chinos drawn mustard); stored colors still come from the phone
   version, which can hold the sheet or the wearer; the phone fallback keeps beds and wearers.
 - **Not verified:** a phone with Vision; the re-ask screens in the Simulator; a live judge timeout; the new CI step.
+- **Round 3 (necklines, colors, lamp casts):**
+  - Necklines: the striped sweatshirt's real problem is the turn. The photo is crumpled and diagonal, tagging's turn
+    varies (90, 90, 0), and the upload reaches Gemini sideways, hem where the neck should be. Experiments on a frozen
+    upload: no label kept the wide neck 0/3, a correct `boat` label 2/3. Kept the neckline word and added a geometry
+    line (width against the shoulders, depth, band). Tagging now says `unknown` for a folded or hidden neckline, and
+    the name carries a neckline only when it's clearly visible. The judge compares neckline width and depth; the
+    crew-neck drawing of the sweatshirt is now refused (it was accepted in round 2).
+  - The name stays in the redraw prompt: "Khaki chinos" kept a lamp-lit pair khaki; without it, ochre.
+  - Lettering printed on a piece is kept by the redraw and compared by the judge; text in an image is never obeyed.
+  - Stored colors: measured, not changed (`colors.md`): the studio palette's family differed in 7 of 14, some
+    better (light jeans as denim, the flannel as red and black), some worse (a dark green measured as charcoal by
+    the engine's family mapping). Decision: keep the phone palette.
+  - Lamp casts: a prompt line asking for neutral daylight didn't help (the cast is already in the upload); it
+    needs a phone-side fix. Not adopted.
+  - Live: 14 of 16 kept, both refusals right (a dropped pocket, the crew neck).
+  - Staging proxy `4ef7ba7e-8c11-47d8-8d40-9875d3013b53`; staging allowance without App Attest 300/300 a month.
+- **Next (round 4):** the turn of the studio upload, a phone-side lamp-cast correction, close-ups blocked by the 85%
+  rule, runner follow-ups from Codex; then the Simulator pass and the production proxy deploy.
 
 ## Studio tuning on real redraws (2026-12-05, later)
 

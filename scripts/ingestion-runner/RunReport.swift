@@ -82,6 +82,11 @@ enum RunReport {
         }
         add("Adds a color (logged only)", record.addsColor.map { $0 ? "yes" : "no" })
         add("Verdict", record.verdict.map(judgment))
+        add("Earlier verdict (history only)", record.verdictHistory.map(judgment))
+        add("Pair check failed", record.failedPairing)
+        add("Request fields sent", record.requestFields.map { fields in
+            fields.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+        })
         add("Earlier run's studio result", record.earlierStudio.map(earlier))
         let durations = record.durations
         let timed = [

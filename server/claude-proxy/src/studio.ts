@@ -172,7 +172,10 @@ function fail(reason: string): StudioValidation {
   return { ok: false, reason };
 }
 
-/** The one prompt every studio photo is drawn from. */
+/**
+ * The one prompt every studio photo is drawn from. Tagging's name helps the colors through a lamp's cast ("Khaki
+ * chinos" came out khaki, and ochre without it); tagging keeps necklines out of the name unless it can see them.
+ */
 export function studioPrompt(request: StudioRequest): string {
   const kind = describeCategory(request.category);
   const piece = request.name ? `the ${request.name.toLowerCase()} (a ${kind})` : `the ${kind}`;
@@ -186,6 +189,8 @@ export function studioPrompt(request: StudioRequest): string {
         "Keep the visible neckline's width, depth and band height. Keep the collar, closure, cuffs, hem and length " +
           "exactly as in the photo. When unfolding it, use the construction you can see, and don't invent a " +
           "different style for a part that is folded or hidden.",
+        "Keep the neckline's opening exactly as in the photo: how wide it is compared with the shoulders, how deep " +
+          "it is at the front, and any band around it.",
         request.neckline ? necklineSentences[request.neckline] : null,
       ]
     : [];
@@ -196,7 +201,8 @@ export function studioPrompt(request: StudioRequest): string {
     ...shape.filter((line): line is string => line !== null),
     `Background: ${backgrounds[request.background]}, flat and even, filling the whole image, with no shadow, ` +
       "gradient or texture. Soft, even, neutral light.",
-    "No hanger, mannequin, person, hands, labels, price tags, props or text.",
+    "No hanger, mannequin, person, hands, labels, price tags, props, or text outside the item. Keep any lettering " +
+      "printed on the item itself (a wordmark or a slogan) exactly as it is.",
     "Keep the piece exactly as it is: the same color and shade, pattern and stripe widths, logos, prints, buttons, " +
       "zips, pockets, stitching, fabric and proportions. Don't add or remove any detail. Center it with a little " +
       "space around it.",

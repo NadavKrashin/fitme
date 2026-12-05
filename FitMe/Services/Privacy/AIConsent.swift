@@ -69,6 +69,11 @@ struct UserDefaultsAIConsent: AIConsentStoring {
 
     func writeStudio(_ consent: AIConsent) {
         defaults.set(consent.rawValue, forKey: Self.studioKey)
+        // An older build reads only the earlier key: a no given here must stop it sending too, if it's installed over
+        // this one. A yes isn't copied there: it was given to this build's question.
+        if consent == .declined {
+            defaults.set(consent.rawValue, forKey: Self.earlierStudioKey)
+        }
     }
 }
 

@@ -132,6 +132,23 @@ struct AIConsentTests {
         #expect(store.readStudio() == .declined, "a no isn't asked again")
     }
 
+    /// Codex review: an older build reads only the earlier key. A no given here reaches it, so installing an older
+    /// TestFlight build over this one can't start sending again; a yes here doesn't.
+    @Test func aStudioNoReachesTheKeyAnOlderBuildReads() {
+        let suite = "AIConsentTests-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults(suiteName: suite)
+        defaults?.set(AIConsent.allowed.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
+        let store = UserDefaultsAIConsent(suiteName: suite)
+
+        store.writeStudio(.allowed)
+        #expect(defaults?.string(forKey: UserDefaultsAIConsent.earlierStudioKey) == AIConsent.allowed.rawValue)
+
+        store.writeStudio(.declined)
+        #expect(defaults?.string(forKey: UserDefaultsAIConsent.earlierStudioKey) == AIConsent.declined.rawValue)
+        #expect(store.readStudio() == .declined)
+    }
+
     /// Codex review: a studio photo is drawn from Claude's box, so with Claude off it can't be made; its question
     /// waits, and nothing is sent even if it was allowed before.
     @Test @MainActor func studioPhotosNeedClaude() {

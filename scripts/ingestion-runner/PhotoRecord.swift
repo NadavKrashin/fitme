@@ -23,7 +23,8 @@ struct PhotoRecord: Codable {
         case judgeUnavailable
         /// A phone replay found the original photo changed since the earlier run.
         case photoChanged
-        /// `--rejudge` didn't send the drawing: the upload it was drawn from isn't known (see `detail`).
+        /// `--rejudge` didn't send the drawing: it, or the upload it was drawn from, isn't the recorded pair (see
+        /// `detail`). The verdict it had before is kept, so an offline replay goes by that, never by none.
         case drawingUnpaired
         /// The drawing couldn't be decoded (see `detail`).
         case unreadableDrawing
@@ -140,6 +141,11 @@ struct PhotoRecord: Codable {
     /// The SHA-256 of the upload the saved drawing was drawn from, recorded when it was drawn and kept with the drawing
     /// through replays: `--rejudge` sends a drawing only with that upload.
     var drawingUploadSHA256: String?
+    /// The SHA-256 of the saved drawing itself, recorded with it: both digests must match before a pair is sent.
+    var drawingSHA256: String?
+    /// The studio request's fields as they were sent (name, neckline, category, background); a field left out is
+    /// absent. A `--redraw` sends them again, and `--rejudge` judges under the same category.
+    var requestFields: [String: String]?
     var tagging: SavedTagging?
     var correction: Correction?
     var instances: Int?
@@ -154,6 +160,9 @@ struct PhotoRecord: Codable {
     /// "piece" (the phone's cutout) or "crop": what the drawing is checked against.
     var reference: String?
     var colors: [Color] = []
+    /// The accepted studio photo's colors, measured as the phone's are: what the app would store if it measured them
+    /// there. Nil when there's no studio photo.
+    var studioColors: [Color]?
     /// The background asked for (`StudioBackground.choose`).
     var background: String?
     /// In a replay that ran the phone stage again: the background chosen now, which may differ from the one the
@@ -162,6 +171,10 @@ struct PhotoRecord: Codable {
     var border: Border?
     var palettes: Palettes?
     var verdict: Judgment?
+    /// A verdict the drawing had before a `--rejudge` refused it for its pair: kept as history, never acted on.
+    var verdictHistory: Judgment?
+    /// Why the drawing failed the pair check, when it did: no later replay accepts it, judged or not.
+    var failedPairing: String?
     /// `StudioFidelity.addsColor` on the palettes: logged by the app, never acted on.
     var addsColor: Bool?
     /// `StudioFidelity`'s problem, or "accepted".

@@ -27,56 +27,73 @@ enum IngestionRunner {
         guard !isWithin(out, root) else { throw RunnerError.outInsideCheckout(out.path) }
         // The photos, or an earlier run being replayed, must never be inside the output or hold it.
         let input = switch options.mode {
-        case let .live(photos): resolved(photos)
-        case let .replay(earlier, _, _): resolved(earlier)
+        case let .live(photos, _): resolved(photos)
+        case let .replay(earlier, _, _), let .redraw(earlier, _): resolved(earlier)
         }
         guard !isWithin(out, input), !isWithin(input, out) else {
             throw RunnerError.usage("--out must be apart from \(input.path): not it, inside it, or holding it")
         }
         try OutputFolder.claim(out)
 
-        var records: [PhotoRecord] = []
+        let records: [PhotoRecord]
         switch options.mode {
-        case .live:
+        case let .live(_, tagOnly):
             let services = try RunnerServices.live()
             let files = try FileManager.default.contentsOfDirectory(at: input, includingPropertiesForKeys: nil)
                 .filter { isPhotoName($0.lastPathComponent) && options.includes($0.lastPathComponent) }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
             let heading = "Live run through \(RunnerServices.stagingProxy.host() ?? "the staging proxy"), " +
                 "\(files.count) photos from \(input.path)."
-            for file in files {
-                let run = PhotoRun(folder: out.appending(path: file.lastPathComponent))
-                let record = try await run.live(file, services: services)
-                report(record)
-                records.append(record)
-                // Written after each photo, so a run stopped half-way keeps what it paid for.
-                try RunReport.write(records, heading: heading, to: out)
+            records = try await each(files, named: \.lastPathComponent, heading: heading, out: out) { run, file in
+                try await run.live(file, services: services, tagOnly: tagOnly)
             }
-            try RunReport.write(records, heading: heading, to: out)
         case let .replay(_, stages, rejudges):
             let judge = rejudges ? try RunnerServices.live().judge : nil
-            let source = input
-            let earlierRecords = try RunReport.read(from: source)
-                .filter { isPhotoName($0.photo) && options.includes($0.photo) }
-            let heading = "Replay of \(source.path), stages run again: " +
+            let heading = "Replay of \(input.path), stages run again: " +
                 "\(stages.map(\.rawValue).sorted().joined(separator: ", ")). " +
-                (rejudges ? "Each drawing was judged again by the staging proxy; nothing was drawn." :
-                    "Nothing was sent.")
-            for earlierRecord in earlierRecords {
-                let run = PhotoRun(folder: out.appending(path: earlierRecord.photo))
-                let record = try await run.replay(
-                    earlierRecord,
-                    from: source.appending(path: earlierRecord.photo),
-                    stages: stages,
-                    judge: judge
-                )
-                report(record)
-                records.append(record)
+                (rejudges ? "Each drawing whose recorded pair still matched was judged again by the staging " +
+                    "proxy (judge calls only, nothing drawn); the others are marked drawingUnpaired, with the reason." :
+                    "Nothing was sent; each drawing goes by its saved verdict.")
+            records = try await each(earlier(in: input, options), named: \.photo, heading: heading, out: out) {
+                try await $0.replay($1, from: input.appending(path: $1.photo), stages: stages, judge: judge)
             }
-            try RunReport.write(records, heading: heading, to: out)
+        case let .redraw(_, fieldsFile):
+            let services = try RunnerServices.live()
+            let fields = try fieldsFile.map(StudioFields.init(contentsOf:)) ?? StudioFields()
+            let heading = "Redraw of the saved uploads in \(input.path) through the staging proxy, with " +
+                (fieldsFile.map { "the fields in \($0.path)" } ?? "the saved fields") + "."
+            records = try await each(earlier(in: input, options), named: \.photo, heading: heading, out: out) {
+                try await $0.redraw($1, from: input.appending(path: $1.photo), fields: fields, services: services)
+            }
         }
+        try ColorsReport.write(records, to: out)
         try ContactSheet.write(records, from: out)
         say("Wrote \(out.appending(path: RunReport.markdown).path) and \(out.appending(path: ContactSheet.file).path)")
+    }
+
+    /// Each item's photo run, in its folder, with the report written after each: a run stopped half-way keeps
+    /// what it paid for.
+    private static func each<Item>(
+        _ items: [Item],
+        named name: (Item) -> String,
+        heading: String,
+        out: URL,
+        _ run: (PhotoRun, Item) async throws -> PhotoRecord
+    ) async throws -> [PhotoRecord] {
+        var records: [PhotoRecord] = []
+        for item in items {
+            let record = try await run(PhotoRun(folder: out.appending(path: name(item))), item)
+            report(record)
+            records.append(record)
+            try RunReport.write(records, heading: heading, to: out)
+        }
+        try RunReport.write(records, heading: heading, to: out)
+        return records
+    }
+
+    /// An earlier run's records, for the photos asked for.
+    private static func earlier(in run: URL, _ options: RunnerOptions) throws -> [PhotoRecord] {
+        try RunReport.read(from: run).filter { isPhotoName($0.photo) && options.includes($0.photo) }
     }
 
     /// One line per photo: its outcome and why.

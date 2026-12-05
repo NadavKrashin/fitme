@@ -248,6 +248,26 @@ struct TaggingServiceTests {
         }
     }
 
+    /// The owner's striped sweatshirt has a wide boat neck, crumpled on a bed: tagging called it crew, and the redraw
+    /// drew a close round neck. Each neckline is told by its visible opening against the shoulders, and one that can't
+    /// be seen is unknown rather than guessed.
+    @Test func theRubricTellsNecklinesByTheOpeningAgainstTheShoulders() {
+        let rubric = ClaudeTaggingService.systemPrompt
+        #expect(rubric.contains("crew (a close round opening, about a third of the shoulder width or less)"))
+        #expect(rubric.contains("boat (a wide opening running toward the shoulders, more than half the shoulder"))
+        #expect(rubric.contains("scoop (round and deep at the front)"))
+        #expect(rubric.contains("unknown (whenever the neckline is folded, crumpled or hidden"))
+    }
+
+    /// The name reaches the redraw too: a neckline word in it ("crewneck") would draw a neckline tagging couldn't see.
+    @Test func theNameNamesANecklineOnlyWhenItsClearlyVisible() {
+        let rubric = ClaudeTaggingService.systemPrompt
+        #expect(rubric.contains("(\"Navy wool sweater\", \"Black chelsea boots\")"))
+        #expect(!rubric.contains("Navy crewneck sweater"))
+        #expect(rubric.contains("Name a neckline (crewneck, V-neck, boat neck) only when it's clearly visible"))
+        #expect(rubric.contains("when that field would be unknown, the name has no neckline word"))
+    }
+
     @Test func theSchemaAsksForAQuarterTurnAndTheRubricSaysWhatUprightIs() throws {
         let data = try JSONEncoder().encode(ClaudeTaggingService.schema)
         let schema = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])

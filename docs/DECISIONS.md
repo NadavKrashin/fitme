@@ -5,6 +5,16 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-05: Necklines from what's visible; the name stays in the redraw prompt; stored colors unchanged
+
+- **Context:** round 3 on the striped sweatshirt, a lamp-lit pair of chinos, and studio palettes against phone ones.
+- **Decisions:** the redraw keeps tagging's neckline word and a geometry line; tagging answers `unknown` for a folded
+  or hidden neckline and puts a neckline in the name only when it's clearly visible. The name stays in the prompt,
+  since it carries the true color through a lamp's cast. Stored colors stay the phone's: the studio palette wasn't
+  reliably better. Lettering on a piece is kept and compared; text in an image is never followed.
+
+---
+
 ### 2026-12-05: Claude judges each studio drawing; color palettes no longer decide
 
 - **Context:** on 18 varied photos, Google drew 12 of 15 right and the app kept 4. A palette can't say "same piece"

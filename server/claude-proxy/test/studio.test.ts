@@ -326,6 +326,21 @@ describe("the request to Google", () => {
     }
   });
 
+  it("keeps lettering printed on the item, and adds no text outside it", () => {
+    const prompt = studioPrompt(request);
+    expect(prompt).toContain("No hanger, mannequin, person, hands, labels, price tags, props, or text outside the item.");
+    expect(prompt).toContain("Keep any lettering printed on the item itself (a wordmark or a slogan) exactly as it is.");
+  });
+
+  it("keeps the neckline's opening against the shoulders, its depth and its band", () => {
+    const prompt = studioPrompt({ image: photo, background: "white", category: "top" });
+    expect(prompt).toContain(
+      "Keep the neckline's opening exactly as in the photo: how wide it is compared with the shoulders, how deep it " +
+        "is at the front, and any band around it.",
+    );
+    expect(studioPrompt({ image: photo, background: "white", category: "shoes" })).not.toContain("neckline");
+  });
+
   it("keeps the shape of clothing: the neckline, collar, closure, cuffs, hem and length as in the photo", () => {
     const prompt = studioPrompt(request);
     expect(prompt).toContain("Keep the visible neckline's width, depth and band height.");
