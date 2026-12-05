@@ -3,6 +3,7 @@ included:
   - FitMeTests
   - Packages/FitEngine/Sources
   - Packages/FitEngine/Tests
+  - scripts/ingestion-runner
 excluded:
   - "**/.build"
   - DerivedData

@@ -49,6 +49,10 @@ jobs:
       - name: Release build contains no demo data
         run: make verify-release
 
+      # The ingestion runner compiles the app's pipeline files for macOS; a change to them must keep it building.
+      - name: Ingestion runner builds
+        run: make build-runner
+
   proxy:
     name: Claude proxy
     runs-on: ubuntu-latest

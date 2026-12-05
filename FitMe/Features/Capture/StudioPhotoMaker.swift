@@ -76,21 +76,19 @@ final class StudioPhotoMaker {
         holder.studioState = .pending
         let fingerprint = CaptureModel.fingerprint(of: source)
         unfinished.insert(Self.key(id: id, fingerprint: fingerprint))
-        return Job(
-            id: id,
-            request: StudioRequest(
-                sourceJPEG: source,
-                background: .choose(for: colors),
-                category: category,
-                name: name.flatMap { $0.isEmpty ? nil : $0 },
-                neckline: holder.neckline,
-                stillWanted: { [weak self] in await self?.isWanted(id: id, fingerprint: fingerprint) ?? false }
+        let prepared = StudioRequest.prepared(
+            from: StudioSource(
+                image: source,
+                isCrop: holder.studioSourceIsCrop == true,
+                phoneCutout: holder.phoneCutout,
+                neckline: holder.neckline
             ),
-            fingerprint: fingerprint,
-            // A crop holds the sheet the piece lies on; a cutout source, only the piece, as the phone cut it out.
-            reference: holder.studioSourceIsCrop == true ? .crop(source) : holder.phoneCutout.map(StudioReference.piece)
-                ?? .crop(source)
+            category: category,
+            name: name,
+            colors: colors,
+            stillWanted: { [weak self] in await self?.isWanted(id: id, fingerprint: fingerprint) ?? false }
         )
+        return Job(id: id, request: prepared.request, fingerprint: fingerprint, reference: prepared.reference)
     }
 
     /// Whether a queued job is still wanted, right before it starts: its photo may have been discarded or replaced

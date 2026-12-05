@@ -1,0 +1,93 @@
+import Foundation
+
+/// What the runner was asked to do, from its command line.
+struct RunnerOptions {
+    /// The stages a replay runs again; the rest are taken from the earlier run as they were.
+    enum Stage: String, CaseIterable {
+        /// `ImagePipeline.process`, then the crop to the saved tagging answer, then the studio request.
+        case phone
+        /// `ImagePipeline.studioCutout` on the saved drawing.
+        case studio
+    }
+
+    enum Mode {
+        /// Every photo in the folder through the whole chain, tagging and drawing through the staging proxy.
+        case live(photos: URL)
+        /// The local stages again on an earlier run's saved tagging answers and drawings. Nothing is sent.
+        case replay(earlier: URL, stages: Set<Stage>)
+    }
+
+    let mode: Mode
+    let out: URL
+    /// Only these photos (file names), when given: to run one again without paying for the rest.
+    let only: Set<String>?
+
+    static let usage = """
+    usage: IngestionRunner --photos <folder> --out <folder> --live [--only a.jpg,b.jpg]
+           IngestionRunner --replay <earlier out> --out <folder> [--stages phone,studio] [--only a.jpg,b.jpg]
+
+      --live     tags and redraws each photo through the staging proxy (costs a tag and a redraw per photo)
+      --replay   runs the local stages again on an earlier run's saved tags and drawings; sends nothing
+      --stages   which stages a replay runs again (default both): phone (process, crop, request), studio
+                 (cutting out and checking the saved drawing)
+    The output folder must be outside the FitMe checkout and apart from the photos; the runner writes only into
+    folders it made.
+    """
+
+    static func parse(_ arguments: [String]) throws -> RunnerOptions {
+        var values: [String: String] = [:]
+        var isLive = false
+        var rest = arguments[...]
+        while let argument = rest.popFirst() {
+            switch argument {
+            case "--live":
+                isLive = true
+            case "--photos", "--out", "--replay", "--stages", "--only":
+                guard let value = rest.popFirst() else { throw RunnerError.usage("\(argument) needs a value") }
+                values[argument] = value
+            default:
+                throw RunnerError.usage("unknown argument \(argument)")
+            }
+        }
+        guard let out = values["--out"] else { throw RunnerError.usage("--out is required") }
+        let only = values["--only"].map { Set($0.split(separator: ",").map(String.init)) }
+        let mode: Mode
+        switch (isLive, values["--photos"], values["--replay"]) {
+        case let (true, photos?, nil):
+            guard values["--stages"] == nil else { throw RunnerError.usage("--stages is for --replay") }
+            mode = .live(photos: URL(fileURLWithPath: photos))
+        case let (false, nil, earlier?):
+            mode = try .replay(earlier: URL(fileURLWithPath: earlier), stages: stages(values["--stages"]))
+        case (false, _?, nil):
+            throw RunnerError.usage("sending photos to the proxy needs --live")
+        default:
+            throw RunnerError.usage("give either --photos with --live, or --replay")
+        }
+        return RunnerOptions(mode: mode, out: URL(fileURLWithPath: out), only: only)
+    }
+
+    private static func stages(_ text: String?) throws -> Set<Stage> {
+        guard let text else { return Set(Stage.allCases) }
+        return try Set(text.split(separator: ",").map { name in
+            guard let stage = Stage(rawValue: String(name)) else { throw RunnerError.usage("unknown stage \(name)") }
+            return stage
+        })
+    }
+}
+
+enum RunnerError: Error, CustomStringConvertible {
+    case usage(String)
+    case outInsideCheckout(String)
+    case missing(String)
+    case notRunnerFolder(String)
+
+    var description: String {
+        switch self {
+        case let .usage(problem): "\(problem)\n\n\(RunnerOptions.usage)"
+        case let .outInsideCheckout(path): "refusing to write inside the FitMe checkout: \(path)"
+        case let .missing(what): "missing \(what)"
+        case let .notRunnerFolder(path):
+            "refusing to empty or write into a folder the runner didn't make (no \(OutputFolder.marker)): \(path)"
+        }
+    }
+}

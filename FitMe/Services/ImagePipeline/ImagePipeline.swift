@@ -75,7 +75,7 @@ struct ImagePipeline: PhotoProcessing {
     /// Share of each side left empty around the item.
     private static let padding = 0.06
     /// Extra room around the model's box, as a share of the side, so a slightly tight box never clips the item.
-    private static let boxMargin = 0.03
+    static let boxMargin = 0.03
     /// Where the light is read when nothing was lifted: a band around the border, as a share of the shorter side.
     private static let borderBand = 0.08
     /// A cutout covering less of the tagger's box than this missed much of the piece (a cream jacket on a white
@@ -203,24 +203,18 @@ struct ImagePipeline: PhotoProcessing {
         }
         let box = boxes.shown
         guard !instances.isEmpty else { return try uncut(photo, boxes: boxes, turn: turn) }
-        let found = instances.pieces(in: box)
-        guard !found.isEmpty else { return nil }
-        let union = instances.union(of: found)
-        let alpha = SubjectInstances.restricted(union, to: box, width: width, height: height)
-        let coverage = SubjectInstances.coverage(of: alpha, in: box, width: width, height: height)
-        let lifted = Double(union.count { $0 >= 0.5 })
-        let spill = lifted > 0 ? 1 - Double(alpha.count { $0 >= 0.5 }) / lifted : 0
-        if coverage > surfaceCoverage, spill >= surfaceSpill {
+        guard let lift = BoxLift(in: box, of: instances) else { return nil }
+        if lift.coverage > surfaceCoverage, lift.spill >= surfaceSpill {
             return try uncut(photo, boxes: boxes, turn: turn)
         }
-        guard let piece = try cutOut(alpha, from: corrected, turn: turn, straightens: true) else { return nil }
+        guard let piece = try cutOut(lift.alpha, from: corrected, turn: turn, straightens: true) else { return nil }
         // A box over nearly the whole frame doesn't isolate the piece: what was lifted there may be the surface it lies
         // on, or the whole person wearing it, face included. Nothing is sent, cut out or cropped.
         // Measured on the box with its margin, the larger: what's sent is within it.
         guard isolates(box, in: photo), !boxes.sent.isEmpty else {
             return Piece(image: piece.image, isCutOut: true, colors: piece.colors, studioSource: nil)
         }
-        if coverage < leastCoverage {
+        if lift.coverage < leastCoverage {
             return try Piece(
                 image: piece.image,
                 isCutOut: true,
@@ -230,7 +224,7 @@ struct ImagePipeline: PhotoProcessing {
             )
         }
         let sent = try cutOut(
-            SubjectInstances.restricted(union, to: boxes.sent, width: width, height: height),
+            SubjectInstances.restricted(lift.union, to: boxes.sent, width: width, height: height),
             from: corrected,
             turn: turn,
             straightens: true
@@ -243,6 +237,28 @@ struct ImagePipeline: PhotoProcessing {
             studioSource: sent
                 .map { try encode(squared($0.image, side: studioSide, background: background), as: .jpeg) }
         )
+    }
+
+    /// What was lifted in the tagger's box (in the photo's pixels): the things that make up the piece, all of them and
+    /// kept to the box, how much of the box they cover, and how much of them lies outside it. The ingestion runner
+    /// reports the same numbers.
+    struct BoxLift {
+        let union: [Float]
+        let alpha: [Float]
+        let coverage: Double
+        let spill: Double
+
+        /// Nil when the box misses everything that was lifted.
+        init?(in box: CGRect, of instances: SubjectInstances) {
+            let found = instances.pieces(in: box)
+            guard !found.isEmpty else { return nil }
+            let (width, height) = (instances.width, instances.height)
+            union = instances.union(of: found)
+            alpha = SubjectInstances.restricted(union, to: box, width: width, height: height)
+            coverage = SubjectInstances.coverage(of: alpha, in: box, width: width, height: height)
+            let lifted = Double(union.count { $0 >= 0.5 })
+            spill = lifted > 0 ? 1 - Double(alpha.count { $0 >= 0.5 }) / lifted : 0
+        }
     }
 
     /// Whether the box isolates the piece, rather than holding most of the scene (`largestCrop`). Every studio source,

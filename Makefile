@@ -13,7 +13,8 @@ SIMULATOR  ?= $(shell xcrun simctl list devices available | grep -oE 'iPhone [0-
 DESTINATION = platform=iOS Simulator,name=$(SIMULATOR)
 XCODEBUILD := xcodebuild -project $(PROJECT) -derivedDataPath $(DERIVED)
 
-.PHONY: help bootstrap project open format lint test test-engine test-app test-proxy verify-release screenshots icons release clean
+.PHONY: help bootstrap project open format lint test test-engine test-app test-proxy build-runner ingestion-run \
+	verify-release screenshots icons release clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -35,7 +36,7 @@ lint: ## Check formatting and lint (what CI runs)
 	swiftformat --lint .
 	swiftlint lint --strict --quiet
 
-test: test-engine test-proxy test-app ## Run all tests
+test: test-engine test-proxy test-app build-runner ## Run all tests, and build the ingestion runner
 
 test-engine: ## FitEngine package tests (fast, no simulator)
 	cd Packages/FitEngine && swift test
@@ -45,6 +46,18 @@ test-proxy: ## Claude proxy (server/claude-proxy): typecheck and tests, no Cloud
 
 test-app: project ## App tests on the iOS Simulator
 	$(PIPEFAIL) $(XCODEBUILD) -scheme $(SCHEME) -destination '$(DESTINATION)' test | xcbeautify
+
+RUNNER := $(DERIVED)/Build/Products/Release/IngestionRunner
+
+build-runner: project ## Build the ingestion runner (macOS), so a change to the app's pipeline can't break it unseen
+	$(PIPEFAIL) $(XCODEBUILD) -scheme IngestionRunner -configuration Release -destination 'platform=macOS' build \
+		| xcbeautify
+
+# Photos and output stay outside the checkout; the runner refuses an OUT inside it.
+ingestion-run: build-runner ## The app's photo pipeline on a folder: PHOTOS=<dir> OUT=<dir> ARGS="--live" or ARGS="--replay <earlier OUT>"
+	@test -n "$(PHOTOS)" -o -n "$(findstring --replay,$(ARGS))" || { echo "PHOTOS=<folder> is required"; exit 1; }
+	@test -n "$(OUT)" || { echo "OUT=<folder> is required"; exit 1; }
+	"$(RUNNER)" $(if $(PHOTOS),--photos "$(PHOTOS)") --out "$(OUT)" $(ARGS)
 
 verify-release: project ## Build Release and fail if any demo data made it into the app
 	$(PIPEFAIL) $(XCODEBUILD) -scheme $(SCHEME) -configuration Release -destination 'generic/platform=iOS Simulator' \
