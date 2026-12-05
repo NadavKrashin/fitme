@@ -1215,6 +1215,12 @@ and reviewed by Codex. This session ran on Opus.
   - Not verified: the close-up button and the people detectors on a real phone (unit tests with injected Vision only).
 - **Next:** Nadav tests on FitMe β with his own photos (the staging proxy already has everything). The production
   proxy deploy waits for the next release (it needs the judge before an app that sends `check: true`).
+- **None of rounds 1 to 5 reached FitMe β at first.** Every push from 2777929 to 4cbc95d failed CI at
+  `make build-runner`: CI's Xcode 26.6 couldn't infer a `compactMap` closure's type in
+  `scripts/ingestion-runner/ContactSheet.swift`, which this Mac's Xcode 27.2 accepts, so the deploy job was skipped
+  each time. Nadav's two worn photos (the grey jeans, grey sweatpants) failed on the morning build (2c0beff), with
+  the old palette check. Fixed by naming the closure's return type. Lesson: after a push, check `gh run list` before
+  saying a build is on its way; a local pass doesn't prove CI's older Xcode accepts the code.
 
 ## Studio tuning on real redraws (2026-12-05, later)
 

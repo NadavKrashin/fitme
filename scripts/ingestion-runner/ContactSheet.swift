@@ -31,7 +31,7 @@ enum ContactSheet {
             let drawingFile = PhotoRun.drawing(in: folder) ?? PhotoRun.drawing(in: kept)
             let studioFile = PhotoRun.studioPhoto(in: folder)?.file
             let fromEarlier = [("drawing", drawingFile), ("studio photo", studioFile)]
-                .compactMap { name, file in
+                .compactMap { name, file -> String? in
                     file?.deletingLastPathComponent().lastPathComponent == PhotoRun.File.earlierStudio ? name : nil
                 }
             let why = record.why.isEmpty ? "" : ", \(record.why)"
