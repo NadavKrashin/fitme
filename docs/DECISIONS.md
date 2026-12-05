@@ -5,6 +5,16 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-05: Close-ups are sent only when the owner asks; dark colors named by hue for display
+
+- **Close-ups** (box over 85% of the photo) stay blocked from automatic sending. A whole, single Vision cutout with
+  nobody detected (face and upper-body detectors as a veto, not a guarantee) may be sent by the owner's tap, with the
+  cutout on screen. Crops and cutouts without Vision never.
+- **Display family:** dark low-chroma colors get a hue name for labels and closet filters; `ColorFamily`, neutrality,
+  scoring and learned pairings are unchanged (Codex: changing them would move suggestions).
+
+---
+
 ### 2026-12-05: The studio upload turns only when upside down; no phone-side lamp correction
 
 - **Turn:** Google stands sideways pieces up by itself and tagging's quarter turns are unreliable, so the upload

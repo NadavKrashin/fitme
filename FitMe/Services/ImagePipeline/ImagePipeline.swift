@@ -21,6 +21,9 @@ struct ProcessedPhoto: Sendable {
     var studioSource: Data?
     /// True when `studioSource` is the photo cropped around the piece rather than the piece cut out.
     var studioSourceIsCrop = false
+    /// True when the tagger's box covers nearly the whole photo: nothing is sent on its own. `studioSource`, when
+    /// there is one, is sent only when the owner asks, having seen it.
+    var isTooClose = false
     /// How the photo was read, so a crop to the tagger's box can pick out the piece. Nil from test fakes.
     var reading: PhotoReading?
 }
@@ -67,6 +70,9 @@ enum ImagePipelineError: Error {
 }
 
 struct ImagePipeline: PhotoProcessing {
+    /// Who may be in a close-up before its cutout is kept to send by hand: Vision's detectors, or a test's answer.
+    var findPeople: @Sendable (CGImage) -> PeopleInPhoto = ImagePipeline.peopleSeenByVision(in:)
+
     private static let photoMaxPixels = 1600
     static let cutoutSide = 512
     private static let taggingSide = 1024
@@ -83,7 +89,7 @@ struct ImagePipeline: PhotoProcessing {
     /// A cutout covering less of the tagger's box than this missed much of the piece (a cream jacket on a white
     /// sheet): the redraw starts from the photo cropped to the box instead. A jacket and a sweatshirt cut out well on a
     /// bed covered 0.51 and 0.63 of theirs.
-    private static let leastCoverage = 0.3
+    static let leastCoverage = 0.3
     /// What was lifted is the surface under the piece, not the piece, when it covers more than this of the box...
     private static let surfaceCoverage = 0.8
     /// ...and has at least this share of itself outside it. Vision lifted the white bed with the cream shearling: 0.85
@@ -124,7 +130,8 @@ struct ImagePipeline: PhotoProcessing {
             taggingFrame: Self.squareFrame(around: shown.bounds),
             light: light
         )
-        guard let piece = try Self.piece(of: corrected, reading: reading, boxes: nil, turn: .upright) else {
+        guard let piece = try Self.piece(of: corrected, reading: reading, boxes: nil, turn: .upright, findPeople)
+        else {
             throw ImagePipelineError.encodingFailed
         }
         return try ProcessedPhoto(
@@ -135,6 +142,7 @@ struct ImagePipeline: PhotoProcessing {
             hasCutout: piece.isCutOut,
             studioSource: piece.studioSource,
             studioSourceIsCrop: piece.studioSourceIsCrop,
+            isTooClose: piece.isTooClose,
             reading: reading
         )
     }
@@ -151,9 +159,14 @@ struct ImagePipeline: PhotoProcessing {
             shown: reading.photoRect(for: box, margin: Self.boxMargin),
             sent: reading.photoRect(for: box, margin: 0)
         )
-        // A box that misses the piece entirely would leave nothing; keep the uncropped result instead.
-        guard let piece = try Self.piece(of: corrected, reading: reading, boxes: boxes, turn: turn)
-        else { return photo }
+        // A box that misses the piece entirely would leave nothing; keep the uncropped result instead, saying why
+        // there's no studio photo when the box covers nearly the whole photo (only clutter was lifted).
+        guard let piece = try Self.piece(of: corrected, reading: reading, boxes: boxes, turn: turn, findPeople)
+        else {
+            var uncropped = photo
+            uncropped.isTooClose = !Self.isolates(boxes.shown, width: bitmap.width, height: bitmap.height)
+            return uncropped
+        }
         return try ProcessedPhoto(
             photoJPEG: photo.photoJPEG,
             cutoutPNG: Self.encode(Self.squared(piece.image, side: Self.cutoutSide, background: nil), as: .png),
@@ -162,6 +175,7 @@ struct ImagePipeline: PhotoProcessing {
             hasCutout: piece.isCutOut,
             studioSource: piece.studioSource,
             studioSourceIsCrop: piece.studioSourceIsCrop,
+            isTooClose: piece.isTooClose,
             reading: reading
         )
     }
@@ -178,6 +192,7 @@ struct ImagePipeline: PhotoProcessing {
         let studioSource: Data?
         /// True when `studioSource` is the photo cropped to the box, not the piece cut out.
         var studioSourceIsCrop = false
+        var isTooClose = false
     }
 
     /// The piece in the corrected photo.
@@ -192,9 +207,9 @@ struct ImagePipeline: PhotoProcessing {
         of corrected: SubjectMask.Bitmap,
         reading: PhotoReading,
         boxes: PieceBoxes?,
-        turn: QuarterTurn
+        turn: QuarterTurn,
+        _ findPeople: (CGImage) -> PeopleInPhoto
     ) throws -> Piece? {
-        let (width, height) = (corrected.width, corrected.height)
         // The upload takes only a half turn. Tagging's quarter turns are unreliable on crumpled or diagonal pieces (a
         // sweatshirt read 90, 90 and 0; a sideways jacket 90 where 270 stands it up), and a wrong one sends the hem
         // where the neck is; Google stands a sideways piece up by itself. Upside down, it drew a cropped biker jacket
@@ -220,9 +235,20 @@ struct ImagePipeline: PhotoProcessing {
         }
         guard let piece = try cutOut(lift.alpha, from: corrected, turn: turn, straightens: true) else { return nil }
         // A box over nearly the whole frame doesn't isolate the piece: what was lifted there may be the surface it lies
-        // on, or the whole person wearing it, face included. Nothing is sent, cut out or cropped.
+        // on, or the whole person wearing it, face included. Nothing is sent on its own, cut out or cropped. A whole
+        // piece Vision cut out close up, with nobody seen in the photo, is kept for the owner to send, having seen it.
         // Measured on the box with its margin, the larger: what's sent is within it.
-        guard isolates(box, in: photo), !boxes.sent.isEmpty else {
+        guard isolates(box, in: photo) else {
+            let isWhole = isWholeCloseUp(lift, sent: boxes.sent, of: instances) && findPeople(photo) == .nobody
+            return try Piece(
+                image: piece.image,
+                isCutOut: true,
+                colors: piece.colors,
+                studioSource: isWhole ? cutoutSource(lift, boxes.sent, corrected, studioTurn, piece.colors) : nil,
+                isTooClose: true
+            )
+        }
+        guard !boxes.sent.isEmpty else {
             return Piece(image: piece.image, isCutOut: true, colors: piece.colors, studioSource: nil)
         }
         if lift.coverage < leastCoverage {
@@ -234,48 +260,37 @@ struct ImagePipeline: PhotoProcessing {
                 studioSourceIsCrop: true
             )
         }
-        let sent = try cutOut(
-            SubjectInstances.restricted(lift.union, to: boxes.sent, width: width, height: height),
-            from: corrected,
-            turn: studioTurn,
-            straightens: true
-        )
-        let background = StudioBackground.choose(for: piece.colors).color
         return try Piece(
             image: piece.image,
             isCutOut: true,
             colors: piece.colors,
-            studioSource: sent
-                .map { try encode(squared($0.image, side: studioSide, background: background), as: .jpeg) }
+            studioSource: cutoutSource(lift, boxes.sent, corrected, studioTurn, piece.colors)
         )
     }
 
-    /// What was lifted in the tagger's box (in the photo's pixels): the things that make up the piece, all of them and
-    /// kept to the box, how much of the box they cover, and how much of them lies outside it. The ingestion runner
-    /// reports the same numbers.
-    struct BoxLift {
-        let union: [Float]
-        let alpha: [Float]
-        let coverage: Double
-        let spill: Double
-
-        /// Nil when the box misses everything that was lifted.
-        init?(in box: CGRect, of instances: SubjectInstances) {
-            let found = instances.pieces(in: box)
-            guard !found.isEmpty else { return nil }
-            let (width, height) = (instances.width, instances.height)
-            union = instances.union(of: found)
-            alpha = SubjectInstances.restricted(union, to: box, width: width, height: height)
-            coverage = SubjectInstances.coverage(of: alpha, in: box, width: width, height: height)
-            let lifted = Double(union.count { $0 >= 0.5 })
-            spill = lifted > 0 ? 1 - Double(alpha.count { $0 >= 0.5 }) / lifted : 0
-        }
+    /// The piece cut out within `sent` (the box without its margin), on the background chosen for `colors`, the
+    /// phone version's.
+    private static func cutoutSource(
+        _ lift: BoxLift,
+        _ sent: CGRect,
+        _ corrected: SubjectMask.Bitmap,
+        _ turn: QuarterTurn,
+        _ colors: [ItemColor]
+    ) throws -> Data? {
+        let alpha = SubjectInstances.restricted(lift.union, to: sent, width: corrected.width, height: corrected.height)
+        let background = StudioBackground.choose(for: colors).color
+        return try cutOut(alpha, from: corrected, turn: turn, straightens: true)
+            .map { try encode(squared($0.image, side: studioSide, background: background), as: .jpeg) }
     }
 
     /// Whether the box isolates the piece, rather than holding most of the scene (`largestCrop`). Every studio source,
     /// cut out or cropped, needs it.
     private static func isolates(_ box: CGRect, in photo: CGImage) -> Bool {
-        box.width * box.height <= largestCrop * Double(photo.width * photo.height)
+        isolates(box, width: photo.width, height: photo.height)
+    }
+
+    private static func isolates(_ box: CGRect, width: Int, height: Int) -> Bool {
+        box.width * box.height <= largestCrop * Double(width * height)
     }
 
     /// The photo itself, or the part of it in the tagger's box (turned upright by `turn`), when there's no cutout to
@@ -293,7 +308,8 @@ struct ImagePipeline: PhotoProcessing {
             colors: ColorExtractor.dominantColors(in: samplePixels(of: region, onlyOpaque: false)),
             studioSource: boxes.flatMap { isolates($0.shown, in: photo) && !$0.sent.isEmpty ? $0.sent : nil }
                 .map { try photoCrop(of: photo, to: $0, turn: studioTurn) },
-            studioSourceIsCrop: true
+            studioSourceIsCrop: true,
+            isTooClose: boxes.map { !isolates($0.shown, in: photo) } ?? false
         )
     }
 

@@ -29,8 +29,7 @@ enum ContactSheet {
             // earlier run's, kept by a phone replay; the caption names those that came from the earlier run.
             let kept = folder.appending(path: PhotoRun.File.earlierStudio)
             let drawingFile = PhotoRun.drawing(in: folder) ?? PhotoRun.drawing(in: kept)
-            let studioFile = [folder, kept].map { $0.appending(path: PhotoRun.File.studio) }
-                .first { FileManager.default.fileExists(atPath: $0.path) }
+            let studioFile = PhotoRun.studioPhoto(in: folder)?.file
             let fromEarlier = [("drawing", drawingFile), ("studio photo", studioFile)]
                 .compactMap { name, file in
                     file?.deletingLastPathComponent().lastPathComponent == PhotoRun.File.earlierStudio ? name : nil

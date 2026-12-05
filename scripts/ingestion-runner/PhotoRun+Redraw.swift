@@ -61,7 +61,7 @@ extension PhotoRun {
         var record = earlierRecord
         (record.border, record.palettes, record.fidelity, record.addsColor, record.verdict) = (nil, nil, nil, nil, nil)
         (record.studioColors, record.failedPairing, record.verdictHistory) = (nil, nil, nil)
-        (record.outcome, record.detail, record.earlierStudio, record.backgroundNowChosen) = (nil, nil, nil, nil)
+        (record.outcome, record.detail) = (nil, nil)
         record.durations = PhotoRecord.Durations(process: record.durations.process, read: record.durations.read)
         for name in [File.tagging, File.taggingAnswer, File.phone, File.upload] {
             try copyIfThere(earlier.appending(path: name), into: folder)
@@ -83,9 +83,13 @@ extension PhotoRun {
         let upload = try Data(contentsOf: uploadFile)
         guard let pass = Self.preparedPass(of: earlierRecord), Self.sha256(upload) == pass.digest else {
             record.outcome = .uploadUnverified
-            record.detail = "the saved upload isn't the one its phone pass recorded"
+            record.detail = "the saved upload isn't the one its phone pass recorded, or that pass predates " +
+                "recorded uploads: replay its phone stage first"
             return record
         }
+        // A refused record keeps its replay provenance above, so a later --redraw of it is refused too; a verified one
+        // is a new drawing of this pass, with nothing of an earlier one.
+        (record.earlierStudio, record.backgroundNowChosen) = (nil, nil)
         (record.uploadSHA256, record.uploadFields) = (pass.digest, pass.fields)
         let request = try request(from: upload, fields: fields.applied(to: pass.fields), photo: earlierRecord.photo)
         // What is actually sent, as `ProxyStudio` sends it.
@@ -121,12 +125,15 @@ extension PhotoRun {
     /// The digest of the upload the record's last phone pass prepared, and the fields it prepared with it. A record
     /// from before uploads were recorded on their own has only its drawing's pair: its upload is accepted only as the
     /// one that drawing was drawn from, with the fields it was drawn with (rebuilt from the tags for a run from before
-    /// those were recorded). Nil when there's no digest to check against.
+    /// those were recorded). Nil when there's no digest to check against, or when that record is a phone replay's:
+    /// its upload may match the drawing's byte for byte while the pass chose another background, so the drawing's
+    /// fields aren't the pass's. Its phone stage is replayed again first, which records them.
     private static func preparedPass(of record: PhotoRecord) -> (digest: String, fields: [String: String])? {
         if let digest = record.uploadSHA256, let fields = record.uploadFields {
             return (digest, fields)
         }
-        guard let digest = record.drawingUploadSHA256 else { return nil }
+        guard let digest = record.drawingUploadSHA256, record.backgroundNowChosen == nil, record.earlierStudio == nil
+        else { return nil }
         return (digest, record.requestFields ?? [
             "name": record.tagging.flatMap { ProxyStudio.sendableName($0.tags.name) },
             "neckline": record.tagging?.neckline.rawValue,

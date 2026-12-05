@@ -11,6 +11,9 @@ enum StudioState: String, Codable, Sendable {
     case failed
     /// Nothing to draw from: the piece couldn't be found in the photo.
     case notEligible
+    /// Shot too close: the piece fills nearly the whole photo, so nothing was sent on its own. A whole piece cut out
+    /// close up keeps its `studioSource`, sent only when the owner asks.
+    case tooClose
 }
 
 /// A draft or a closet piece with a phone photo and, maybe, a studio photo of it. `cutout` is always the one shown
@@ -48,14 +51,38 @@ extension StudioPhotoHolding {
     }
 
     /// A new phone photo: whatever studio photo there was belongs to the old one, and so does its neckline.
-    func startStudio(phoneCutout: Data?, source: Data?, sourceIsCrop: Bool = false, neckline: Neckline? = nil) {
+    func startStudio(
+        phoneCutout: Data?,
+        source: Data?,
+        sourceIsCrop: Bool = false,
+        neckline: Neckline? = nil,
+        isTooClose: Bool = false
+    ) {
         cutout = phoneCutout
         originalCutout = nil
         studioCutout = nil
         studioSource = source
         studioSourceIsCrop = source == nil ? nil : sourceIsCrop
         studioNeckline = source == nil ? nil : neckline?.rawValue
-        studioState = source == nil ? .notEligible : nil
+        studioState = isTooClose ? .tooClose : source == nil ? .notEligible : nil
+    }
+
+    /// What's said under a piece with no studio photo, when there's something to say.
+    func studioNote(canMake: Bool) -> String? {
+        switch studioState {
+        case .tooClose where offersStudioPhoto(canMake: canMake):
+            "Shot close up, so it wasn't sent for a studio photo on its own."
+        case .tooClose: "Too close for a studio photo. Retake it with the whole piece and a little space around it."
+        case .failed where offersStudioPhoto(canMake: canMake): "Couldn't make a studio photo. Your photo is kept."
+        default: nil
+        }
+    }
+
+    /// Whether the owner can ask for a studio photo: there's something to draw from, it isn't being drawn or drawn
+    /// already, and this build can draw. A close-up's source is sent only this way.
+    func offersStudioPhoto(canMake: Bool) -> Bool {
+        guard canMake, studioCutout == nil, studioSource != nil else { return false }
+        return studioState == nil || studioState == .failed || studioState == .tooClose
     }
 
     /// The studio photo arrived and passed its check: shown from now on, with the phone's kept.

@@ -11,6 +11,8 @@ struct PhotoRecord: Codable {
         case taggingFailed
         /// Nothing to draw from (`studioSource` nil): the app marks the piece not eligible.
         case ineligible
+        /// The tagger's box covers nearly the whole photo: nothing sent on its own (see `detail`).
+        case tooClose
         /// The studio request failed: the network, the proxy or the allowance (see `detail`).
         case studioRequestFailed
         case backgroundChanged

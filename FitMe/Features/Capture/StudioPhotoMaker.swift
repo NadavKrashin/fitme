@@ -62,7 +62,8 @@ final class StudioPhotoMaker {
     }
 
     /// Marks the piece pending and says what to draw, when it has something to draw from and the owner allowed studio
-    /// photos. Otherwise the piece stays as it is: not tried, or with nothing to draw from. The caller saves.
+    /// photos. Otherwise the piece stays as it is: not tried, or with nothing to draw from. The caller saves, and
+    /// decides when: a close-up (`.tooClose`) only when the owner taps Make a studio photo.
     func job(
         for holder: some StudioPhotoHolding,
         id: String,

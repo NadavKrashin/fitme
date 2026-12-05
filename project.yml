@@ -130,6 +130,7 @@ targets:
       - path: FitMe/Services/ImagePipeline/ImagePipeline.swift
       - path: FitMe/Services/ImagePipeline/ImagePipeline+Lift.swift
       - path: FitMe/Services/ImagePipeline/ImagePipeline+Studio.swift
+      - path: FitMe/Services/ImagePipeline/ImagePipeline+CloseUp.swift
       - path: FitMe/Services/ImagePipeline/ImagePipeline+Turning.swift
       - path: FitMe/Services/ImagePipeline/PhotoCorrection.swift
       - path: FitMe/Services/ImagePipeline/SubjectInstances.swift

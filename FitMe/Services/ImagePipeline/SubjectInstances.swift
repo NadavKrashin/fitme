@@ -8,6 +8,11 @@ struct SubjectInstances: Sendable {
     let height: Int
     /// One mask per thing (0...255 per pixel, row by row from the top).
     let masks: [[UInt8]]
+    /// Whether Vision found them, rather than the plain-background keying (the Simulator, or Vision finding nothing).
+    var isFromVision = false
+    /// Per mask, the pixels the plain-background repair added to Vision's own (`SubjectMask.repaired`); empty when
+    /// nothing was repaired.
+    var repairAdded: [Int] = []
 
     /// Below this share of the tagger's box overlapping it (intersection over union), no instance is the piece.
     private static let leastOverlap = 0.05
@@ -161,6 +166,26 @@ struct SubjectInstances: Sendable {
             }
         }
         return Double(inside) / Double(box.area)
+    }
+
+    /// The share of the things at `indices` that the repair added rather than Vision found.
+    func repairedShare(of indices: [Int]) -> Double {
+        guard repairAdded.count == masks.count else { return 0 }
+        let added = indices.reduce(0) { $0 + repairAdded[$1] }
+        let lifted = indices.reduce(0) { total, index in total + masks[index].count { $0 > 127 } }
+        return lifted > 0 ? Double(added) / Double(lifted) : 0
+    }
+
+    /// How much of each of the frame's four edges `alpha` touches, 0...1 each: a piece cut off by the frame runs
+    /// along one, while a sleeve's tip only touches it.
+    static func edgeContact(of alpha: [Float], width: Int, height: Int) -> [Double] {
+        let edges = [
+            Array(0 ..< width),
+            (0 ..< width).map { (height - 1) * width + $0 },
+            (0 ..< height).map { $0 * width },
+            (0 ..< height).map { $0 * width + width - 1 },
+        ]
+        return edges.map { edge in Double(edge.count { alpha[$0] >= 0.5 }) / Double(max(1, edge.count)) }
     }
 
     /// `alpha` with everything outside the box cleared.

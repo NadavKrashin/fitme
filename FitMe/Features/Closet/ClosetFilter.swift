@@ -27,7 +27,7 @@ struct ClosetFilter: Equatable {
         return (category == nil || item.category == category)
             && (query.isEmpty || item.name.localizedCaseInsensitiveContains(query)
                 || brand?.localizedCaseInsensitiveContains(query) == true)
-            && (colors.isEmpty || item.trustedColors.contains { colors.contains($0.family) })
+            && (colors.isEmpty || item.trustedColors.contains { colors.contains($0.displayFamily) })
             && (formality.isEmpty || formality.contains(item.formality))
             && (brands.isEmpty || brand.map(brands.contains) == true)
     }
@@ -39,7 +39,7 @@ struct ClosetFilter: Equatable {
         let brands: [String]
 
         init(_ pieces: [(item: Item, brand: String?)]) {
-            let families = Set(pieces.flatMap { $0.item.trustedColors.map(\.family) })
+            let families = Set(pieces.flatMap { $0.item.trustedColors.map(\.displayFamily) })
             colors = ColorFamily.allCases.filter(families.contains)
             formality = Set(pieces.map(\.item.formality)).sorted()
             brands = Set(pieces.compactMap(\.brand)).sorted { $0.localizedCompare($1) == .orderedAscending }

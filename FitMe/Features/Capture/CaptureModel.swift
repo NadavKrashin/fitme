@@ -301,14 +301,16 @@ final class CaptureModel {
                 phoneCutout: photo.cutoutPNG,
                 source: photo.studioSource,
                 sourceIsCrop: photo.studioSourceIsCrop,
-                neckline: outcome.neckline
+                neckline: outcome.neckline,
+                isTooClose: photo.isTooClose
             )
             draft.colors = photo.colors.map(StoredColor.init)
         }
         draft.tags = outcome.tags
         draft.errorMessage = outcome.errorMessage
         draft.status = outcome.errorMessage == nil ? .ready : .failed
-        let job = studioJob(for: draft)
+        // A close-up is never sent on its own: only when the owner, having seen it, taps Make a studio photo.
+        let job = draft.studioState == .tooClose ? nil : studioJob(for: draft)
         save()
         return job
     }
@@ -382,7 +384,7 @@ extension CaptureModel {
         )
     }
 
-    /// Tries again, or for the first time, once the owner allows it.
+    /// Tries again, or for the first time, once the owner allows it, or asks for a close-up's.
     func makeStudioPhoto(for draft: CaptureDraft) async {
         guard let job = studioJob(for: draft) else { return }
         save()

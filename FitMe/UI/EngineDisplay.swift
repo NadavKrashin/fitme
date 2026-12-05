@@ -276,8 +276,20 @@ enum ScaleLabels {
 }
 
 extension ItemColor {
+    /// The family labels and the closet's color filter show: `family`, except a very dark color whose hue still shows.
+    /// The engine calls anything under chroma 0.035 neutral, so a navy sweater (#191D28) read as black and a forest
+    /// green one (#26382B) as dark grey. Scoring and learning keep `family`.
+    var displayFamily: ColorFamily {
+        ColorFamily.shown(for: lch)
+    }
+
     /// A plain-language approximation ("navy", "dark green"), for the stylist and accessibility.
     var name: String {
+        let shown = displayFamily
+        if shown != family {
+            // Named for its hue, and dark: navy, brown and olive say so already.
+            return [.navy, .brown, .olive].contains(shown) ? shown.name : "dark \(shown.name)"
+        }
         guard lch.neutrality == .chromatic else { return family.name }
         if lch.L < 0.45 {
             return "dark \(family.name)"
@@ -290,6 +302,28 @@ extension ItemColor {
 }
 
 extension ColorFamily {
+    /// A dark neutral is named by its hue for display when it's darker than this (OKLab lightness)...
+    private static let darkHue = 0.45
+    /// ...and colorful for its darkness: chroma at least this share of its lightness, and at least `leastHueChroma`.
+    /// The navy and green sweaters measured 0.096 to 0.108; a warm black (#1F1A11) 0.083, a brown biker jacket's
+    /// browns 0.05 to 0.07.
+    private static let hueShare = 0.09
+    private static let leastHueChroma = 0.020
+
+    /// The family shown for a color: the engine's, or by hue for a dark neutral that shows one.
+    static func shown(for color: OKLCH) -> ColorFamily {
+        guard color.neutrality == .neutral, color.L < darkHue, color.C >= leastHueChroma, color.C >= hueShare * color.L
+        else { return ColorFamily(color) }
+        return switch color.h {
+        case ..<15, 345...: .red
+        case ..<75: .brown
+        case ..<115: .olive
+        case ..<215: .green
+        case ...275: .navy
+        default: .purple
+        }
+    }
+
     var name: String {
         switch self {
         case .charcoal: "dark grey"

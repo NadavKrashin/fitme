@@ -22,6 +22,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
   when it's the same piece, even when your photo also shows the bed, a chair or you wearing it. Sunny photos are no
   longer turned pale and blue. Studio photos ask for your permission again, since Claude now also sees the studio photo. A studio photo that
   changes the neckline is no longer kept, and logos and slogans printed on a piece are kept.
+- **Close-up photos say why.** A piece that fills the whole photo isn't sent for a studio photo on its own; the review
+  says so and, when the piece was cleanly cut out, offers Make a studio photo. Dark navy and dark green pieces are now
+  called navy and green, not black and charcoal.
 - **Studio photos keep the neckline and light colors.** A cream or white piece no longer comes out with holes where
   its highlights are, and a wide neck, V-neck or collar is drawn as it is on yours.
 - **Today shows the real temperature.** The weather card reads "1° now · feels -2°", as the Weather app does, instead

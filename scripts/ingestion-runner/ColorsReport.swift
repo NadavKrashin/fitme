@@ -20,8 +20,10 @@ enum ColorsReport {
         ]
         for record in records {
             let phone = record.colors.map(\.item)
-            // A replay that made no studio photo shows the earlier run's, named so, as the contact sheet does.
-            let earlier = record.studioColors == nil ? record.earlierStudio?.studioColors : nil
+            // A replay that made no studio photo shows the earlier run's, named so, when it kept that photo: the
+            // contact sheet's choice.
+            let isEarlierShown = PhotoRun.studioPhoto(in: out.appending(path: record.photo))?.isEarlier == true
+            let earlier = record.studioColors == nil && isEarlierShown ? record.earlierStudio?.studioColors : nil
             let studio = (record.studioColors ?? earlier)?.map(\.item)
             let label = earlier == nil ? "" : "earlier run: "
             let same: String = switch (phone.first, studio?.first) {

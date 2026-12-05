@@ -1193,8 +1193,28 @@ and reviewed by Codex. This session ran on Opus.
   - Known, not fixed: the phone version still takes the full turn, so a sideways jacket tagged 90 for 270 shows
     upside down in the closet when its redraw doesn't land. Runner: two Codex P2s about legacy replays (fields of an
     older drawing reused after a byte-identical phone replay; colors.md showing an earlier palette without its photo).
-- **Next:** the engine's `ColorFamily` reads dark green (#26382B) as charcoal (chroma just under the neutral cutoff);
-  the Simulator pass against staging; the production proxy deploy before any release.
+- **Simulator pass against staging (2026-12-05):** the studio consent asked again with the Claude wording; Claude
+  tagged 3 of 3; the hoodie's and the jeans' studio photos landed; Studio / Your photo and Add to closet worked. Found:
+  the white tee shot close up got no studio photo and no word why (the 85% rule), and the jeans' studio cutout made
+  without Vision had small square holes where pale spots matched the white background.
+- **Round 5 (close-ups, spots, dark-color names):**
+  - A close-up (box over 85% of the photo) is never sent on its own. It now says why: "Too close for a studio photo.
+    Retake it with the whole piece and a little space around it." When Vision cut out a single whole piece (low
+    spill against the upload box, at most one frame edge touched and briefly, repair added at most 10%) and Vision's
+    face and upper-body detectors both answered and found nobody, the cutout is kept and the owner can send it with
+    Make a studio photo ("Shot close up, so it wasn't sent for a studio photo on its own."). New `StudioState.tooClose`.
+  - Studio cutouts without Vision: after the closing, a hole is filled unless at least 40% of it is within 6 levels
+    of the drawn background (a real opening shows it; fabric spots don't). The jeans went from 36 holes to 1; the
+    tote's handle gaps and the biker's buckle stayed open.
+  - Display names only: a dark color the engine calls neutral (L < 0.45, C >= 0.020, C/L >= 0.09) is named by hue:
+    navy #191D28 shows as navy, #26382B as dark green. Closet filters use it; scoring and learning don't.
+  - Known, declined or left: a wide opening showing shaded (not flat) background on the no-Vision path is filled; a
+    tagger-box-sized Vision mask of a sheet could still be offered for a manual send (never automatic); a dark green
+    whose chroma crosses 0.035 flips from green to olive in the label. An older build reading `tooClose` from the
+    store is untested (rollback across this build).
+  - Not verified: the close-up button and the people detectors on a real phone (unit tests with injected Vision only).
+- **Next:** Nadav tests on FitMe β with his own photos (the staging proxy already has everything). The production
+  proxy deploy waits for the next release (it needs the judge before an app that sends `check: true`).
 
 ## Studio tuning on real redraws (2026-12-05, later)
 

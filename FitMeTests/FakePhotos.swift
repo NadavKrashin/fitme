@@ -9,6 +9,8 @@ struct FakePhotoProcessor: PhotoProcessing {
     var hasStudioSource = false
     /// Nothing can be cut out of the studio photo.
     var rejectsStudio = false
+    /// The tagger's box covers nearly the whole photo (`ProcessedPhoto.isTooClose`).
+    var isTooClose = false
     /// How many studio photos were cut out, shared by copies of this fake.
     let studioCutouts = OSAllocatedUnfairLock(initialState: 0)
 
@@ -22,7 +24,8 @@ struct FakePhotoProcessor: PhotoProcessing {
             taggingJPEG: imageData,
             colors: [ItemColor(hex: "#1F2A44")],
             hasCutout: true,
-            studioSource: hasStudioSource ? Data("source".utf8) + imageData : nil
+            studioSource: hasStudioSource ? Data("source".utf8) + imageData : nil,
+            isTooClose: isTooClose
         )
     }
 
@@ -35,7 +38,8 @@ struct FakePhotoProcessor: PhotoProcessing {
             taggingJPEG: photo.taggingJPEG,
             colors: photo.colors,
             hasCutout: photo.hasCutout,
-            studioSource: photo.studioSource
+            studioSource: photo.studioSource,
+            isTooClose: photo.isTooClose
         )
     }
 

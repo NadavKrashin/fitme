@@ -162,6 +162,12 @@ struct PhotoRun {
         _ read: TaggedReading,
         into record: inout PhotoRecord
     ) throws -> (request: StudioRequest, reference: StudioReference)? {
+        // As the app: a close-up is never sent on its own; the owner may send a whole piece's cutout by hand.
+        guard !read.photo.isTooClose else {
+            record.outcome = .tooClose
+            record.detail = read.photo.studioSource == nil ? "nothing kept to send" : "a cutout kept to send by hand"
+            return nil
+        }
         guard let source = read.photo.studioSource else {
             record.outcome = .ineligible
             return nil
@@ -256,6 +262,17 @@ struct PhotoRun {
     static func drawing(in folder: URL) -> URL? {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return files.first { $0.lastPathComponent.hasPrefix(File.drawingName + ".") }
+    }
+
+    /// The studio photo shown for a photo's folder in a run's output: its own, or else the earlier run's a phone replay
+    /// kept in `earlier-studio`. The contact sheet and `colors.md` both go by it.
+    static func studioPhoto(in folder: URL) -> (file: URL, isEarlier: Bool)? {
+        let own = folder.appending(path: File.studio)
+        if FileManager.default.fileExists(atPath: own.path) {
+            return (own, false)
+        }
+        let kept = folder.appending(path: File.earlierStudio).appending(path: File.studio)
+        return FileManager.default.fileExists(atPath: kept.path) ? (kept, true) : nil
     }
 
     /// An earlier run's file, copied into `destination` under its name, when that run made it.

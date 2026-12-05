@@ -32,8 +32,22 @@ extension ImagePipeline {
     ) -> SubjectInstances {
         let usable = vision.filter { $0.count == bitmap.width * bitmap.height }
         let found = SubjectMask.repaired(usable, photo: bitmap, keying: .photo)
-        let masks = found.isEmpty ? SubjectMask.parts(onPlainBackground: bitmap, keying: fallback) : found
-        return SubjectInstances(width: bitmap.width, height: bitmap.height, masks: masks)
+        guard found.isEmpty else {
+            // What the repair added to each, counted: a close-up is kept to send by hand only if Vision itself found
+            // most of it, never a mat or floor the repair joined to the piece.
+            let added = zip(usable, found).map { vision, mended in
+                zip(vision, mended).count { $0.0 <= 127 && $0.1 > 127 }
+            }
+            return SubjectInstances(
+                width: bitmap.width,
+                height: bitmap.height,
+                masks: found,
+                isFromVision: true,
+                repairAdded: added
+            )
+        }
+        let parts = SubjectMask.parts(onPlainBackground: bitmap, keying: fallback)
+        return SubjectInstances(width: bitmap.width, height: bitmap.height, masks: parts)
     }
 
     /// One mask per thing Vision lifts, or none when it can't (e.g. the Simulator, which lacks the model).
@@ -56,6 +70,30 @@ extension ImagePipeline {
         } catch {
             Logger.imagePipeline.notice("Subject lift unavailable: \(String(describing: error))")
             return []
+        }
+    }
+
+    /// What was lifted in the tagger's box (in the photo's pixels): the things that make up the piece, all of them and
+    /// kept to the box, how much of the box they cover, and how much of them lies outside it. The ingestion runner
+    /// reports the same numbers.
+    struct BoxLift {
+        /// The things (`SubjectInstances` indices) that make up the piece.
+        let pieces: [Int]
+        let union: [Float]
+        let alpha: [Float]
+        let coverage: Double
+        let spill: Double
+
+        /// Nil when the box misses everything that was lifted.
+        init?(in box: CGRect, of instances: SubjectInstances) {
+            pieces = instances.pieces(in: box)
+            guard !pieces.isEmpty else { return nil }
+            let (width, height) = (instances.width, instances.height)
+            union = instances.union(of: pieces)
+            alpha = SubjectInstances.restricted(union, to: box, width: width, height: height)
+            coverage = SubjectInstances.coverage(of: alpha, in: box, width: width, height: height)
+            let lifted = Double(union.count { $0 >= 0.5 })
+            spill = lifted > 0 ? 1 - Double(alpha.count { $0 >= 0.5 }) / lifted : 0
         }
     }
 }

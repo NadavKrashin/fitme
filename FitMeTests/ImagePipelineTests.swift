@@ -295,12 +295,14 @@ struct ImagePipelineTests {
         #expect(share(of: wholeFrame) >= 0.95)
         let everything = try await pipeline.crop(photo, to: wholeFrame, turn: .upright)
         #expect(everything.studioSource == nil)
+        #expect(everything.isTooClose, "the owner is told why")
 
         let bigPiece = ItemBox(x0: 162, y0: 162, x1: 839, y1: 839)
         #expect(abs(share(of: bigPiece) - 0.7) < 0.03)
         let piece = try await pipeline.crop(photo, to: bigPiece, turn: .upright)
         #expect(piece.studioSource != nil)
         #expect(piece.studioSourceIsCrop)
+        #expect(!piece.isTooClose)
     }
 
     /// JPEG may move a plain color by a step or two.
@@ -371,7 +373,8 @@ extension ImagePipelineTests {
         let cropped = try await pipeline.crop(photo, to: wholeBox, turn: .upright)
 
         #expect(cropped.hasCutout)
-        #expect(cropped.studioSource == nil)
+        #expect(cropped.studioSource == nil, "not Vision's cutout: nothing kept to send by hand")
+        #expect(cropped.isTooClose)
     }
 
     /// Codex review: a lifted surface (here a big sheet on a white floor) exactly filling a box over nearly the whole
@@ -390,6 +393,7 @@ extension ImagePipelineTests {
         let cropped = try await pipeline.crop(photo, to: wholeBox, turn: .upright)
 
         #expect(cropped.hasCutout)
-        #expect(cropped.studioSource == nil)
+        #expect(cropped.studioSource == nil, "not Vision's cutout: nothing kept to send by hand")
+        #expect(cropped.isTooClose)
     }
 }

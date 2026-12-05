@@ -21,8 +21,7 @@ extension PhotoRun {
         let kept = earlier.appending(path: File.earlierStudio)
         let drawingFolder = Self.drawing(in: earlier) == nil && Self.drawing(in: kept) != nil ? kept : earlier
         // The studio photo that goes with the saved outcome: this folder's own, or else the one kept with the drawing.
-        let studioFile = [earlier, kept].map { $0.appending(path: File.studio) }
-            .first { FileManager.default.fileExists(atPath: $0.path) }
+        let studioFile = Self.studioPhoto(in: earlier)?.file
         let saved = Saved(
             record: earlierRecord,
             folder: earlier,

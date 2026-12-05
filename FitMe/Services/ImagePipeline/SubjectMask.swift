@@ -45,6 +45,12 @@ enum SubjectMask {
     static let mostParts = 8
     /// A part of the standalone mode's foreground smaller than this share of the photo is a speck, not a piece.
     private static let smallestPart = 0.005
+    /// A hole in a studio piece is an opening when at least this share of it is within `flatBackground` of the
+    /// drawing's background. Measured on what saved drawings enclose: openings (a tote's handles, a biker belt's
+    /// buckle)
+    /// 0.47 to 0.94; pale spots in acid-wash jeans and shading in a cream jacket 0.00 to 0.28.
+    private static let openingShare = 0.4
+    private static let flatBackground = 6
 
     /// Apple's mask (0...255 per pixel), with the parts of the item a plain background shows it missed set to 255.
     /// Background the item encloses stays as Apple judged it: the inside of a coiled belt, or the gap between a bag's
@@ -81,6 +87,7 @@ enum SubjectMask {
             let radius = crackRadius(width: photo.width, height: photo.height)
             item = closed(item.map { $0 ? 255 : 0 }, width: photo.width, height: photo.height, radius: radius)
                 .map { $0 > 127 }
+            item = withSpotsFilled(item, in: photo, background: plain.borderColor)
         }
         let smallest = Int(smallestPart * Double(item.count))
         // Capped before a full mask is built for each: a photo of beads or buttons has hundreds of regions.
@@ -105,7 +112,7 @@ enum SubjectMask {
     private static func plainBackground(
         of photo: Bitmap,
         keying: Keying
-    ) -> (foreground: [Bool], enclosedBackground: [Bool])? {
+    ) -> PlainBackground? {
         let count = photo.width * photo.height
         guard photo.width > 2, photo.height > 2, photo.rgba.count == count * 4 else { return nil }
         let border = borderIndices(width: photo.width, height: photo.height)
@@ -123,7 +130,17 @@ enum SubjectMask {
         let showingBackground = (0 ..< count).filter {
             enclosedPale[$0] && color(at: $0, in: photo).difference(from: background) <= keying.tolerance
         }
-        return (foreground, flood(from: showingBackground, through: enclosedPale, width: photo.width))
+        return PlainBackground(
+            foreground: foreground,
+            enclosedBackground: flood(from: showingBackground, through: enclosedPale, width: photo.width),
+            borderColor: background
+        )
+    }
+
+    private struct PlainBackground {
+        let foreground: [Bool]
+        let enclosedBackground: [Bool]
+        let borderColor: Color
     }
 
     /// A photo's border, read the way the keyer reads it: the median color of its outermost pixels, and the share of
@@ -252,6 +269,34 @@ enum SubjectMask {
             colors.map(channel).sorted()[colors.count / 2]
         }
         return Color(r: median(\.r), g: median(\.g), b: median(\.b))
+    }
+
+    /// `item` with each hole in it that isn't an opening filled. Pale spots in a drawn piece (acid-wash jeans on gray)
+    /// key as background, linked to the border by paths of pale texture; the closing cuts those paths and leaves the
+    /// spots as square holes. A real opening (a buckle's, a bag handle's) shows the drawing's flat background itself;
+    /// a spot is the piece's own texture, only near it in color.
+    private static func withSpotsFilled(_ item: [Bool], in photo: Bitmap, background: Color) -> [Bool] {
+        let empty = item.map { !$0 }
+        let outside = flood(
+            from: borderIndices(width: photo.width, height: photo.height),
+            through: empty,
+            width: photo.width
+        )
+        var filled = item
+        let holes = empty.indices.map { empty[$0] && !outside[$0] }
+        let spots = regions(of: holes, width: photo.width)
+            .filter { !showsBackground($0, of: photo, background: background) }
+        for index in spots.joined() {
+            filled[index] = true
+        }
+        return filled
+    }
+
+    /// Whether enclosed background shows the drawing's background itself (an opening), rather than the piece's own
+    /// pale texture.
+    private static func showsBackground(_ region: [Int], of photo: Bitmap, background: Color) -> Bool {
+        let flat = region.count { color(at: $0, in: photo).difference(from: background) <= flatBackground }
+        return Double(flat) >= openingShare * Double(region.count)
     }
 
     // MARK: Regions
