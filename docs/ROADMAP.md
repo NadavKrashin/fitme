@@ -83,7 +83,8 @@ Goal: catalog about 100 items in **under 60–90 minutes**, with at least 85% of
   by color.
   - [x] A real redraw on Nadav's three photos through the staging proxy; tune the prompt and thresholds.
   - [ ] Nadav tries it on FitMe β on his iPhone.
-  - [ ] Production proxy with the Google key, after he's happy with staging.
+  - [x] Production proxy with the Google key (deployed 2026-12-05; a real redraw through it is checked with the next
+    release).
 
 ## Phase 2: Outfit engine in daily use
 

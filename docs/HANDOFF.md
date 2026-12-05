@@ -1151,9 +1151,12 @@ two, four, five and six. 13 redraws in all on his key (about 52 cents). This ses
   hem and length, and not to invent a style for a folded part.
 - **Results after the round:** sweatshirt keeps its wide neck (the band a little taller than his); shearling on gray,
   whole, no holes or cracks (a couple of faint gray specks at the collar's top edge); biker jacket unchanged.
-- **Staging proxy:** deployed (version `ee481558-84d4-418b-9151-c8447bb56fb5`). **Production must be deployed before
-  any release that carries this app:** the old proxy refuses a `neckline` and asks for the old gray, which the new
-  app refuses.
+- **Staging proxy:** deployed (version `ee481558-84d4-418b-9151-c8447bb56fb5`).
+- **Production proxy deployed** on Nadav's go-ahead (version `fe5b42db-7560-4200-905d-7b193f8d7ee8`, from `ccda167`),
+  with studio photos and the chat. He set `GOOGLE_API_KEY` on production himself. It serves challenges and refuses a
+  malformed studio body. **Not verified: a real redraw through production.** Production takes only attested
+  iPhones, and `wrangler dev --remote` can't run the SQLite Durable Objects, so no test call was made. Nadav chose to
+  verify it with the first studio photo from the next release (not opening production to unattested calls).
 - **Known and accepted (Codex):** a cream piece with a wide mid-gray part (a gray placket) cut out without Vision may
   lose that part on #808080, and a crop source is checked only for added colors; a gap under about 13 px in a studio
   drawing cut out without Vision (a buckle's slit) fills; a piece drawn within 6 px of the image edge, cut out
@@ -1373,8 +1376,8 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
 ## Next steps, in order
 
 0. **Studio photos:** Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
-   Look for holes, gray specks at the edges, and a neckline or collar drawn differently. Production Google key and
-   proxy deploy after that, with his OK, and before any release.
+   Look for holes, gray specks at the edges, and a neckline or collar drawn differently. The production proxy is
+   deployed with his Google key; the first studio photo from the next release is the check that Google takes it.
 
 0. **Changing the bag during a trip:** Nadav tries it on his next trip on FitMe β. Then, if he wants it, Edit trip
    during a trip (plan from the bag, keep the days already begun).
