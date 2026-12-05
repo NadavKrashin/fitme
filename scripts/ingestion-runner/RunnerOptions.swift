@@ -44,9 +44,11 @@ struct RunnerOptions {
                  own and its upload's) still match is sent; any other is marked drawingUnpaired, with the reason
       --tag-only with --live: tags each photo and prepares its studio request, and draws nothing
       --redraw   with --replay: draws each saved upload again through the staging proxy (a redraw and a judge
-                 call per photo), with the saved request fields
+                 call per photo), with the request fields its phone pass prepared; an upload whose digest isn't
+                 the one recorded is not sent (uploadUnverified)
       --fields   with --redraw: a JSON object of request fields to send instead of the recorded ones (name,
-                 neckline, category, background), each checked against what the app sends; null leaves one out
+                 neckline, category, background), each checked against what the app sends; null leaves one out,
+                 except the background, which can be changed but not left out
       --stages   which stages a replay runs again (default both): phone (process, crop, request), studio
                  (cutting out and checking the saved drawing)
     The output folder must be outside the FitMe checkout and apart from the photos; the runner writes only into

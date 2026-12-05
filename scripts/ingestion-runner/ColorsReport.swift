@@ -11,7 +11,8 @@ enum ColorsReport {
             "# Stored colors: phone against studio",
             "",
             "Each palette is `ColorExtractor.dominantColors` on the piece's opaque pixels: the phone's after the " +
-                "crop (what the app stores), and the accepted studio photo's. Hex, share and primary `ColorFamily`; " +
+                "crop (what the app stores), and the accepted studio photo's (\"earlier run:\" when a replay kept an " +
+                "earlier run's studio photo and made none). Hex, share and primary `ColorFamily`; " +
                 "\"significant\" is what `Item.significantColors` keeps (the primary, and any of a quarter or more).",
             "",
             "| Photo | Phone colors | Phone significant | Studio colors | Studio significant | Same primary family |",
@@ -19,14 +20,18 @@ enum ColorsReport {
         ]
         for record in records {
             let phone = record.colors.map(\.item)
-            let studio = record.studioColors?.map(\.item)
+            // A replay that made no studio photo shows the earlier run's, named so, as the contact sheet does.
+            let earlier = record.studioColors == nil ? record.earlierStudio?.studioColors : nil
+            let studio = (record.studioColors ?? earlier)?.map(\.item)
+            let label = earlier == nil ? "" : "earlier run: "
             let same: String = switch (phone.first, studio?.first) {
-            case let (phone?, studio?): phone.family == studio.family ? "yes" : "no"
+            case let (phone?, studio?): label + (phone.family == studio.family ? "yes" : "no")
             default: "no studio palette"
             }
+            let studioCells = studio.map { "\(label)\(palette($0)) | \(label)\(significant($0, record))" }
             lines.append(
                 "| \(record.photo) | \(palette(phone)) | \(significant(phone, record)) | " +
-                    "\(studio.map(palette) ?? "none") | \(studio.map { significant($0, record) } ?? "none") | \(same) |"
+                    "\(studioCells ?? "none | none") | \(same) |"
             )
         }
         try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: out.appending(path: file), options: .atomic)

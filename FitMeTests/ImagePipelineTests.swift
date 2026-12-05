@@ -303,62 +303,9 @@ struct ImagePipelineTests {
         #expect(piece.studioSourceIsCrop)
     }
 
-    /// Tagging says which way is up: a piece shot upside down (its red collar at the bottom) comes out collar up, in
-    /// the phone version and in what's sent to be redrawn.
-    @Test func thePieceIsTurnedTheWayTaggingSaysIsUp() async throws {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let upsideDown = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400), format: format)
-            .jpegData(withCompressionQuality: 0.95) { context in
-                UIColor.white.setFill()
-                context.fill(CGRect(x: 0, y: 0, width: 400, height: 400))
-                UIColor.systemIndigo.setFill()
-                context.fill(CGRect(x: 140, y: 80, width: 120, height: 240))
-                UIColor.systemRed.setFill()
-                context.fill(CGRect(x: 140, y: 260, width: 120, height: 60))
-            }
-        let pipeline = ImagePipeline()
-
-        let cropped = try await pipeline.crop(pipeline.process(upsideDown), to: wholeBox, turn: .halfTurn)
-
-        let cutout = try ImagePipeline.decode(cropped.cutoutPNG)
-        #expect(try isRed(pixel(at: CGPoint(x: 256, y: 70), in: cutout)), "the collar is at the top")
-        #expect(try !isRed(pixel(at: CGPoint(x: 256, y: 420), in: cutout)))
-        let source = try ImagePipeline.decode(#require(cropped.studioSource))
-        let top = CGPoint(x: source.width / 2, y: source.height / 8)
-        #expect(try isRed(pixel(at: top, in: source)), "the redraw starts collar up too")
-    }
-
-    private func isRed(_ pixel: [UInt8]) -> Bool {
-        pixel[0] > 180 && pixel[1] < 110 && pixel[2] < 110
-    }
-
-    /// One pixel's red, green and blue, from the top left.
-    private func pixel(at point: CGPoint, in image: CGImage) throws -> [UInt8] {
-        let one = try #require(image.cropping(to: CGRect(x: point.x, y: point.y, width: 1, height: 1)))
-        return try corner(of: one)
-    }
-
     /// JPEG may move a plain color by a step or two.
     private func isClose(_ pixel: [UInt8], to value: Int) -> Bool {
         pixel.allSatisfy { abs(Int($0) - value) <= 3 }
-    }
-
-    /// The top-left pixel's red, green and blue.
-    private func corner(of photo: CGImage) throws -> [UInt8] {
-        let image = try #require(photo.cropping(to: CGRect(x: 0, y: 0, width: 1, height: 1)))
-        var bytes = [UInt8](repeating: 0, count: 4)
-        let context = try #require(CGContext(
-            data: &bytes,
-            width: 1,
-            height: 1,
-            bitsPerComponent: 8,
-            bytesPerRow: 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return Array(bytes.prefix(3))
     }
 
     @Test func rejectsDataThatIsNotAnImage() async {

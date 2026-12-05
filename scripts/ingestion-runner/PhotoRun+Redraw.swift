@@ -2,7 +2,8 @@ import FitEngine
 import Foundation
 
 /// The fields of a studio request a `--redraw` sends instead of the saved ones: from a JSON object whose keys are
-/// `name`, `neckline`, `category` and `background`, a string to send, or null to leave the field out.
+/// `name`, `neckline`, `category` and `background`, a string to send, or null to leave the field out. The background
+/// can be changed but not left out: the proxy needs one.
 struct StudioFields {
     private var overrides: [String: String?] = [:]
 
@@ -17,6 +18,8 @@ struct StudioFields {
                 throw RunnerError.usage("--fields: unknown field \(key)")
             }
             switch value {
+            case is NSNull where key == "background":
+                throw RunnerError.usage("--fields: the background can be changed, not left out")
             case is NSNull: overrides[key] = .some(nil)
             case let text as String where Self.isSupported(text, for: key): overrides[key] = .some(text)
             case let text as String: throw RunnerError.usage("--fields: \(key) \"\(text)\" isn't one the app sends")
@@ -58,11 +61,13 @@ extension PhotoRun {
         var record = earlierRecord
         (record.border, record.palettes, record.fidelity, record.addsColor, record.verdict) = (nil, nil, nil, nil, nil)
         (record.studioColors, record.failedPairing, record.verdictHistory) = (nil, nil, nil)
-        (record.outcome, record.detail, record.earlierStudio) = (nil, nil, nil)
+        (record.outcome, record.detail, record.earlierStudio, record.backgroundNowChosen) = (nil, nil, nil, nil)
         record.durations = PhotoRecord.Durations(process: record.durations.process, read: record.durations.read)
         for name in [File.tagging, File.taggingAnswer, File.phone, File.upload] {
             try copyIfThere(earlier.appending(path: name), into: folder)
         }
+        // The upload, its reference and its fields all come from the record's last phone pass: the photo's folder
+        // holds that pass's files, whatever drawing a phone replay kept apart in `earlier-studio`.
         let uploadFile = earlier.appending(path: File.upload)
         guard FileManager.default.fileExists(atPath: uploadFile.path),
               let reference = try earlierRecord.reference.map({ kind -> StudioReference in
@@ -76,7 +81,16 @@ extension PhotoRun {
             return record
         }
         let upload = try Data(contentsOf: uploadFile)
-        let request = try request(from: upload, fields: fields, saved: earlierRecord, into: &record)
+        guard let pass = Self.preparedPass(of: earlierRecord), Self.sha256(upload) == pass.digest else {
+            record.outcome = .uploadUnverified
+            record.detail = "the saved upload isn't the one its phone pass recorded"
+            return record
+        }
+        (record.uploadSHA256, record.uploadFields) = (pass.digest, pass.fields)
+        let request = try request(from: upload, fields: fields.applied(to: pass.fields), photo: earlierRecord.photo)
+        // What is actually sent, as `ProxyStudio` sends it.
+        record.requestFields = Self.sentFields(request)
+        record.background = request.background.rawValue
         let start = Date()
         let drawing: StudioDrawing
         do {
@@ -104,35 +118,34 @@ extension PhotoRun {
         return record
     }
 
-    /// The request the app would send for the saved photo, with `fields` put in.
-    private func request(
-        from upload: Data,
-        fields: StudioFields,
-        saved: PhotoRecord,
-        into record: inout PhotoRecord
-    ) throws -> StudioRequest {
-        // The fields the drawing was asked with, a field left out staying out; rebuilt from the tags only for a run
-        // from before they were recorded.
-        let savedFields = saved.requestFields ?? [
-            "name": saved.tagging.flatMap { ProxyStudio.sendableName($0.tags.name) },
-            "neckline": saved.tagging?.neckline.rawValue,
-            "category": saved.tagging?.tags.category.rawValue,
-            "background": saved.background,
-        ].compactMapValues(\.self)
-        let fields = fields.applied(to: savedFields)
-        guard let background = fields["background"].flatMap(StudioBackground.init(rawValue:)) else {
-            throw RunnerError.usage("no background the app knows for \(saved.photo)")
+    /// The digest of the upload the record's last phone pass prepared, and the fields it prepared with it. A record
+    /// from before uploads were recorded on their own has only its drawing's pair: its upload is accepted only as the
+    /// one that drawing was drawn from, with the fields it was drawn with (rebuilt from the tags for a run from before
+    /// those were recorded). Nil when there's no digest to check against.
+    private static func preparedPass(of record: PhotoRecord) -> (digest: String, fields: [String: String])? {
+        if let digest = record.uploadSHA256, let fields = record.uploadFields {
+            return (digest, fields)
         }
-        let request = StudioRequest(
+        guard let digest = record.drawingUploadSHA256 else { return nil }
+        return (digest, record.requestFields ?? [
+            "name": record.tagging.flatMap { ProxyStudio.sendableName($0.tags.name) },
+            "neckline": record.tagging?.neckline.rawValue,
+            "category": record.tagging?.tags.category.rawValue,
+            "background": record.background,
+        ].compactMapValues(\.self))
+    }
+
+    /// The request the app would send with `fields`.
+    private func request(from upload: Data, fields: [String: String], photo: String) throws -> StudioRequest {
+        guard let background = fields["background"].flatMap(StudioBackground.init(rawValue:)) else {
+            throw RunnerError.usage("no background the app knows for \(photo)")
+        }
+        return StudioRequest(
             sourceJPEG: upload,
             background: background,
             category: fields["category"].flatMap(ItemCategory.init(rawValue:)),
             name: fields["name"],
             neckline: fields["neckline"].flatMap(Neckline.init(rawValue:))
         )
-        // What is actually sent, as `ProxyStudio` sends it.
-        record.requestFields = Self.sentFields(request)
-        record.background = background.rawValue
-        return request
     }
 }

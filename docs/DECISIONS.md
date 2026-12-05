@@ -5,6 +5,15 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-05: The studio upload turns only when upside down; no phone-side lamp correction
+
+- **Turn:** Google stands sideways pieces up by itself and tagging's quarter turns are unreliable, so the upload
+  takes tagging's turn only at 180; the phone version keeps the full turn.
+- **Lamp cast:** a temperature-only correction can't recover white from a lamp-lit photo with no blue left, and can't
+  tell a lamp-lit white sheet from a mustard one in daylight. Left as a known limitation.
+
+---
+
 ### 2026-12-05: Necklines from what's visible; the name stays in the redraw prompt; stored colors unchanged
 
 - **Context:** round 3 on the striped sweatshirt, a lamp-lit pair of chinos, and studio palettes against phone ones.

@@ -1179,8 +1179,22 @@ and reviewed by Codex. This session ran on Opus.
     needs a phone-side fix. Not adopted.
   - Live: 14 of 16 kept, both refusals right (a dropped pocket, the crew neck).
   - Staging proxy `4ef7ba7e-8c11-47d8-8d40-9875d3013b53`; staging allowance without App Attest 300/300 a month.
-- **Next (round 4):** the turn of the studio upload, a phone-side lamp-cast correction, close-ups blocked by the 85%
-  rule, runner follow-ups from Codex; then the Simulator pass and the production proxy deploy.
+- **Round 4 (turn, lamp cast):**
+  - The studio upload now takes tagging's turn only when it's 180; the phone version keeps the full turn. Gemini
+    stood up every sideways or wrongly turned upload (8 of 8); tagging's 90/270 is unreliable (a sideways jacket
+    read 90 where 270 is right, 2 of 2; the sweatshirt 90, 90, 0). Upside down, the redraw drew a biker jacket
+    longer, so 180 is kept. The sweatshirt is now kept with a wide neck and its navy band (drawn a little cropped).
+  - Lamp cast on the phone: not adopted. A Planckian-locus prototype turned a lamp-lit white shirt mustard, not
+    white (the blue channel is crushed, sRGB 7-26), and a mustard sheet in daylight measures like a lamp-lit white
+    sheet (3096 K +0.011 vs 2950 K +0.012), so no gate can tell them apart. Known limitation: a strong lamp cast
+    with nothing neutral in view stays (the beige chinos drawn ochre).
+  - Live: 14 of 15 kept, the refusal right (a dropped pocket). The worn flannel close-up became ineligible: its box
+    measured 0.852 of the photo against the 0.85 rule (0.850 in round 3).
+  - Known, not fixed: the phone version still takes the full turn, so a sideways jacket tagged 90 for 270 shows
+    upside down in the closet when its redraw doesn't land. Runner: two Codex P2s about legacy replays (fields of an
+    older drawing reused after a byte-identical phone replay; colors.md showing an earlier palette without its photo).
+- **Next:** the engine's `ColorFamily` reads dark green (#26382B) as charcoal (chroma just under the neutral cutoff);
+  the Simulator pass against staging; the production proxy deploy before any release.
 
 ## Studio tuning on real redraws (2026-12-05, later)
 

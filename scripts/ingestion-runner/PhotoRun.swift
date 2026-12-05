@@ -40,7 +40,7 @@ struct PhotoRun {
 
         let drawing: StudioDrawing
         let start = Date()
-        record.requestFields = Self.sentFields(prepared.request)
+        record.requestFields = record.uploadFields
         do {
             drawing = try await services.studio.render(prepared.request)
             record.durations.render = Date().timeIntervalSince(start)
@@ -179,6 +179,8 @@ struct PhotoRun {
             colors: read.photo.colors
         )
         try prepared.request.sourceJPEG.write(to: folder.appending(path: File.upload))
+        record.uploadSHA256 = Self.sha256(prepared.request.sourceJPEG)
+        record.uploadFields = Self.sentFields(prepared.request)
         record.studioSource = read.photo.studioSourceIsCrop ? "crop" : "cutout"
         record.reference = switch prepared.reference {
         case .piece: "piece"

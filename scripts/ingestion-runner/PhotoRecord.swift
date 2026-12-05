@@ -31,6 +31,8 @@ struct PhotoRecord: Codable {
         case accepted
         /// A replay with no saved drawing to check.
         case noSavedDrawing
+        /// `--redraw` didn't send the saved upload: it isn't the one recorded when it was prepared (see `detail`).
+        case uploadUnverified
         /// A replay that ran the phone stage only: the earlier run's studio result is in `earlierStudio`.
         case notChecked
     }
@@ -45,6 +47,8 @@ struct PhotoRecord: Codable {
         let border: Border?
         let palettes: Palettes?
         var verdict: Judgment?
+        /// The accepted studio photo's colors, kept with the studio photo itself.
+        let studioColors: [Color]?
 
         init(_ record: PhotoRecord) {
             outcome = record.outcome
@@ -54,6 +58,7 @@ struct PhotoRecord: Codable {
             border = record.border
             palettes = record.palettes
             verdict = record.verdict
+            studioColors = record.studioColors
         }
     }
 
@@ -143,9 +148,15 @@ struct PhotoRecord: Codable {
     var drawingUploadSHA256: String?
     /// The SHA-256 of the saved drawing itself, recorded with it: both digests must match before a pair is sent.
     var drawingSHA256: String?
-    /// The studio request's fields as they were sent (name, neckline, category, background); a field left out is
-    /// absent. A `--redraw` sends them again, and `--rejudge` judges under the same category.
+    /// The studio request's fields as they were sent for the saved drawing (name, neckline, category, background); a
+    /// field left out is absent. `--rejudge` judges under the same category.
     var requestFields: [String: String]?
+    /// The SHA-256 of the upload this record's phone pass prepared (`upload.jpg`), drawn or not: `--redraw` sends only
+    /// that upload.
+    var uploadSHA256: String?
+    /// The request fields that same pass prepared with it: what `--redraw` sends, unless overridden. They differ from
+    /// `requestFields` after a phone replay, whose new upload may be asked for on another background.
+    var uploadFields: [String: String]?
     var tagging: SavedTagging?
     var correction: Correction?
     var instances: Int?

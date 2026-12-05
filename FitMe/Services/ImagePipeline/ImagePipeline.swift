@@ -52,8 +52,8 @@ struct PhotoReading: Sendable {
 
 protocol PhotoProcessing: Sendable {
     func process(_ imageData: Data) async throws -> ProcessedPhoto
-    /// Picks out the piece in the item's box, crops the cutout to it, turns it upright and re-measures its colors.
-    /// `box` is relative to `taggingJPEG`.
+    /// Picks out the piece in the item's box, crops the cutout to it, turns it upright and re-measures its colors. The
+    /// studio source takes only a half turn. `box` is relative to `taggingJPEG`.
     func crop(_ photo: ProcessedPhoto, to box: ItemBox, turn: QuarterTurn) async throws -> ProcessedPhoto
     /// Cuts the piece out of a studio photo asked for on `background` and squares it like any cutout, after checking
     /// it still shows the piece in `reference`. Throws `StudioPhotoError` when it doesn't.
@@ -186,7 +186,8 @@ struct ImagePipeline: PhotoProcessing {
     /// that thing may be the person wearing it or the bed under it. With the tagger's box (in the photo's pixels): the
     /// lifted things that make up the piece, kept to the box, turned upright (`turn`) and straightened; the photo
     /// cropped to the box instead when they fill it and spill well past it, which means the bed came along. Nil when
-    /// the box misses everything that was lifted. The studio source is kept to the box without its margin.
+    /// the box misses everything that was lifted. The studio source is kept to the box without its margin, and turned
+    /// only when upside down.
     private static func piece(
         of corrected: SubjectMask.Bitmap,
         reading: PhotoReading,
@@ -194,10 +195,17 @@ struct ImagePipeline: PhotoProcessing {
         turn: QuarterTurn
     ) throws -> Piece? {
         let (width, height) = (corrected.width, corrected.height)
+        // The upload takes only a half turn. Tagging's quarter turns are unreliable on crumpled or diagonal pieces (a
+        // sweatshirt read 90, 90 and 0; a sideways jacket 90 where 270 stands it up), and a wrong one sends the hem
+        // where the neck is; Google stands a sideways piece up by itself. Upside down, it drew a cropped biker jacket
+        // longer, so that turn is kept.
+        let studioTurn: QuarterTurn = turn == .halfTurn ? .halfTurn : .upright
         let photo = try image(of: corrected)
         let instances = reading.instances
         guard let boxes else {
-            guard !reading.likelyPiece.isEmpty else { return try uncut(photo, boxes: nil, turn: .upright) }
+            guard !reading.likelyPiece.isEmpty else {
+                return try uncut(photo, boxes: nil, turn: .upright, studioTurn: .upright)
+            }
             let alpha = instances.union(of: reading.likelyPiece)
             // Something covering most of the photo is likely what the piece lies on: not a crooked piece to turn.
             let straightens = Double(alpha.count { $0 >= 0.5 }) <= mostLifted * Double(alpha.count)
@@ -205,10 +213,10 @@ struct ImagePipeline: PhotoProcessing {
                 .map { Piece(image: $0.image, isCutOut: true, colors: $0.colors, studioSource: nil) }
         }
         let box = boxes.shown
-        guard !instances.isEmpty else { return try uncut(photo, boxes: boxes, turn: turn) }
+        guard !instances.isEmpty else { return try uncut(photo, boxes: boxes, turn: turn, studioTurn: studioTurn) }
         guard let lift = BoxLift(in: box, of: instances) else { return nil }
         if lift.coverage > surfaceCoverage, lift.spill >= surfaceSpill {
-            return try uncut(photo, boxes: boxes, turn: turn)
+            return try uncut(photo, boxes: boxes, turn: turn, studioTurn: studioTurn)
         }
         guard let piece = try cutOut(lift.alpha, from: corrected, turn: turn, straightens: true) else { return nil }
         // A box over nearly the whole frame doesn't isolate the piece: what was lifted there may be the surface it lies
@@ -222,14 +230,14 @@ struct ImagePipeline: PhotoProcessing {
                 image: piece.image,
                 isCutOut: true,
                 colors: piece.colors,
-                studioSource: photoCrop(of: photo, to: boxes.sent, turn: turn),
+                studioSource: photoCrop(of: photo, to: boxes.sent, turn: studioTurn),
                 studioSourceIsCrop: true
             )
         }
         let sent = try cutOut(
             SubjectInstances.restricted(lift.union, to: boxes.sent, width: width, height: height),
             from: corrected,
-            turn: turn,
+            turn: studioTurn,
             straightens: true
         )
         let background = StudioBackground.choose(for: piece.colors).color
@@ -270,15 +278,21 @@ struct ImagePipeline: PhotoProcessing {
         box.width * box.height <= largestCrop * Double(photo.width * photo.height)
     }
 
-    /// The photo itself, or the part of it in the tagger's box (turned upright), when there's no cutout to show.
-    private static func uncut(_ photo: CGImage, boxes: PieceBoxes?, turn: QuarterTurn) throws -> Piece {
+    /// The photo itself, or the part of it in the tagger's box (turned upright by `turn`), when there's no cutout to
+    /// show. What's sent is turned by `studioTurn`.
+    private static func uncut(
+        _ photo: CGImage,
+        boxes: PieceBoxes?,
+        turn: QuarterTurn,
+        studioTurn: QuarterTurn
+    ) throws -> Piece {
         let region = try boxes.flatMap { photo.cropping(to: $0.shown) }.map { try turned($0, by: turn) } ?? photo
         return try Piece(
             image: region,
             isCutOut: false,
             colors: ColorExtractor.dominantColors(in: samplePixels(of: region, onlyOpaque: false)),
             studioSource: boxes.flatMap { isolates($0.shown, in: photo) && !$0.sent.isEmpty ? $0.sent : nil }
-                .map { try photoCrop(of: photo, to: $0, turn: turn) },
+                .map { try photoCrop(of: photo, to: $0, turn: studioTurn) },
             studioSourceIsCrop: true
         )
     }

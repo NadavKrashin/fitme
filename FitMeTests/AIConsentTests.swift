@@ -138,12 +138,17 @@ struct AIConsentTests {
         let suite = "AIConsentTests-\(UUID().uuidString)"
         defer { UserDefaults().removePersistentDomain(forName: suite) }
         let defaults = UserDefaults(suiteName: suite)
-        defaults?.set(AIConsent.allowed.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
         let store = UserDefaultsAIConsent(suiteName: suite)
 
+        // Codex review: each case starts where a copied yes would show. Absent or a no, a yes leaves it as it was.
         store.writeStudio(.allowed)
-        #expect(defaults?.string(forKey: UserDefaultsAIConsent.earlierStudioKey) == AIConsent.allowed.rawValue)
+        #expect(defaults?.string(forKey: UserDefaultsAIConsent.earlierStudioKey) == nil)
+        defaults?.set(AIConsent.declined.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
+        store.writeStudio(.allowed)
+        #expect(defaults?.string(forKey: UserDefaultsAIConsent.earlierStudioKey) == AIConsent.declined.rawValue)
 
+        // A yes the older build was given is taken back by a no here.
+        defaults?.set(AIConsent.allowed.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
         store.writeStudio(.declined)
         #expect(defaults?.string(forKey: UserDefaultsAIConsent.earlierStudioKey) == AIConsent.declined.rawValue)
         #expect(store.readStudio() == .declined)

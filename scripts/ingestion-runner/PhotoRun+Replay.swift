@@ -190,10 +190,18 @@ extension PhotoRun {
         // Nothing of an earlier judgment stays: if this call fails, the record says it had no verdict.
         record.durations.judge = nil
         record.verdict = PhotoRecord.Judgment(.unavailable, tokens: nil)
-        // Judged under the category it was drawn and judged under.
-        let category = (saved.record.requestFields?["category"] ?? saved.record.tagging?.tags.category.rawValue)
-            .flatMap(ItemCategory.init(rawValue:))
-        let judged = try await judge.judge(upload: upload, drawing: drawn, category: category)
+        // Judged under the category it was drawn and judged under: none when its request left it out. The tag stands
+        // in only for a drawing from before the request's fields were recorded.
+        let category: String? = if let fields = saved.record.requestFields {
+            fields["category"]
+        } else {
+            saved.record.tagging?.tags.category.rawValue
+        }
+        let judged = try await judge.judge(
+            upload: upload,
+            drawing: drawn,
+            category: category.flatMap(ItemCategory.init(rawValue:))
+        )
         record.failedPairing = nil
         record.durations.judge = judged.timings.judgeMilliseconds.map { $0 / 1000 }
         record.verdict = PhotoRecord.Judgment(judged.verdict, tokens: judged.timings.judgeTokens)
