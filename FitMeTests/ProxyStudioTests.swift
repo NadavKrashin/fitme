@@ -45,6 +45,24 @@ struct ProxyStudioTests {
         ])
     }
 
+    /// The neckline goes as one of the proxy's own words, never as free text; none is sent when it isn't known.
+    @Test func sendsTheNecklineWhenThereIsOne() async throws {
+        let transport =
+            RecordingTransport(body: #"{"image":"\#(drawn.base64EncodedString())","mime_type":"image/jpeg"}"#)
+        var boat = request
+        boat.neckline = .boat
+
+        _ = try await studio(transport).render(boat)
+        _ = try await studio(transport).render(request)
+
+        let bodies = try await transport.requests.map { sent in
+            let body = try #require(sent.httpBody)
+            return try #require(try JSONSerialization.jsonObject(with: body) as? [String: String])
+        }
+        #expect(bodies.first?["neckline"] == "boat")
+        #expect(bodies.last?["neckline"] == nil)
+    }
+
     @Test func aReplyWithoutAnImageIsNoStudioPhoto() async {
         let transport = RecordingTransport(body: #"{"something":"else"}"#)
         await #expect(throws: StudioPhotoError.noImage) { try await studio(transport).render(request) }

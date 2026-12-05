@@ -3,23 +3,49 @@ import FitEngine
 import Foundation
 
 /// The plain background a studio photo is drawn on, chosen so the piece can be cut out of it again: white for most
-/// pieces, a mid gray for a white or very light one, which would vanish into white.
+/// pieces, a mid gray for a white, cream or other light one, whose highlights would vanish into white.
 enum StudioBackground: String, Sendable {
     case white
     case lightGray
 
-    /// A color this light (OKLab lightness) covering this much of the piece would vanish into white.
-    private static let lightestOnWhite = 0.85
+    /// A color this light (OKLab lightness, sRGB 184 for a gray) covering this much of the piece would lose its
+    /// highlights to white. 0.78, not 0.85: a cream jacket measured from its crop came out 0.815, and on white its
+    /// highlights were cut away with the background.
+    private static let lightestOnWhite = 0.78
     private static let significantShare = 0.15
 
     /// The color the proxy asks for, as drawn: the plain-background cutout looks for it.
     var color: CGColor {
         switch self {
         case .white: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
-        // 154: the lightest piece drawn on it (OKLab lightness 0.85, sRGB 206) stays 52 levels clear, twice the studio
-        // cutout's tolerance, so cutting it back out never erases it; a #BDBDBD gray left a #D4D4D4 piece 23 apart.
-        case .lightGray: CGColor(srgbRed: 154 / 255, green: 154 / 255, blue: 154 / 255, alpha: 1)
+        // 128: the lightest piece drawn on it (OKLab lightness 0.78, sRGB 184 for a gray) stays 56 levels clear of it,
+        // and 32 clear of the lightest gray the drawing check accepts (152), past the studio cutout's tolerance of 24,
+        // so cutting it back out never erases it. A #BDBDBD gray once left a #D4D4D4 piece 23 apart.
+        case .lightGray: CGColor(srgbRed: 128 / 255, green: 128 / 255, blue: 128 / 255, alpha: 1)
         }
+    }
+
+    /// The drawn background's median may be this far from the color asked for (largest channel difference, 0...255):
+    /// a gray must be drawn between 104 and 152, and white no darker than 231. Separate from the cutout's own
+    /// tolerance, though the same number: this only asks whether the model drew the background asked for. A gray
+    /// drawn 24 levels light still leaves the lightest piece put on it (184) 32 levels clear.
+    static let drawnTolerance = 24
+    /// How far a border pixel may be from the drawn background's median and still be that background; and how much
+    /// of the border must be. A border half white and half gray is no plain background.
+    static let borderSpread = 24
+    static let plainBorder = 0.9
+
+    /// The gray level asked for (all three channels).
+    var level: Int {
+        switch self {
+        case .white: 255
+        case .lightGray: 128
+        }
+    }
+
+    /// Whether a drawing's border is the plain background asked for.
+    func isDrawn(on border: SubjectMask.Border) -> Bool {
+        border.difference(fromGray: level) <= Self.drawnTolerance && border.agreement >= Self.plainBorder
     }
 
     /// - Parameter colors: The piece's measured colors.

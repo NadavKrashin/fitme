@@ -18,6 +18,10 @@ User-visible changes per production release. Add entries under **Unreleased** as
   - Studio photos ask for their own permission the first time, need Claude to be on, and can be turned off in
     Settings. Only the area around the piece is sent, never the whole photo. Pieces already in your closet aren't
     changed.
+- **Studio photos keep the neckline and light colors.** A cream or white piece no longer comes out with holes where
+  its highlights are, and a wide neck, V-neck or collar is drawn as it is on yours.
+- **Today shows the real temperature.** The weather card reads "1° now · feels -2°", as the Weather app does, instead
+  of only the feels-like. Outfits are still chosen by how cold it feels.
 - **Change your outfits during a trip.** Things you add to the bag once the trip has started don't change the
   outfits you've planned:
   - Each new piece shows under **New in your bag**, with the soonest outfit it works in ("Wear it tonight").

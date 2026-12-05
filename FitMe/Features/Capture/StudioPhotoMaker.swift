@@ -83,6 +83,7 @@ final class StudioPhotoMaker {
                 background: .choose(for: colors),
                 category: category,
                 name: name.flatMap { $0.isEmpty ? nil : $0 },
+                neckline: holder.neckline,
                 stillWanted: { [weak self] in await self?.isWanted(id: id, fingerprint: fingerprint) ?? false }
             ),
             fingerprint: fingerprint,
@@ -156,7 +157,11 @@ final class StudioPhotoMaker {
     ) async -> Outcome {
         do {
             let drawn = try await renderer.render(job.request)
-            let cutout = try await processor.studioCutout(from: drawn, against: job.reference)
+            let cutout = try await processor.studioCutout(
+                from: drawn,
+                against: job.reference,
+                background: job.request.background
+            )
             return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: cutout)
         } catch {
             Logger.studio.notice("No studio photo: \(reason(for: error), privacy: .public)")
@@ -241,6 +246,7 @@ final class StudioPhotoMaker {
             case .noPiece: "nothing to cut out of the drawing"
             case let .colorsChanged(change): "the drawing failed its check: \(change)"
             case .notWanted: "its photo changed or is gone before it was sent"
+            case .backgroundChanged: "it was drawn on another background than the one asked for"
             }
         case let ClaudeError.api(status, type, _):
             "the proxy answered \(status) \(type ?? "")"

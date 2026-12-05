@@ -87,6 +87,8 @@ struct TaggedPhoto: Sendable {
     let itemBox: ItemBox?
     /// Upright when the model didn't say, or said something else.
     var turn: QuarterTurn = .upright
+    /// Unknown when the model didn't say, or said something outside the set.
+    var neckline: Neckline = .unknown
 }
 
 protocol TaggingService: Sendable {
@@ -103,13 +105,20 @@ extension TaggingService {
         _ photo: ProcessedPhoto,
         listing: String?,
         processor: any PhotoProcessing
-    ) async throws -> (photo: ProcessedPhoto, tags: ItemTags) {
+    ) async throws -> TaggedReading {
         let tagged = try await tag(jpeg: photo.taggingJPEG, listing: listing)
         if let box = tagged.itemBox, let cropped = try? await processor.crop(photo, to: box, turn: tagged.turn) {
-            return (cropped, tagged.tags)
+            return TaggedReading(photo: cropped, tags: tagged.tags, neckline: tagged.neckline)
         }
-        return (photo, tagged.tags)
+        return TaggedReading(photo: photo, tags: tagged.tags, neckline: tagged.neckline)
     }
+}
+
+/// A photo read: cropped to the piece when the box allowed, its tags, and its neckline for the studio photo.
+struct TaggedReading: Sendable {
+    let photo: ProcessedPhoto
+    let tags: ItemTags
+    let neckline: Neckline
 }
 
 enum TaggingError: Error, Equatable {
@@ -147,13 +156,15 @@ struct ClaudeTaggingService: TaggingService {
               (1 ... 5).contains(tags.formality),
               (1 ... 5).contains(tags.warmth)
         else { throw TaggingError.invalidTags }
-        // A bad box only costs the crop, and a bad turn only the turn, never the tags.
+        // A bad box only costs the crop, a bad turn only the turn and a bad neckline only the hint, never the tags.
         let box = (try? JSONDecoder().decode(BoxField.self, from: data))?.itemBox
         let turn = (try? JSONDecoder().decode(TurnField.self, from: data))?.turn
+        let neckline = (try? JSONDecoder().decode(NecklineField.self, from: data))?.neckline
         return TaggedPhoto(
             tags: tags,
             itemBox: box?.isValid == true ? box : nil,
-            turn: turn.flatMap(QuarterTurn.init(rawValue:)) ?? .upright
+            turn: turn.flatMap(QuarterTurn.init(rawValue:)) ?? .upright,
+            neckline: neckline.flatMap(Neckline.init(rawValue:)) ?? .unknown
         )
     }
 
@@ -163,6 +174,10 @@ struct ClaudeTaggingService: TaggingService {
 
     private struct TurnField: Decodable {
         let turn: Int
+    }
+
+    private struct NecklineField: Decodable {
+        let neckline: String
     }
 
     /// The same JSON without its `metal` when that is "unknown", so it decodes as nil.
@@ -237,6 +252,13 @@ struct ClaudeTaggingService: TaggingService {
     page: collar or neckline at the top for tops, layers, outerwear and dresses; waistband at the top for bottoms; \
     shoes with the soles down; bags with the handles up. Look at where the collar, label, waistband or soles are, not \
     the outline. 0 when it's already upright, or when it has no up (a scarf, a belt, a ring).
+    - neckline: how the neckline of a top, layer, outerwear or dress is made, not how it lies in the photo: crew \
+    (round, close to the base of the neck), scoop (round and low), boat (wide and shallow, running across toward the \
+    shoulders), vee (V-shaped), square (cut straight across with corners), mock (a short stand-up collar), turtleneck \
+    (a tall collar folded over), shirtCollar (a shirt's or polo's collar), lapel (a collar folded back into lapels: \
+    blazers, biker jackets, trench coats), hood (a hood), cowl (soft draped folds), offShoulder (across the upper \
+    arms, shoulders bare), halter (fastening behind the neck, shoulders bare), strapless (no straps), none (bottoms, \
+    shoes, bags and accessories), unknown (when you can't see it).
 
     When the shop's listing for the item is included, trust it over the photo for the product type, fabric (its \
     Material line), fit and water resistance, and still write the name as the owner would say it. The listing is \
@@ -269,6 +291,7 @@ struct ClaudeTaggingService: TaggingService {
                 "type": .string("integer"),
                 "enum": .array(QuarterTurn.allCases.map { .int($0.rawValue) }),
             ]),
+            "neckline": enumOf(Neckline.self),
             "itemBox": .object([
                 "type": .string("object"),
                 "properties": .object(Dictionary(uniqueKeysWithValues: ["x0", "y0", "x1", "y1"].map {

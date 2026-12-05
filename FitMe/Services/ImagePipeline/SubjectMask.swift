@@ -26,13 +26,16 @@ enum SubjectMask {
         /// On a neutral background, a gray no more colorful than `shadowChroma` and at most this much darker is a
         /// shadow. 0: nothing darker than the background is.
         let shadowDepth: Int
+        /// Whether the standalone mode closes thin cracks in what it keyed (`closed`) before splitting it into parts:
+        /// a studio drawing's light piece has creases and zips as light as its background.
+        var closesCracks = false
 
         /// A photo someone took: a sheet or a shop's backdrop, unevenly lit, with soft shadows around the item.
         static let photo = Keying(tolerance: 40, shadowDepth: 80)
         /// A studio photo drawn on white or gray: an even background, so a white or pale gray piece on gray (the
         /// background chosen for it) is still told apart. A shadow may be only faint, or a light gray piece
         /// on white would count as one.
-        static let studio = Keying(tolerance: 24, shadowDepth: 30)
+        static let studio = Keying(tolerance: 24, shadowDepth: 30, closesCracks: true)
     }
 
     /// Share of border pixels that must be background-colored for the background to count as plain.
@@ -46,15 +49,16 @@ enum SubjectMask {
     /// Apple's mask (0...255 per pixel), with the parts of the item a plain background shows it missed set to 255.
     /// Background the item encloses stays as Apple judged it: the inside of a coiled belt, or the gap between a bag's
     /// handles, is not the item.
-    static func repaired(_ mask: [UInt8], photo: Bitmap) -> [UInt8] {
-        repaired([mask], photo: photo)[0]
+    /// `keying` tells background from the item: `.photo` for a photo someone took, `.studio` for a studio drawing.
+    static func repaired(_ mask: [UInt8], photo: Bitmap, keying: Keying) -> [UInt8] {
+        repaired([mask], photo: photo, keying: keying)[0]
     }
 
     /// Each of several masks of one photo repaired, reading its background once. Masks are a byte a pixel and are
     /// replaced one at a time, so eight of a 1600-pixel photo stay about 15 MB.
-    static func repaired(_ masks: [[UInt8]], photo: Bitmap) -> [[UInt8]] {
+    static func repaired(_ masks: [[UInt8]], photo: Bitmap, keying: Keying) -> [[UInt8]] {
         let count = photo.width * photo.height
-        guard masks.contains(where: { $0.count == count }), let plain = plainBackground(of: photo, keying: .photo)
+        guard masks.contains(where: { $0.count == count }), let plain = plainBackground(of: photo, keying: keying)
         else { return masks }
         var repaired = masks
         for index in repaired.indices where repaired[index].count == count {
@@ -71,7 +75,13 @@ enum SubjectMask {
     /// `repaired`. Empty when the border isn't plain or nothing but specks is on it.
     static func parts(onPlainBackground photo: Bitmap, keying: Keying) -> [[UInt8]] {
         guard let plain = plainBackground(of: photo, keying: keying) else { return [] }
-        let item = plain.foreground.indices.map { plain.foreground[$0] && !plain.enclosedBackground[$0] }
+        var item = plain.foreground.indices.map { plain.foreground[$0] && !plain.enclosedBackground[$0] }
+        // Closed before specks are dropped: a crease that cuts a cuff off would otherwise leave it a speck of its own.
+        if keying.closesCracks {
+            let radius = crackRadius(width: photo.width, height: photo.height)
+            item = closed(item.map { $0 ? 255 : 0 }, width: photo.width, height: photo.height, radius: radius)
+                .map { $0 > 127 }
+        }
         let smallest = Int(smallestPart * Double(item.count))
         // Capped before a full mask is built for each: a photo of beads or buttons has hundreds of regions.
         return regions(of: item, width: photo.width)
@@ -114,6 +124,94 @@ enum SubjectMask {
             enclosedPale[$0] && color(at: $0, in: photo).difference(from: background) <= keying.tolerance
         }
         return (foreground, flood(from: showingBackground, through: enclosedPale, width: photo.width))
+    }
+
+    /// A photo's border, read the way the keyer reads it: the median color of its outermost pixels, and the share of
+    /// them within a tolerance of it (largest channel difference, 0...255).
+    struct Border: Equatable {
+        let red: Int
+        let green: Int
+        let blue: Int
+        let agreement: Double
+
+        /// The largest channel difference from a gray of `level`.
+        func difference(fromGray level: Int) -> Int {
+            max(abs(red - level), abs(green - level), abs(blue - level))
+        }
+    }
+
+    static func border(of photo: Bitmap, tolerance: Int) -> Border? {
+        guard photo.width > 2, photo.height > 2, photo.rgba.count == photo.width * photo.height * 4 else { return nil }
+        let border = borderIndices(width: photo.width, height: photo.height)
+        let median = medianColor(of: border, in: photo)
+        let agreeing = border.count { color(at: $0, in: photo).difference(from: median) <= tolerance }
+        return Border(
+            red: median.r,
+            green: median.g,
+            blue: median.b,
+            agreement: Double(agreeing) / Double(border.count)
+        )
+    }
+
+    // MARK: Cracks
+
+    /// The radius of a studio cutout's closing, as a share of the drawing's long side: 0.6%, 6 pixels on a 1024
+    /// drawing.
+    /// A light piece's creases, zips and collar edge can be as light as the background it's drawn on, so keying cuts
+    /// them out as cracks a few pixels wide; a gap up to about twice this (13 pixels) with piece on both sides is
+    /// filled. Real gaps are wider and stay: between an arm and the body, the neckline's opening, inside a handle.
+    private static let crackShare = 0.006
+
+    static func crackRadius(width: Int, height: Int) -> Int {
+        max(1, Int((crackShare * Double(max(width, height))).rounded()))
+    }
+
+    /// A morphological closing: each pixel the largest value within `radius` (a square), then the smallest. Fills
+    /// gaps and notches narrower than about twice the radius; a convex outline doesn't grow, and a hole or gap wider
+    /// than that stays. Outside the photo counts for neither, so a piece touching its edge loses nothing.
+    static func closed(_ mask: [UInt8], width: Int, height: Int, radius: Int) -> [UInt8] {
+        guard radius > 0, width > 0, height > 0, mask.count == width * height else { return mask }
+        var result = mask
+        for (horizontal, largest) in [(true, true), (false, true), (true, false), (false, false)] {
+            result = extreme(
+                of: result,
+                size: (width, height),
+                radius: radius,
+                horizontal: horizontal,
+                largest: largest
+            )
+        }
+        return result
+    }
+
+    /// One separable pass: each pixel the largest (or smallest) value within `radius` along its row or column.
+    private static func extreme(
+        of input: [UInt8],
+        size: (width: Int, height: Int),
+        radius: Int,
+        horizontal: Bool,
+        largest: Bool
+    ) -> [UInt8] {
+        let (width, height) = size
+        let (lines, length, step, lineStep) = horizontal ? (height, width, 1, width) : (width, height, width, 1)
+        var output = [UInt8](repeating: 0, count: input.count)
+        input.withUnsafeBufferPointer { source in
+            output.withUnsafeMutableBufferPointer { target in
+                for line in 0 ..< lines {
+                    let start = line * lineStep
+                    for position in 0 ..< length {
+                        let low = max(0, position - radius), high = min(length - 1, position + radius)
+                        var value = source[start + low * step]
+                        for other in stride(from: low + 1, through: high, by: 1) {
+                            let next = source[start + other * step]
+                            value = largest ? max(value, next) : min(value, next)
+                        }
+                        target[start + position * step] = value
+                    }
+                }
+            }
+        }
+        return output
     }
 
     // MARK: Colors

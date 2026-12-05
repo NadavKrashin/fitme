@@ -3,7 +3,7 @@
 //   GET  /v1/attest/challenge  -> { challenge }               a fresh, signed challenge
 //   POST /v1/attest            { keyId, attestation, challenge } -> 204   registers a device's key
 //   POST /v1/messages          Messages API body; headers name the feature and prove the device -> Claude's reply
-//   POST /v1/studio            { image, background, category?, name? }; headers prove the device
+//   POST /v1/studio            { image, background, category?, name?, neckline? }; headers prove the device
 //                              -> { image, mime_type }: the piece redrawn as a studio photo by Google's model
 //
 // Errors use the Messages API's error shape, { type: "error", error: { type, message } }, so the app decodes them

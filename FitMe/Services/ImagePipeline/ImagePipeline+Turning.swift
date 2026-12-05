@@ -70,4 +70,17 @@ extension ImagePipeline {
         guard let scaled = context.makeImage() else { throw ImagePipelineError.encodingFailed }
         return try encode(scaled, as: .jpeg)
     }
+
+    /// An sRGB canvas with alpha, drawn on from the bottom left.
+    static func rgbaContext(width: Int, height: Int) -> CGContext? {
+        CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )
+    }
 }

@@ -26,6 +26,9 @@ protocol StudioPhotoHolding: AnyObject {
     /// True when `studioSource` is the photo cropped around the piece rather than the piece cut out: then a redraw can
     /// only be checked for added colors (`StudioReference`).
     var studioSourceIsCrop: Bool? { get set }
+    /// Tagging's `Neckline` for `studioSource` (its raw value), sent with each drawing of it. Kept as text so a
+    /// neckline dropped from the set later reads as nil instead of failing the store.
+    var studioNeckline: String? { get set }
     var studioState: StudioState? { get set }
 }
 
@@ -34,18 +37,24 @@ extension StudioPhotoHolding {
         studioCutout != nil && cutout == studioCutout
     }
 
+    /// The neckline sent with the studio photo, when tagging read one.
+    var neckline: Neckline? {
+        studioNeckline.flatMap(Neckline.init(rawValue:))
+    }
+
     /// The phone's cutout: the shown one until a studio photo arrives.
     var phoneCutout: Data? {
         originalCutout ?? cutout
     }
 
-    /// A new phone photo: whatever studio photo there was belongs to the old one.
-    func startStudio(phoneCutout: Data?, source: Data?, sourceIsCrop: Bool = false) {
+    /// A new phone photo: whatever studio photo there was belongs to the old one, and so does its neckline.
+    func startStudio(phoneCutout: Data?, source: Data?, sourceIsCrop: Bool = false, neckline: Neckline? = nil) {
         cutout = phoneCutout
         originalCutout = nil
         studioCutout = nil
         studioSource = source
         studioSourceIsCrop = source == nil ? nil : sourceIsCrop
+        studioNeckline = source == nil ? nil : neckline?.rawValue
         studioState = source == nil ? .notEligible : nil
     }
 
@@ -70,6 +79,7 @@ extension StudioPhotoHolding {
         studioCutout = other.studioCutout
         studioSource = other.studioSource
         studioSourceIsCrop = other.studioSourceIsCrop
+        studioNeckline = other.studioNeckline
         studioState = other.studioState
     }
 
@@ -80,6 +90,7 @@ extension StudioPhotoHolding {
             studioCutout: studioCutout,
             studioSource: studioSource,
             studioSourceIsCrop: studioSourceIsCrop,
+            studioNeckline: studioNeckline,
             studioState: studioState
         )
     }
@@ -92,5 +103,6 @@ struct StudioPhotos {
     let studioCutout: Data?
     let studioSource: Data?
     let studioSourceIsCrop: Bool?
+    let studioNeckline: String?
     let studioState: StudioState?
 }

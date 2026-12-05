@@ -162,7 +162,7 @@ struct ImagePipelineTests {
             turn: .upright
         )
         let lightCorner = try corner(of: ImagePipeline.decode(#require(light.studioSource)))
-        #expect(isClose(lightCorner, to: 154), "\(lightCorner), \(light.colors.map(\.hex))")
+        #expect(isClose(lightCorner, to: 128), "\(lightCorner), \(light.colors.map(\.hex))")
     }
 
     /// Codex review: without the tagger's box, what was lifted may be the person or the bed, so nothing is sent.
@@ -376,12 +376,13 @@ extension ImagePipelineTests {
 
         let same = try await pipeline.studioCutout(
             from: photo(of: .systemRed, size: CGSize(width: 260, height: 260)),
-            against: reference
+            against: reference,
+            background: .white
         )
         #expect(try pixelSize(of: same) == (512, 512))
 
         await #expect(throws: StudioPhotoError.self) {
-            try await pipeline.studioCutout(from: photo(of: .systemBlue), against: reference)
+            try await pipeline.studioCutout(from: photo(of: .systemBlue), against: reference, background: .white)
         }
     }
 
@@ -404,7 +405,7 @@ extension ImagePipelineTests {
         let crop = cream(on: UIColor(red: 0.965, green: 0.965, blue: 0.955, alpha: 1))
         let redrawn = cream(on: .white)
 
-        let cutout = try await ImagePipeline().studioCutout(from: redrawn, against: .crop(crop))
+        let cutout = try await ImagePipeline().studioCutout(from: redrawn, against: .crop(crop), background: .white)
 
         #expect(try pixelSize(of: cutout) == (512, 512))
     }

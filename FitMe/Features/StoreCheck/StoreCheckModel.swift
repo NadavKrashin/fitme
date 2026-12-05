@@ -89,7 +89,7 @@ final class StoreCheckModel {
     /// Counts what was asked: a photo, a reading or a judgment that finishes after a newer one was asked, or after
     /// Check another or Close, is dropped.
     private var request = 0
-    private var readingInFlight: Task<(photo: ProcessedPhoto, tags: ItemTags), any Error>?
+    private var readingInFlight: Task<TaggedReading, any Error>?
     /// What the closet can already do, worked out once while it doesn't change: Check another reuses it.
     private var baseline: (closet: [Item], work: Task<ClosetAnalyzer.Baseline, Never>)?
 

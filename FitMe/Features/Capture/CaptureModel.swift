@@ -226,6 +226,8 @@ final class CaptureModel {
         let photo: ProcessedPhoto?
         let tags: ItemTags?
         let errorMessage: String?
+        /// Tagging's reading of the neckline, kept with the studio source.
+        var neckline: Neckline?
     }
 
     private enum Finished: Sendable {
@@ -281,7 +283,7 @@ final class CaptureModel {
         }
         do {
             let read = try await tagger.read(photo, listing: job.listing, processor: processor)
-            return Outcome(id: job.id, photo: read.photo, tags: read.tags, errorMessage: nil)
+            return Outcome(id: job.id, photo: read.photo, tags: read.tags, errorMessage: nil, neckline: read.neckline)
         } catch {
             return Outcome(id: job.id, photo: photo, tags: nil, errorMessage: message(for: error))
         }
@@ -298,7 +300,8 @@ final class CaptureModel {
             draft.startStudio(
                 phoneCutout: photo.cutoutPNG,
                 source: photo.studioSource,
-                sourceIsCrop: photo.studioSourceIsCrop
+                sourceIsCrop: photo.studioSourceIsCrop,
+                neckline: outcome.neckline
             )
             draft.colors = photo.colors.map(StoredColor.init)
         }

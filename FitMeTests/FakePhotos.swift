@@ -38,7 +38,11 @@ struct FakePhotoProcessor: PhotoProcessing {
     }
 
     /// "studio" and the drawing: what a piece shows once its studio photo is accepted.
-    func studioCutout(from image: Data, against _: StudioReference) async throws -> Data {
+    func studioCutout(
+        from image: Data,
+        against _: StudioReference,
+        background _: StudioBackground
+    ) async throws -> Data {
         if rejectsStudio {
             throw StudioPhotoError.colorsChanged("a color of the piece is missing")
         }

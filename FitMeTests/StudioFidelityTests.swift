@@ -72,6 +72,18 @@ struct StudioFidelityTests {
         #expect(StudioBackground.choose(for: [navy, white]) == .lightGray, "white stripes would vanish into white")
     }
 
+    /// The cream shearling, as measured from its crop in the first real redraw: drawn on white, its highlights were
+    /// cut away with the background.
+    @Test func aCreamPieceMeasuredFromItsCropIsDrawnOnGray() {
+        let cream = [
+            ItemColor(hex: "#C6C2BB", proportion: 0.48),
+            ItemColor(hex: "#9F9C9C", proportion: 0.43),
+            ItemColor(hex: "#787371", proportion: 0.09),
+        ]
+        #expect(StudioBackground.choose(for: cream) == .lightGray)
+        #expect(StudioBackground.choose(for: [ItemColor(hex: "#8A8580")]) == .white, "a mid tone stays on white")
+    }
+
     /// Codex review: the gray must stand well clear of the lightest piece drawn on it, or cutting the piece back out
     /// erases it (#D4D4D4 on #BDBDBD was inside the keying tolerance).
     @Test func theGrayStandsClearOfEveryPieceDrawnOnIt() throws {
@@ -80,11 +92,12 @@ struct StudioFidelityTests {
             return StudioBackground.choose(for: [ItemColor(hex: hex)]) == .lightGray
         })
         let gray = try #require(StudioBackground.lightGray.color.components?.first) * 255
-        let margin = 10.0
-        #expect(
-            Double(lightest) - gray > Double(SubjectMask.Keying.studio.tolerance) + margin,
-            "\(lightest) vs \(gray)"
-        )
+        #expect(Int(gray.rounded()) == StudioBackground.lightGray.level)
+        let tolerance = Double(SubjectMask.Keying.studio.tolerance)
+        #expect(Double(lightest) - gray > tolerance + 10, "\(lightest) vs \(gray)")
+        // Clear even of the lightest gray the drawing check accepts.
+        let lightestAccepted = gray + Double(StudioBackground.drawnTolerance)
+        #expect(Double(lightest) - lightestAccepted > tolerance + 5, "\(lightest) vs \(lightestAccepted)")
     }
 
     @Test func midAndDarkPiecesAreDrawnOnWhite() {

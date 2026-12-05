@@ -94,6 +94,7 @@ func messagesResponse(text: String, stopReason: String = "end_turn") -> String {
 struct FakeTagger: TaggingService {
     var error: Error?
     var itemBox: ItemBox?
+    var neckline: Neckline = .unknown
 
     func tag(jpeg _: Data, listing: String?) async throws -> TaggedPhoto {
         if let error {
@@ -104,7 +105,7 @@ struct FakeTagger: TaggingService {
         tags.subcategory = "sweater"
         tags.formality = 3
         tags.warmth = 3
-        return TaggedPhoto(tags: tags, itemBox: itemBox)
+        return TaggedPhoto(tags: tags, itemBox: itemBox, neckline: neckline)
     }
 }
 

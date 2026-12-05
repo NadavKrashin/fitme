@@ -220,6 +220,34 @@ struct TaggingServiceTests {
         #expect(tagged.tags.name == "Navy chinos")
     }
 
+    /// The neckline, kept for the redraw so it isn't drawn as another style. Missing (tags from before it was asked)
+    /// or a value outside the set reads as unknown, never failing the tags.
+    @Test(arguments: [
+        (#","neckline":"boat""#, Neckline.boat),
+        (#","neckline":"shirtCollar""#, .shirtCollar),
+        (#","neckline":"none""#, .none),
+        (#","neckline":"unknown""#, .unknown),
+        ("", .unknown),
+        (#","neckline":"plunge""#, .unknown),
+        (#","neckline":7"#, .unknown),
+    ])
+    func theNecklineIsRead(field: String, neckline: Neckline) throws {
+        let json = String(Self.validJSON.dropLast()) + field + "}"
+        let tagged = try ClaudeTaggingService.decode(json)
+        #expect(tagged.neckline == neckline)
+        #expect(tagged.tags.name == "Navy chinos")
+    }
+
+    @Test func theSchemaAsksForANecklineFromTheSetAndTheRubricDescribesEach() throws {
+        let data = try JSONEncoder().encode(ClaudeTaggingService.schema)
+        let schema = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let properties = try #require(schema["properties"] as? [String: [String: Any]])
+        #expect(properties["neckline"]?["enum"] as? [String] == Neckline.allCases.map(\.rawValue))
+        for neckline in Neckline.allCases {
+            #expect(ClaudeTaggingService.systemPrompt.contains("\(neckline.rawValue) ("), "\(neckline) isn't described")
+        }
+    }
+
     @Test func theSchemaAsksForAQuarterTurnAndTheRubricSaysWhatUprightIs() throws {
         let data = try JSONEncoder().encode(ClaudeTaggingService.schema)
         let schema = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])

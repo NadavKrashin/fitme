@@ -4,7 +4,6 @@ import Foundation
 import ImageIO
 import os
 import UniformTypeIdentifiers
-import Vision
 
 /// Everything derived from one item photo.
 struct ProcessedPhoto: Sendable {
@@ -54,9 +53,10 @@ protocol PhotoProcessing: Sendable {
     /// Picks out the piece in the item's box, crops the cutout to it, turns it upright and re-measures its colors.
     /// `box` is relative to `taggingJPEG`.
     func crop(_ photo: ProcessedPhoto, to box: ItemBox, turn: QuarterTurn) async throws -> ProcessedPhoto
-    /// Cuts the piece out of a studio photo and squares it like any cutout, after checking it still shows the piece
-    /// in `reference`. Throws `StudioPhotoError` when it doesn't.
-    func studioCutout(from image: Data, against reference: StudioReference) async throws -> Data
+    /// Cuts the piece out of a studio photo asked for on `background` and squares it like any cutout, after checking
+    /// it still shows the piece in `reference`. Throws `StudioPhotoError` when it doesn't.
+    func studioCutout(from image: Data, against reference: StudioReference, background: StudioBackground)
+        async throws -> Data
 }
 
 enum ImagePipelineError: Error {
@@ -97,7 +97,7 @@ struct ImagePipeline: PhotoProcessing {
     /// Lifted things covering more than this share of the photo have the surface under the piece in them.
     private static let mostLifted = 0.5
     /// Vision rarely finds more; a cluttered photo isn't worth a mask per thing in it.
-    private static let maxInstances = 8
+    static let maxInstances = 8
 
     /// Vision and image encoding are slow and synchronous: keep them off the main actor.
     @concurrent
@@ -280,43 +280,6 @@ struct ImagePipeline: PhotoProcessing {
         return (image, ColorExtractor.dominantColors(in: samplePixels(of: image, onlyOpaque: true)))
     }
 
-    /// The things in the photo: Vision's instances, each mended where a plain background shows what Vision missed
-    /// (`SubjectMask.repaired`); or where Vision isn't there (the Simulator) or finds nothing, the separate things a
-    /// plain background shows (`SubjectMask.parts`).
-    static func lift(
-        from image: CGImage,
-        bitmap: SubjectMask.Bitmap,
-        fallback: SubjectMask.Keying
-    ) -> SubjectInstances {
-        let vision = visionMasks(of: image).filter { $0.count == bitmap.width * bitmap.height }
-        let found = SubjectMask.repaired(vision, photo: bitmap)
-        let masks = found.isEmpty ? SubjectMask.parts(onPlainBackground: bitmap, keying: fallback) : found
-        return SubjectInstances(width: bitmap.width, height: bitmap.height, masks: masks)
-    }
-
-    /// One mask per thing Vision lifts, or none when it can't (e.g. the Simulator, which lacks the model).
-    private static func visionMasks(of image: CGImage) -> [[UInt8]] {
-        let request = VNGenerateForegroundInstanceMaskRequest()
-        let handler = VNImageRequestHandler(cgImage: image)
-        do {
-            try handler.perform([request])
-            guard let observation = request.results?.first else { return [] }
-            // Each instance's float buffer is let go as soon as it's read into bytes.
-            return try observation.allInstances.prefix(maxInstances).compactMap { instance in
-                try autoreleasepool {
-                    let buffer = try observation.generateScaledMaskForImage(
-                        forInstances: IndexSet(integer: instance),
-                        from: handler
-                    )
-                    return SubjectMask.alpha(of: buffer)
-                }
-            }
-        } catch {
-            Logger.imagePipeline.notice("Subject lift unavailable: \(String(describing: error))")
-            return []
-        }
-    }
-
     /// Where the light is read: what wasn't lifted. When nothing was, a band around the border. When most of the
     /// photo was, Vision took the bed along with the piece on it (a cream jacket on a white sheet), and the bed is the
     /// best reference there is: the whole photo, whose whitest part is the sheet.
@@ -430,18 +393,6 @@ struct ImagePipeline: PhotoProcessing {
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw ImagePipelineError.encodingFailed }
         return data as Data
-    }
-
-    static func rgbaContext(width: Int, height: Int) -> CGContext? {
-        CGContext(
-            data: nil,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )
     }
 }
 

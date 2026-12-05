@@ -1123,6 +1123,56 @@ rounds; every round read here and reviewed by Codex (seven passes). Decisions: D
 - **Setup:** Nadav set `GOOGLE_API_KEY` on the staging Worker himself. Production needs it too, and a production
   proxy deploy, both after he's happy with staging.
 
+## Studio tuning on real redraws (2026-12-05, later)
+
+The first real redraws (staging proxy, Nadav's key, his three photos, Simulator without Vision): the biker jacket
+came out right; the cream shearling had holes where its white highlights were; the striped sweatshirt's wide neck
+with a navy band was drawn as a funnel neck. Nadav: "Yes" to a tuning round. Planned here and with Codex (sol), built
+by the same Opus builder in six rounds, each read here; Codex reviewed the plan and the whole diff after rounds
+two, four, five and six. 13 redraws in all on his key (about 52 cents). This session ran on Opus.
+
+- **Why the holes:** the app asked for white. The cream was measured from the photo crop (no Vision in the
+  Simulator), bed and shadows included: lightness 0.815, under the 0.85 cutoff for gray. Gemini drew what was asked.
+- **Background:** gray now from OKLab lightness 0.78 (was 0.85), and the gray is #808080 (was #9A9A9A), so the
+  lightest piece put on it stays clear of the background. The drawing's border is measured before anything is cut
+  out: a background other than the one asked for (beyond 24 levels, or less than 90% of the border plain) fails
+  closed as `backgroundChanged`, and the phone version stays. A log line (numbers only) says what was asked and drawn.
+- **Cracks:** on gray, the cream's creases, zips and collar edge keyed out as thin cracks. A studio cutout cut out by
+  the plain-background keying (no Vision) is closed with a 0.6% radius (6 px at 1024): narrower gaps with piece on
+  both sides fill, wider ones (arm to body, the neckline, a handle) stay. Not on the Vision path, where a real narrow
+  slit should stay open.
+- **Vision repair of a studio drawing** stays on the photo keying (tolerance 40, shadow depth 80). A stricter
+  repair was tried this round and dropped after Codex's last review: it filled openings (a buckle) where only shaded
+  background shows, and with light pieces on gray it's no longer needed.
+- **Neckline:** tagging returns a `neckline` from a fixed set (crew, scoop, boat, vee, square, mock, turtleneck,
+  shirtCollar, lapel, hood, cowl, offShoulder, halter, strapless, none, unknown), kept with the studio source
+  (`studioNeckline`, optional) through Add to closet, retry and Undo. The proxy turns it into one fixed sentence;
+  never free text. The clothing prompt also says to keep the neckline's width and depth, the collar, closure, cuffs,
+  hem and length, and not to invent a style for a folded part.
+- **Results after the round:** sweatshirt keeps its wide neck (the band a little taller than his); shearling on gray,
+  whole, no holes or cracks (a couple of faint gray specks at the collar's top edge); biker jacket unchanged.
+- **Staging proxy:** deployed (version `ee481558-84d4-418b-9151-c8447bb56fb5`). **Production must be deployed before
+  any release that carries this app:** the old proxy refuses a `neckline` and asks for the old gray, which the new
+  app refuses.
+- **Known and accepted (Codex):** a cream piece with a wide mid-gray part (a gray placket) cut out without Vision may
+  lose that part on #808080, and a crop source is checked only for added colors; a gap under about 13 px in a studio
+  drawing cut out without Vision (a buckle's slit) fills; a piece drawn within 6 px of the image edge, cut out
+  without Vision, may keep a strip of background to that edge (the prompt asks for space around it); a cream piece (about #BFBAB0) on a gray drawn near the top of the accepted
+  range is within the Vision repair's tolerance, so a sleeve Vision clipped stays clipped (no worse than before); a
+  mid-gray piece photographed on a light-gray sheet may be sent for gray (the crop's colors include the sheet) and,
+  without Vision, come back as no piece, which keeps the phone version and costs one redraw.
+- **Not verified:** a phone with Vision; a gray drawing on the Vision path; a refused drawing seen live; dark mode.
+- **Checks:** `make lint test` (engine 362, proxy 122, app suites green) and `make verify-release`.
+
+## Today's weather label (2026-12-05)
+
+Nadav in Milan: Today said "-2° now", the Weather app 3°. Not a bug in the numbers: "-2° now" was Open-Meteo's
+feels-like (-1.9°; air 0.5°, 90% humidity), shown without the word "feels"; and Open-Meteo read Milan about 2.5°
+colder than Apple that morning. He chose the label fix over switching to WeatherKit. The card now reads
+"1° now · feels -2°" (air temperature from Open-Meteo's `temperature_2m`, "Feels -2° now" when it's missing).
+Outfits still dress for the feels-like. Checked in the Simulator ("19° now · feels 18°" on the demo forecast);
+not on his phone. Commit cf0330d.
+
 ## Changing the bag during a trip (2026-12-04)
 
 Nadav: "Buying things in the middle of a trip and want to use them instead of what was packed, as of now the app is
@@ -1322,9 +1372,9 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
 
 ## Next steps, in order
 
-0. **Studio photos:** a real redraw of Nadav's three photos through the staging proxy; tune the prompt, the color
-   check and the crop thresholds on what comes back; then he tries it on FitMe β. Production key and proxy deploy
-   after that, with his OK.
+0. **Studio photos:** Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
+   Look for holes, gray specks at the edges, and a neckline or collar drawn differently. Production Google key and
+   proxy deploy after that, with his OK, and before any release.
 
 0. **Changing the bag during a trip:** Nadav tries it on his next trip on FitMe β. Then, if he wants it, Edit trip
    during a trip (plan from the bag, keep the days already begun).

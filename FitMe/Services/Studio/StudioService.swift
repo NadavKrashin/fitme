@@ -11,6 +11,8 @@ struct StudioRequest: Sendable {
     let category: ItemCategory?
     /// What the owner calls it, from tagging ("Cream shearling aviator jacket").
     let name: String?
+    /// From tagging, when it read one: sent as the proxy's own word for it, so the redraw keeps the neckline.
+    var neckline: Neckline?
     /// Whether the piece still wants this drawing, asked right before each send: its draft may have been discarded or
     /// given another photo while the request was being signed.
     var stillWanted: @Sendable () async -> Bool = { true }
@@ -33,6 +35,9 @@ enum StudioPhotoError: Error, Equatable {
     case colorsChanged(String)
     /// The piece's photo was discarded or replaced before it was sent; nothing was.
     case notWanted
+    /// It was drawn on another background than the one asked for, or on no plain one: cutting it out would take parts
+    /// of the piece with the background.
+    case backgroundChanged
 }
 
 /// FitMe's proxy (`POST /v1/studio`), signed like Claude's requests (`ProxyAccess`). The proxy holds the prompt and
@@ -50,6 +55,7 @@ struct ProxyStudio: StudioRendering {
         let background: String
         let category: String?
         let name: String?
+        let neckline: String?
     }
 
     private struct Reply: Decodable {
@@ -66,7 +72,8 @@ struct ProxyStudio: StudioRendering {
             image: request.sourceJPEG.base64EncodedString(),
             background: request.background.rawValue,
             category: request.category?.rawValue,
-            name: request.name.flatMap(Self.sendableName)
+            name: request.name.flatMap(Self.sendableName),
+            neckline: request.neckline?.rawValue
         ))
         let consent = consent
         let stillWanted = request.stillWanted

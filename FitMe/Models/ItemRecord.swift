@@ -36,6 +36,7 @@ final class ItemRecord: StudioPhotoHolding {
     @Attribute(.externalStorage) var studioCutout: Data?
     @Attribute(.externalStorage) var studioSource: Data?
     var studioSourceIsCrop: Bool?
+    var studioNeckline: String?
     var studioState: StudioState?
     /// SHA-256 of the photo this item was created from, so adding the same photo again is skipped.
     var sourceFingerprint: String?

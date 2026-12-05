@@ -81,7 +81,8 @@ Goal: catalog about 100 items in **under 60–90 minutes**, with at least 85% of
 - [x] Studio photos (Nadav, 2026-12-05): any casual photo comes out looking like a shop photo. The phone corrects
   light, picks the piece, turns it upright and frames it; Google's image model redraws it flat and clean, checked
   by color.
-  - [ ] A real redraw on Nadav's three photos through the staging proxy; tune the prompt and thresholds.
+  - [x] A real redraw on Nadav's three photos through the staging proxy; tune the prompt and thresholds.
+  - [ ] Nadav tries it on FitMe β on his iPhone.
   - [ ] Production proxy with the Google key, after he's happy with staging.
 
 ## Phase 2: Outfit engine in daily use

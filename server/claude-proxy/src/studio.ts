@@ -7,8 +7,14 @@ export const googleEndpoint = "https://generativelanguage.googleapis.com/v1beta/
 /** The response schema with `steps`, the default since May 2026; sent so a change of default can't surprise us. */
 export const googleApiRevision = "2026-05-20";
 
-/** The app picks the background by how light the piece is, so it can cut the piece out again. */
-const backgrounds = { white: "pure white (#FFFFFF)", lightGray: "plain mid gray (#9A9A9A)" } as const;
+/**
+ * The app picks the background by how light the piece is, so it can cut the piece out again; it refuses a drawing on
+ * any other background. The gray is for a white or cream piece, whose highlights would vanish into white.
+ */
+const backgrounds = {
+  white: "pure white (#FFFFFF)",
+  lightGray: "plain mid gray (#808080), clearly gray and not white, off-white or light gray",
+} as const;
 export type StudioBackground = keyof typeof backgrounds;
 
 /** The app's item categories (`ItemCategory` raw values). */
@@ -31,6 +37,30 @@ const categoryWords: Record<Category, string> = {
   accessory: "accessory",
 };
 
+/**
+ * The app's necklines (`Neckline` raw values), each as the fixed sentence the prompt gets. Unknown and none add
+ * nothing. Never free text from the app: it sends one of these words or nothing.
+ */
+const necklineSentences = {
+  crew: "Its neckline is a round crew neck, close to the base of the neck: keep it exactly.",
+  scoop: "Its neckline is a low, rounded scoop neck: keep it exactly.",
+  boat: "Its neckline is a wide boat neck, running across toward the shoulders: keep it exactly.",
+  vee: "Its neckline is a V-neck: keep it exactly.",
+  square: "Its neckline is a square neck: keep it exactly.",
+  mock: "Its neckline is a short mock neck, a low stand-up collar: keep it exactly.",
+  turtleneck: "Its neckline is a turtleneck, a tall collar folded over: keep it exactly.",
+  shirtCollar: "It has a shirt collar: keep it exactly.",
+  lapel: "It has a collar folded back into lapels: keep it exactly.",
+  hood: "It has a hood: keep it exactly.",
+  cowl: "Its neckline is a draped cowl neck: keep it exactly.",
+  offShoulder: "Its neckline is off the shoulder: keep it exactly.",
+  halter: "Its neckline is a halter neck: keep it exactly.",
+  strapless: "It is strapless: keep it exactly.",
+  none: null,
+  unknown: null,
+} as const satisfies Record<string, string | null>;
+export type Neckline = keyof typeof necklineSentences;
+
 export interface StudioRequest {
   /** Base64 JPEG. */
   image: string;
@@ -38,16 +68,19 @@ export interface StudioRequest {
   category?: Category;
   /** What the owner calls it ("Cream shearling aviator jacket"), from tagging. */
   name?: string;
+  /** Tagging's reading of the neckline. */
+  neckline?: Neckline;
 }
 
 /** A name from tagging: words and light punctuation, one short line. Nothing that reads like an instruction block. */
 const namePattern = /^[\p{L}\p{N} .,'&()/-]{1,60}$/u;
 /** Base64 of a JPEG: its first bytes, FF D8 FF, encode as "/9j/". */
 const jpegBase64 = /^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
-const allowedKeys = new Set(["image", "background", "category", "name"]);
+const allowedKeys = new Set(["image", "background", "category", "name", "neckline"]);
 /** Checked against these, not with `in` on the objects above: `in` also finds "constructor" and "toString". */
 const backgroundNames: ReadonlySet<string> = new Set(Object.keys(backgrounds));
 const categoryNames: ReadonlySet<string> = new Set(Object.keys(categoryWords));
+const necklineNames: ReadonlySet<string> = new Set(Object.keys(necklineSentences));
 
 export type StudioValidation = { ok: true; request: StudioRequest } | { ok: false; reason: string };
 
@@ -56,7 +89,7 @@ export function validateStudio(body: unknown, maxImageChars: number): StudioVali
   const fields = body as Record<string, unknown>;
   const extra = Object.keys(fields).filter((key) => !allowedKeys.has(key));
   if (extra.length > 0) return fail(`unsupported fields: ${extra.sort().join(", ")}`);
-  const { image, background, category, name } = fields;
+  const { image, background, category, name, neckline } = fields;
   if (typeof image !== "string" || image.length > maxImageChars || !jpegBase64.test(image)) {
     return fail("image must be a base64 JPEG");
   }
@@ -65,6 +98,9 @@ export function validateStudio(body: unknown, maxImageChars: number): StudioVali
     return fail("unknown category");
   }
   if (name !== undefined && (typeof name !== "string" || !namePattern.test(name))) return fail("name not allowed");
+  if (neckline !== undefined && (typeof neckline !== "string" || !necklineNames.has(neckline))) {
+    return fail("unknown neckline");
+  }
   return {
     ok: true,
     request: {
@@ -72,6 +108,7 @@ export function validateStudio(body: unknown, maxImageChars: number): StudioVali
       background: background as StudioBackground,
       category: category as Category | undefined,
       name: name as string | undefined,
+      neckline: neckline as Neckline | undefined,
     },
   };
 }
@@ -89,10 +126,19 @@ export function studioPrompt(request: StudioRequest): string {
     ? "Front view, laid out flat and complete, as on a shop's product page: sleeves out, collar and hem in view, " +
       "smooth, with no folds, creases or wrinkles. If it is crumpled or folded in the photo, unfold it."
     : "A clean product view, upright and whole, as on a shop's product page.";
+  const shape = isClothing
+    ? [
+        "Keep the visible neckline's width, depth and band height. Keep the collar, closure, cuffs, hem and length " +
+          "exactly as in the photo. When unfolding it, use the construction you can see, and don't invent a " +
+          "different style for a part that is folded or hidden.",
+        request.neckline ? necklineSentences[request.neckline] : null,
+      ]
+    : [];
   return [
     `Make a studio product photo of ${piece} in this photo. Ignore everything else in it: people, hands, ` +
       "bedding, floors, furniture and any other clothes.",
     pose,
+    ...shape.filter((line): line is string => line !== null),
     `Background: ${backgrounds[request.background]}, flat and even, filling the whole image, with no shadow, ` +
       "gradient or texture. Soft, even, neutral light.",
     "No hanger, mannequin, person, hands, labels, price tags, props or text.",

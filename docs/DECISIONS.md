@@ -5,6 +5,35 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-05: Studio tuning: gray for light pieces, a background check, closing cracks, a neckline word
+
+- **Context:** the first real redraws. A cream jacket lost its highlights on white; a wide neck came back as a funnel
+  neck.
+- **Light pieces go on #808080 from OKLab lightness 0.78.** A crop measures a cream piece darker than it is (the bed
+  is in it). A darker gray leaves room for a lighter-than-asked drawing.
+- **A drawing on a background other than the one asked for is refused** (border median within 24 of it, 90% of the
+  border plain), not cut out anyway: the phone version stays. No automatic retry, since each redraw has already
+  counted against the allowance.
+- **Thin cracks are closed in a cutout made without Vision** (0.6% of the long side). Neither background tells a light
+  piece's creases and highlights from it by color alone; a crack is thin, a real gap is wide. Vision's masks are
+  left as Vision made them, so a real narrow slit stays open.
+- **The neckline goes to the proxy as one word from a fixed set,** turned into a fixed sentence there. Not free text:
+  a field the app fills from a model's reading shouldn't be able to steer the prompt (Codex). `name` stays as it was.
+- **Vision's masks of a studio drawing are repaired with the photo keying,** as a phone photo's are: a stricter one
+  filled openings that only shaded background shows through (Codex), and light pieces are on gray now.
+- **Supersedes** the 2026-12-05 studio entry's background (white or #9A9A9A by lightness 0.85).
+
+---
+
+### 2026-12-05: Today shows the air temperature beside the feels-like
+
+- **Context:** Nadav saw "-2° now" while the Weather app said 3°. The number was the feels-like, unlabeled.
+- **Decision:** the headline shows the air temperature first, then the feels-like ("1° now · feels -2°"); outfits
+  still dress for the feels-like. Open-Meteo stays (Nadav chose this over switching to WeatherKit, which would match
+  the Weather app's numbers exactly).
+
+---
+
 ### 2026-12-05: Studio photos: a phone cleanup, then a Google redraw of only the piece
 
 - **Context:** Nadav: "Every image should look like studio picture after ingestion ... the user should just be able

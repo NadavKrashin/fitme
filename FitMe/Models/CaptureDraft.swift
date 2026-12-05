@@ -27,6 +27,7 @@ final class CaptureDraft: StudioPhotoHolding {
     @Attribute(.externalStorage) var studioCutout: Data?
     @Attribute(.externalStorage) var studioSource: Data?
     var studioSourceIsCrop: Bool?
+    var studioNeckline: String?
     var studioState: StudioState?
     var colors: [StoredColor]
     var tags: ItemTags?

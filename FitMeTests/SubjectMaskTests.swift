@@ -48,7 +48,7 @@ struct SubjectMaskTests {
         let item = Rect(x: 10, y: 10, width: 40, height: 40)
         let apple = mask([item], minus: [Rect(x: 40, y: 20, width: 10, height: 10)])
 
-        let repaired = SubjectMask.repaired(apple, photo: photo([item.painted(Self.olive)]))
+        let repaired = SubjectMask.repaired(apple, photo: photo([item.painted(Self.olive)]), keying: .photo)
 
         #expect(value(repaired, 45, 25) == 1)
         #expect(value(repaired, 20, 20) == 1)
@@ -64,7 +64,11 @@ struct SubjectMaskTests {
         let bite = Rect(x: 10, y: 25, width: 6, height: 6)
         let apple = mask([belt], minus: [hole, bite])
 
-        let repaired = SubjectMask.repaired(apple, photo: photo([belt.painted(Self.olive), hole.painted(Self.white)]))
+        let repaired = SubjectMask.repaired(
+            apple,
+            photo: photo([belt.painted(Self.olive), hole.painted(Self.white)]),
+            keying: .photo
+        )
 
         #expect(value(repaired, 30, 30) == 0, "the inside of the loop")
         #expect(value(repaired, 12, 27) == 1, "the bite")
@@ -84,17 +88,52 @@ struct SubjectMaskTests {
 
         let repaired = SubjectMask.repaired(apple, photo: photo([
             item.painted(Self.olive), print.painted(grey), hole.painted(Self.white), shadow.painted(grey),
-        ]))
+        ]), keying: .photo)
 
         #expect(value(repaired, 25, 25) == 1, "the print")
         #expect(value(repaired, 36, 30) == 0, "the shadow inside the loop")
         #expect(value(repaired, 42, 30) == 0, "the background inside the loop")
     }
 
+    /// Codex review: a studio drawing's buckle whose opening shows only shaded background (#DFDFDF on white, 32 below
+    /// it), which Vision rightly left open. The repair keeps it open: no pixel in it may be within the studio
+    /// tolerance of white, but it's within the photo keying's.
+    @Test func aBuckleOpeningOfShadedBackgroundStaysOpen() {
+        let buckle = Rect(x: 10, y: 10, width: 40, height: 40)
+        let opening = Rect(x: 22, y: 22, width: 16, height: 16)
+        let drawn = photo([buckle.painted(Self.olive), opening.painted([223, 223, 223])])
+
+        let repaired = ImagePipeline.instances(
+            vision: [mask([buckle], minus: [opening])],
+            bitmap: drawn,
+            fallback: .studio
+        )
+
+        #expect(value(repaired.masks[0], 30, 30) == 0)
+        #expect(value(repaired.masks[0], 15, 30) == 1)
+    }
+
+    /// Codex review: a studio drawing's soft cast shadow (#D7D7D7 on white) touching the piece, which Vision rightly
+    /// left out, isn't added back by the repair.
+    @Test func aStudioDrawingsCastShadowIsNotAddedToVisionsMask() {
+        let item = Rect(x: 10, y: 10, width: 30, height: 40)
+        let shadow = Rect(x: 40, y: 14, width: 8, height: 36)
+        let drawn = photo([item.painted(Self.olive), shadow.painted([215, 215, 215])])
+
+        let repaired = ImagePipeline.instances(
+            vision: [mask([item])],
+            bitmap: drawn,
+            fallback: .studio
+        )
+
+        #expect(value(repaired.masks[0], 44, 30) == 0)
+        #expect(value(repaired.masks[0], 20, 30) == 1)
+    }
+
     @Test func keepsAWhiteItemOnWhiteWhereAppleFoundIt() {
         let item = Rect(x: 10, y: 10, width: 40, height: 40)
 
-        let repaired = SubjectMask.repaired(mask([item]), photo: photo([item.painted([246, 245, 241])]))
+        let repaired = SubjectMask.repaired(mask([item]), photo: photo([item.painted([246, 245, 241])]), keying: .photo)
 
         #expect(value(repaired, 30, 30) == 1)
         #expect(value(repaired, 5, 5) == 0)
@@ -114,7 +153,8 @@ struct SubjectMaskTests {
         let item = Rect(x: 20, y: 20, width: 20, height: 20)
         let apple = mask([item], minus: [Rect(x: 30, y: 25, width: 10, height: 5)])
 
-        #expect(SubjectMask.repaired(apple, photo: photo(stripes + [item.painted(Self.olive)])) == apple)
+        #expect(SubjectMask
+            .repaired(apple, photo: photo(stripes + [item.painted(Self.olive)]), keying: .photo) == apple)
     }
 
     @Test func ignoresMarksThatDontTouchTheItem() {
@@ -122,7 +162,11 @@ struct SubjectMaskTests {
         let item = Rect(x: 20, y: 20, width: 30, height: 30)
         let logo = Rect(x: 3, y: 3, width: 5, height: 5, color: [20, 20, 20])
 
-        let repaired = SubjectMask.repaired(mask([item]), photo: photo([item.painted(Self.olive), logo]))
+        let repaired = SubjectMask.repaired(
+            mask([item]),
+            photo: photo([item.painted(Self.olive), logo]),
+            keying: .photo
+        )
 
         #expect(value(repaired, 5, 5) == 0)
         #expect(value(repaired, 30, 30) == 1)
@@ -132,7 +176,11 @@ struct SubjectMaskTests {
         let item = Rect(x: 10, y: 10, width: 40, height: 30)
         let shadow = Rect(x: 12, y: 40, width: 38, height: 6, color: [205, 205, 203])
 
-        let repaired = SubjectMask.repaired(mask([item]), photo: photo([item.painted(Self.olive), shadow]))
+        let repaired = SubjectMask.repaired(
+            mask([item]),
+            photo: photo([item.painted(Self.olive), shadow]),
+            keying: .photo
+        )
 
         #expect(value(repaired, 30, 43) == 0)
         #expect(value(repaired, 30, 20) == 1)
@@ -140,14 +188,14 @@ struct SubjectMaskTests {
 
     // MARK: Standalone (no Vision): a studio photo on its plain background
 
-    private static let studioGray: [UInt8] = [154, 154, 154]
+    private static let studioGray: [UInt8] = [128, 128, 128]
 
     private func covers(_ part: [UInt8], _ x: Int, _ y: Int) -> Bool {
         part[y * Self.side + x] == 255
     }
 
     /// A white or very light piece is drawn on gray so it can be cut out again.
-    @Test(arguments: [[UInt8]([250, 250, 248]), [226, 226, 224], [206, 206, 206]])
+    @Test(arguments: [[UInt8]([250, 250, 248]), [226, 226, 224], [206, 206, 206], [188, 188, 188]])
     func aWhiteOrPaleGrayPieceComesOffLightGray(piece: [UInt8]) throws {
         let item = Rect(x: 12, y: 10, width: 36, height: 40)
         let parts = SubjectMask.parts(
