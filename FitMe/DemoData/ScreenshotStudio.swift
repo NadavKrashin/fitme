@@ -5,15 +5,15 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Studio photos for screenshots and trying the flow in the Simulator, with no network: the photo the piece would be
-/// drawn from, mirrored so the switch between the studio photo and the phone's shows a difference. Every second
-/// drawing fails, so "Make a studio photo" can be tried too.
+/// drawn from, mirrored so the switch between the studio photo and the phone's shows a difference, and judged the same
+/// piece. Every second drawing fails, so "Make a studio photo" can be tried too.
 actor ScreenshotStudio: StudioRendering {
     private var calls = 0
 
-    func render(_ request: StudioRequest) async throws -> Data {
+    func render(_ request: StudioRequest) async throws -> StudioDrawing {
         defer { calls += 1 }
         guard calls.isMultiple(of: 2) else { throw ClaudeError.api(status: 502, type: "api_error", message: nil) }
-        return try Self.mirrored(request.sourceJPEG)
+        return try StudioDrawing(image: Self.mirrored(request.sourceJPEG), verdict: .same)
     }
 
     private static func mirrored(_ jpeg: Data) throws -> Data {

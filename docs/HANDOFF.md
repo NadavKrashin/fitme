@@ -1123,6 +1123,47 @@ rounds; every round read here and reviewed by Codex (seven passes). Decisions: D
 - **Setup:** Nadav set `GOOGLE_API_KEY` on the staging Worker himself. Production needs it too, and a production
   proxy deploy, both after he's happy with staging.
 
+## Ingestion end to end: the runner and Claude's check (2026-12-05, evening)
+
+Nadav, after his worn grey jeans (sunny Milan) came back "Couldn't make a studio photo": "the app is currently broken.
+Make sure this feature works end to end, verify with multiple types of photos ... from phone to proxy to google and
+back to the phone ... the closet ingestion is the biggest pain right now", then "Do as many fixes as you need until
+you get it right. Dont rush it". Planned with Codex (sol) each round; built by an Opus builder; every round read here
+and reviewed by Codex. This session ran on Opus.
+
+- **Diagnosis of the jeans:** Google drew them right; the phone's correction had made them near-white and blue
+  (sunlit pavement taken as white, exposure ×1.5, blue gain 2.14), so the color check refused the faithful drawing.
+- **The ingestion runner** (`make ingestion-run`, `scripts/ingestion-runner/`, commit 2c0beff): a macOS tool that runs
+  the app's own pipeline (Vision on the Mac, Claude tagging and the redraw through the staging proxy, the cutout and
+  checks) on a folder of photos, and writes per-photo images, `report.md`, `report.json` and a contact sheet outside
+  the repo. `--replay` re-runs local stages on saved tags and drawings; `--rejudge` asks only the judge again
+  (staging-only judge path). Staging's allowance without App Attest is 150 tags / 100 studio a month for it.
+- **The test set** (private, scratchpad only, never committed): 12 generated everyday-photo shots (worn, mirror
+  selfies, beds, floors, hangers, a chair, a door hook, a dark closet, sun, lamps), Nadav's 4 real photos, 2 shop
+  photos; `manifest.json` names the intended piece and its true colors. Plus a color set with known true colors.
+- **Baseline (today's app before the fixes):** Google drew 12 of 15 right; the app accepted 4. Causes: the palette
+  check (contaminated references: wearer, sheet, chair; shading split into clusters), the light correction on bright
+  photos, and phone versions that keep the bed or the wearer.
+- **Round 2 (this commit):** the proxy's `/v1/studio` now, when the app sends `check: true`, asks Claude (the allowed
+  model, fixed prompt, structured output, no tools, no logging of bodies, its own deadline inside the app's 90 s, the
+  daily token cap checked before anything is drawn) whether Google's drawing is the same piece as the exact upload:
+  color within relighting, pattern and scale, construction, shoe count. The app refuses a drawing judged different
+  (or a judge that's unavailable) before cutting it out; the old "missing" and "share" palette checks are gone, "adds
+  a color" is only logged. PhotoCorrection: no exposure lift past highlight headroom, and the channel-gain spread is
+  capped at 1.2 unless the reference is clearly neutral and bright.
+- **Results (live, 18 photos):** 15 of 16 drawings accepted (was 4 of 15); the one refused had really dropped a
+  pocket; four made-up wrong drawings (pocket removed, stripes doubled, a boot removed, recolored) all refused. The
+  jeans' phone version is grey. Judge: 1-3 s, about 3,450 tokens a call.
+- **Consent:** the studio question, the Settings switch and the privacy texts now name Claude's check; a yes given
+  before it is asked again (new key `studioConsentWithCheck`), a no stays a no.
+- **Staging proxy** deployed (version `c1271ed9-65ff-4dd4-b2a6-4b0b1f83fcfc`). **Production must be deployed before
+  any release carrying this app** (RELEASE_PROCESS now says the proxy goes first): the production proxy refuses
+  `check` and every studio photo would fail. Not done; needs Nadav's go-ahead.
+- **Still wrong, next (round 3):** the striped sweatshirt's wide neck drawn as a crew neck and passed by the judge
+  (tagging said `crew`); a lamp cast kept (beige chinos drawn mustard); stored colors still come from the phone
+  version, which can hold the sheet or the wearer; the phone fallback keeps beds and wearers.
+- **Not verified:** a phone with Vision; the re-ask screens in the Simulator; a live judge timeout; the new CI step.
+
 ## Studio tuning on real redraws (2026-12-05, later)
 
 The first real redraws (staging proxy, Nadav's key, his three photos, Simulator without Vision): the biker jacket
@@ -1375,7 +1416,8 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
 
 ## Next steps, in order
 
-0. **Studio photos:** Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
+0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy
+   with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
    Look for holes, gray specks at the edges, and a neckline or collar drawn differently. The production proxy is
    deployed with his Google key; the first studio photo from the next release is the check that Google takes it.
 

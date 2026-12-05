@@ -3,65 +3,51 @@ import Foundation
 import Testing
 @testable import FitMe
 
-/// A studio photo is kept only when it shows the same piece: every color, down to a logo, and the main colors' shares.
+/// The drawing's colors against the phone version's: the "added colors" measurement, which is only logged now (the
+/// proxy's judge decides), and the background a piece is drawn on.
 struct StudioFidelityTests {
     private let navy = ItemColor(hex: "#1F2A44", proportion: 0.55)
     private let white = ItemColor(hex: "#F2F0EA", proportion: 0.42)
     private let redLogo = ItemColor(hex: "#C0302A", proportion: 0.03)
 
-    @Test func theSamePieceInCleanerLightPasses() {
+    @Test func theSamePieceInCleanerLightAddsNoColor() {
         let studio = [
             ItemColor(hex: "#232E4A", proportion: 0.56),
             ItemColor(hex: "#F7F6F2", proportion: 0.41),
             ItemColor(hex: "#C4322B", proportion: 0.03),
         ]
-        #expect(StudioFidelity.problem(phone: [navy, white, redLogo], studio: studio) == nil)
+        #expect(!StudioFidelity.addsColor(phone: [navy, white, redLogo], studio: studio))
     }
 
-    /// Two shades close enough to be one color in either light: each must not claim the other's share (Codex review).
-    @Test func nearShadesAreNotCountedTwice() {
-        let shades = [ItemColor(hex: "#404040", proportion: 0.5), ItemColor(hex: "#606060", proportion: 0.5)]
-        #expect(StudioFidelity.problem(phone: shades, studio: shades) == nil)
-    }
-
-    /// Codex review: a dark gray redrawn as mostly light gray mustn't pass by way of a mid gray between them.
-    @Test func aDarkPieceRedrawnLightFailsEvenWithAShadeBetween() {
-        let dark = [ItemColor(hex: "#3A3A3A", proportion: 1)]
-        let light = [ItemColor(hex: "#8F8F8F", proportion: 0.9), ItemColor(hex: "#636363", proportion: 0.1)]
-        #expect(StudioFidelity.problem(phone: dark, studio: light) != nil)
-    }
-
-    /// One navy in the phone's light can be two close navies in the studio's: their shares add up.
-    @Test func aColorSplitIntoTwoCloseShadesPasses() {
-        let navy = [ItemColor(hex: "#1F2A44", proportion: 1)]
-        let shades = [ItemColor(hex: "#1F2A44", proportion: 0.6), ItemColor(hex: "#28344F", proportion: 0.4)]
-        #expect(StudioFidelity.problem(phone: navy, studio: shades) == nil)
-    }
-
-    @Test func aHueShiftFails() {
-        let studio = [ItemColor(hex: "#1F3A2C", proportion: 0.55), ItemColor(hex: "#F2F0EA", proportion: 0.45)]
-        #expect(StudioFidelity.problem(phone: [navy, white], studio: studio) != nil)
-    }
-
-    @Test func aLostLogoFails() {
-        let studio = [ItemColor(hex: "#1F2A44", proportion: 0.57), ItemColor(hex: "#F2F0EA", proportion: 0.43)]
-        #expect(StudioFidelity
-            .problem(phone: [navy, white, redLogo], studio: studio) == "a color of the piece is missing")
-    }
-
-    @Test func anAddedColorFails() {
+    @Test func aNewColorIsAnAddedColor() {
         let studio = [navy, white, ItemColor(hex: "#3E6B4A", proportion: 0.1)]
-        #expect(StudioFidelity.problem(phone: [navy, white], studio: studio) == "a color was added")
+        #expect(StudioFidelity.addsColor(phone: [navy, white], studio: studio))
     }
 
-    /// Navy and white stripes drawn as mostly white: the stripes changed width.
-    @Test func stripesThatChangeWidthFail() {
-        let studio = [ItemColor(hex: "#1F2A44", proportion: 0.2), ItemColor(hex: "#F2F0EA", proportion: 0.8)]
-        #expect(StudioFidelity.problem(phone: [navy, white], studio: studio) == "a main color's share changed")
+    @Test func aHueShiftIsAnAddedColor() {
+        let studio = [ItemColor(hex: "#1F3A2C", proportion: 0.55), ItemColor(hex: "#F2F0EA", proportion: 0.45)]
+        #expect(StudioFidelity.addsColor(phone: [navy, white], studio: studio))
     }
 
-    @Test func nothingDrawnFails() {
-        #expect(StudioFidelity.problem(phone: [navy], studio: []) != nil)
+    /// The baseline's refusals of faithful drawings: one color split into shading clusters on the phone, one flat color
+    /// in the drawing (the biker jacket), and a lost color that was only the bed in the phone version (the navy sweater
+    /// on a gray sheet). Neither adds a color, and neither is refused by palette any more.
+    @Test func shadingAndAContaminatedPhoneVersionAddNoColor() {
+        let biker = [
+            ItemColor(hex: "#3F332B", proportion: 0.41), ItemColor(hex: "#504338", proportion: 0.35),
+            ItemColor(hex: "#251D19", proportion: 0.15), ItemColor(hex: "#64584A", proportion: 0.09),
+        ]
+        let drawnBiker = [
+            ItemColor(hex: "#3D372B", proportion: 0.8), ItemColor(hex: "#252117", proportion: 0.1),
+            ItemColor(hex: "#615C50", proportion: 0.1),
+        ]
+        #expect(!StudioFidelity.addsColor(phone: biker, studio: drawnBiker))
+        let sweaterOnSheet = [
+            ItemColor(hex: "#141822", proportion: 0.4), ItemColor(hex: "#292E3E", proportion: 0.31),
+            ItemColor(hex: "#AAABAC", proportion: 0.29),
+        ]
+        let drawnSweater = [ItemColor(hex: "#1C202D", proportion: 0.95), ItemColor(hex: "#2C2F3E", proportion: 0.05)]
+        #expect(!StudioFidelity.addsColor(phone: sweaterOnSheet, studio: drawnSweater))
     }
 
     // MARK: Background

@@ -51,6 +51,10 @@ function server(settings: Config, claude: Dependencies["callClaude"] = async () 
     takeDailyImage: async () => "2026-12-04",
     returnDailyImage: async () => {},
     callStudio: vi.fn(async () => null),
+    callJudge: vi.fn(async () => {
+      throw new Error("not used");
+    }),
+    now: () => 0,
   };
   return { deps, records, tokens: () => tokensToday, fetch: (request: Request) => handle(request, deps) };
 }

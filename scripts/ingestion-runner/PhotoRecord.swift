@@ -15,7 +15,16 @@ struct PhotoRecord: Codable {
         case studioRequestFailed
         case backgroundChanged
         case noPiece
+        /// Refused by the old palette check: only in runs from before the judge.
         case colorsChanged
+        /// The judge said the drawing isn't the same piece (see `verdict`).
+        case judgedDifferent
+        /// The judge gave no verdict.
+        case judgeUnavailable
+        /// A phone replay found the original photo changed since the earlier run.
+        case photoChanged
+        /// `--rejudge` didn't send the drawing: the upload it was drawn from isn't known (see `detail`).
+        case drawingUnpaired
         /// The drawing couldn't be decoded (see `detail`).
         case unreadableDrawing
         case accepted
@@ -34,6 +43,7 @@ struct PhotoRecord: Codable {
         let background: String?
         let border: Border?
         let palettes: Palettes?
+        var verdict: Judgment?
 
         init(_ record: PhotoRecord) {
             outcome = record.outcome
@@ -42,6 +52,7 @@ struct PhotoRecord: Codable {
             background = record.background
             border = record.border
             palettes = record.palettes
+            verdict = record.verdict
         }
     }
 
@@ -49,10 +60,16 @@ struct PhotoRecord: Codable {
         let red: Double
         let green: Double
         let blue: Double
-        /// `1 / (0.2126 / red + 0.7152 / green + 0.0722 / blue)`: the exposure factor `PhotoCorrection.estimate`
-        /// multiplied in, when it read a white reference and no channel hit its balance limit. Otherwise only an
-        /// indication.
+        /// The exposure multiplied into the gains. Runs from before the light reading derived it from the gains.
         let exposure: Double
+        /// How the light was read (`PhotoCorrection.Reading`); nil in runs from before it was kept.
+        var referenceLightness: Double?
+        var referenceChroma: Double?
+        var isNeutral: Bool?
+        var isTrusted: Bool?
+        var exposureWanted: Double?
+        /// Share of sampled pixels each channel (red, green, blue) clips after the correction.
+        var clipping: [Double]?
     }
 
     struct Color: Codable {
@@ -75,20 +92,54 @@ struct PhotoRecord: Codable {
     struct Palettes: Codable {
         let phone: [Color]
         let studio: [Color]
-        let phoneIsCutOut: Bool
     }
 
     struct Durations: Codable {
         var process: Double?
         /// Tagging and the crop to its box (`TaggingService.read`).
         var read: Double?
+        /// The whole studio request, as the app waits for it.
         var render: Double?
+        /// The proxy's own times, in seconds: Google's drawing, and the judge's call.
+        var draw: Double?
+        var judge: Double?
         var studioCutout: Double?
+    }
+
+    /// The judge's verdict on the drawing.
+    struct Judgment: Codable {
+        /// "same", "different" or "unavailable".
+        let verdict: String
+        let problems: [String]
+        /// The judge's input and output tokens, from the proxy.
+        var tokens: Int?
+
+        init(_ verdict: StudioVerdict, tokens: Int?) {
+            switch verdict {
+            case .same: (self.verdict, problems) = ("same", [])
+            case let .different(codes): (self.verdict, problems) = ("different", codes)
+            case .unavailable: (self.verdict, problems) = ("unavailable", [])
+            }
+            self.tokens = tokens
+        }
+
+        var studioVerdict: StudioVerdict {
+            switch verdict {
+            case "same": .same
+            case "different": .different(problems)
+            default: .unavailable
+            }
+        }
     }
 
     let photo: String
     /// The original's path, for a replay and the contact sheet.
     let source: String
+    /// The original's SHA-256 (hex): a phone replay refuses a photo that changed since.
+    var sourceSHA256: String?
+    /// The SHA-256 of the upload the saved drawing was drawn from, recorded when it was drawn and kept with the drawing
+    /// through replays: `--rejudge` sends a drawing only with that upload.
+    var drawingUploadSHA256: String?
     var tagging: SavedTagging?
     var correction: Correction?
     var instances: Int?
@@ -110,6 +161,9 @@ struct PhotoRecord: Codable {
     var backgroundNowChosen: String?
     var border: Border?
     var palettes: Palettes?
+    var verdict: Judgment?
+    /// `StudioFidelity.addsColor` on the palettes: logged by the app, never acted on.
+    var addsColor: Bool?
     /// `StudioFidelity`'s problem, or "accepted".
     var fidelity: String?
     var earlierStudio: EarlierStudio?
@@ -117,4 +171,14 @@ struct PhotoRecord: Codable {
     var outcome: Outcome?
     /// The error behind a failed outcome: a status and the proxy's error type, or an error's kind.
     var detail: String?
+}
+
+extension PhotoRecord {
+    /// Why the outcome is what it is, in a few words, for the console, the report and the contact sheet.
+    var why: String {
+        if outcome == .judgedDifferent, let verdict {
+            return verdict.problems.isEmpty ? "different" : verdict.problems.joined(separator: ", ")
+        }
+        return fidelity.flatMap { $0 == "accepted" ? nil : $0 } ?? detail ?? ""
+    }
 }

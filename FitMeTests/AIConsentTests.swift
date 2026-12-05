@@ -109,6 +109,29 @@ struct AIConsentTests {
         #expect(store.readStudio() == .declined)
     }
 
+    /// The studio question changed to name Claude's check of each drawing: a yes to the question before it is asked
+    /// again, and until it's answered nothing is sent; a no stays a no.
+    @Test @MainActor func aYesToTheStudioQuestionBeforeTheClaudeCheckIsAskedAgain() {
+        let suite = "AIConsentTests-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults(suiteName: suite)
+        defaults?.set(AIConsent.allowed.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
+        let store = UserDefaultsAIConsent(suiteName: suite)
+        store.write(.allowed)
+
+        #expect(store.readStudio() == .notAsked)
+        #expect(!store.studioMaySend)
+        #expect(AIConsentModel(store: store).shouldAskStudio)
+
+        AIConsentModel(store: store).answerStudio(allowed: true)
+        #expect(store.readStudio() == .allowed)
+        #expect(store.studioMaySend)
+
+        defaults?.removeObject(forKey: UserDefaultsAIConsent.studioKey)
+        defaults?.set(AIConsent.declined.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
+        #expect(store.readStudio() == .declined, "a no isn't asked again")
+    }
+
     /// Codex review: a studio photo is drawn from Claude's box, so with Claude off it can't be made; its question
     /// waits, and nothing is sent even if it was allowed before.
     @Test @MainActor func studioPhotosNeedClaude() {

@@ -3,8 +3,11 @@
 //   GET  /v1/attest/challenge  -> { challenge }               a fresh, signed challenge
 //   POST /v1/attest            { keyId, attestation, challenge } -> 204   registers a device's key
 //   POST /v1/messages          Messages API body; headers name the feature and prove the device -> Claude's reply
-//   POST /v1/studio            { image, background, category?, name?, neckline? }; headers prove the device
-//                              -> { image, mime_type }: the piece redrawn as a studio photo by Google's model
+//   POST /v1/studio            { image, background, category?, name?, neckline?, check? }; headers prove the device
+//                              -> { image, mime_type }: the piece redrawn as a studio photo by Google's model; with
+//                              check, also { verdict: { same, problems } }, or { verdict: null, judge: "unavailable" }
+//   POST /v1/studio            { judgeOnly: true, image, drawing, category? } (Staging only) -> { verdict, judge? }:
+//                              an earlier drawing judged again, nothing drawn
 //
 // Errors use the Messages API's error shape, { type: "error", error: { type, message } }, so the app decodes them
 // the same way as Anthropic's.
@@ -12,7 +15,8 @@ import type { AttestEnvironment, AttestedKey } from "./attest";
 import { base64ToBytes } from "./attest";
 import { checkChallenge, makeChallenge } from "./challenge";
 import type { Allowance } from "./ledger";
-import { validateStudio, type StudioRequest } from "./studio";
+import { judgeRequest, readVerdict, type Verdict } from "./judge";
+import { isJudgeOnly, validateJudgeOnly, validateStudio, type Category, type StudioRequest } from "./studio";
 import { isClaudeFeature, validateRequest, type Feature } from "./validate";
 
 export interface Config {
@@ -63,7 +67,24 @@ export interface Dependencies {
    * one (an error status, or a reply with no image). Rejects when Google can't be reached or doesn't answer in time.
    */
   callStudio(request: StudioRequest): Promise<{ data: string; mimeType: string } | null>;
+  /**
+   * Calls the Messages API once, with no retry, giving up after `timeoutMs`: the studio judge. Resolves to Claude's
+   * reply and the tokens it used; rejects on any failure.
+   */
+  callJudge(body: Record<string, unknown>, timeoutMs: number): Promise<{ message: unknown; tokens: number }>;
+  /** Milliseconds, for the studio deadline. */
+  now(): number;
 }
+
+/**
+ * The app waits 90 s for a studio photo. Google gets 60 of them; the judge gets what's left of 85, at most 25, and
+ * isn't started with less than 3.
+ */
+const studioDeadlineMs = 85_000;
+const judgeTimeoutMs = 25_000;
+const shortestJudgeMs = 3_000;
+/** A judge-only body may be this many times the studio limit: it holds two images. */
+const judgeOnlyBytesFactor = 2;
 
 export async function handle(request: Request, deps: Dependencies): Promise<Response> {
   const url = new URL(request.url);
@@ -135,22 +156,34 @@ async function messages(request: Request, deps: Dependencies): Promise<Response>
 
 /**
  * One studio photo. The device's monthly use and one of today's images are taken before Google is asked, and both
- * are given back when no image comes of it. The photo is never logged.
+ * are given back when no image comes of it. With `check`, Claude then judges the drawing (see judge.ts); the use and
+ * the image stay taken whatever the judge says, since Google has drawn. The photo is never logged.
  */
 async function studio(request: Request, deps: Dependencies): Promise<Response> {
   const { config } = deps;
+  const started = deps.now();
   if (config.paused) return error(503, "ai_paused", "FitMe's AI features are paused for now.");
 
   const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.length > config.maxStudioBytes) return error(413, "request_too_large", "The photo is too large.");
+  // A judge-only body carries two images (the photo and its drawing); every other, one.
+  if (bytes.length > judgeOnlyBytesFactor * config.maxStudioBytes) {
+    return error(413, "request_too_large", "The photo is too large.");
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return error(400, "invalid_request_error", "The body isn't JSON.");
   }
+  if (isJudgeOnly(parsed)) return judgeOnly(request, bytes, parsed, deps);
+  if (bytes.length > config.maxStudioBytes) return error(413, "request_too_large", "The photo is too large.");
   const checked = validateStudio(parsed, config.maxStudioBytes);
   if (!checked.ok) return error(400, "invalid_request_error", `Not allowed: ${checked.reason}.`);
+  // A checked drawing is only kept with the judge's verdict: past today's token cap there would be none, so nothing
+  // is drawn, and neither the device's use nor today's image is taken.
+  if (checked.check && !(await deps.underDailyCap())) {
+    return error(503, "daily_cap", "FitMe's AI is at capacity for today. Try again tomorrow.");
+  }
 
   const verdict = await authorize(request, bytes, "studio", deps);
   if (!verdict.ledger) return verdict.response;
@@ -166,10 +199,78 @@ async function studio(request: Request, deps: Dependencies): Promise<Response> {
     await deps.returnDailyImage(day);
     return error(502, "api_error", "Couldn't make the studio photo.");
   }
+  const headers: Record<string, string> = {
+    "x-fitme-remaining": String(verdict.remaining),
+    "x-fitme-draw-ms": String(deps.now() - started),
+  };
+  if (!checked.check) return Response.json({ image: image.data, mime_type: image.mimeType }, { headers });
+  const judged = await judge(checked.request.image, image, checked.request.category, deps, started);
   return Response.json(
-    { image: image.data, mime_type: image.mimeType },
-    { headers: { "x-fitme-remaining": String(verdict.remaining) } },
+    { image: image.data, mime_type: image.mimeType, ...judged.body },
+    { headers: { ...headers, ...judged.headers } },
   );
+}
+
+/**
+ * Staging only: a drawing judged again without drawing anything, so a change to the judge can be measured on earlier
+ * drawings (the ingestion runner's --rejudge). Counted as a studio use; never takes one of today's images, and never
+ * asks Google for one.
+ */
+async function judgeOnly(request: Request, bytes: Uint8Array, body: unknown, deps: Dependencies): Promise<Response> {
+  if (!deps.config.unattestedAllowance) return error(404, "not_found_error", "No such endpoint.");
+  const checked = validateJudgeOnly(body, deps.config.maxStudioBytes);
+  if (!checked.ok) return error(400, "invalid_request_error", `Not allowed: ${checked.reason}.`);
+  const verdict = await authorize(request, bytes, "studio", deps);
+  if (!verdict.ledger) return verdict.response;
+  const { image, drawing, category } = checked.request;
+  const judged = await judge(image, drawing, category, deps, deps.now());
+  return Response.json(judged.body, {
+    headers: { "x-fitme-remaining": String(verdict.remaining), ...judged.headers },
+  });
+}
+
+/**
+ * Claude's verdict on a drawing, inside what's left of the studio deadline, as the response's fields and headers.
+ * Anything short of a well-formed verdict is "unavailable": the app keeps its phone version.
+ */
+async function judge(
+  upload: string,
+  drawing: { data: string; mimeType: string },
+  category: Category | undefined,
+  deps: Dependencies,
+  started: number,
+): Promise<{ body: { verdict: Verdict | null; judge?: "unavailable" }; headers: Record<string, string> }> {
+  const judgeStarted = deps.now();
+  const model = deps.config.allowedModels[0];
+  const body = model ? judgeRequest(upload, drawing, category, model) : null;
+  let found: Verdict | null = null;
+  let tokens = 0;
+  let why = "judged";
+  // What's left of the deadline is measured right before the call, after the cap's lookup has taken its time.
+  const timeLeft = () => Math.min(judgeTimeoutMs, studioDeadlineMs - (deps.now() - started));
+  if (!body) {
+    why = "no request";
+  } else if (!(await deps.underDailyCap())) {
+    why = "daily cap";
+  } else if (timeLeft() < shortestJudgeMs) {
+    why = "no time left";
+  } else {
+    try {
+      const reply = await deps.callJudge(body, timeLeft());
+      tokens = reply.tokens;
+      found = readVerdict(reply.message);
+      if (!found) why = "no verdict in the reply";
+    } catch {
+      why = "failed or timed out";
+    }
+  }
+  if (tokens > 0) await deps.addTokens(tokens);
+  const elapsed = deps.now() - judgeStarted;
+  console.log(`Studio judge: ${found ? "judged" : `unavailable (${why})`} in ${elapsed} ms, ${tokens} tokens`);
+  return {
+    body: found ? { verdict: found } : { verdict: null, judge: "unavailable" },
+    headers: { "x-fitme-judge-ms": String(elapsed), "x-fitme-judge-tokens": String(tokens) },
+  };
 }
 
 type Authorization =

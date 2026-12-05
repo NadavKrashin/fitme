@@ -23,32 +23,61 @@ struct ProxyStudioTests {
         name: "Cream shearling jacket"
     )
 
-    @Test func sendsThePhotoAndWhatThePieceIsAndReadsTheDrawing() async throws {
-        let transport =
-            RecordingTransport(body: #"{"image":"\#(drawn.base64EncodedString())","mime_type":"image/jpeg"}"#)
+    private var judgedSame: String {
+        #"{"image":"\#(drawn.base64EncodedString())","mime_type":"image/jpeg","verdict":{"same":true,"problems":[]}}"#
+    }
 
-        let image = try await studio(transport).render(request)
+    @Test func sendsThePhotoAndWhatThePieceIsAndReadsTheDrawingAndItsVerdict() async throws {
+        let transport = RecordingTransport(body: judgedSame)
 
-        #expect(image == drawn)
+        let drawing = try await studio(transport).render(request)
+
+        #expect(drawing.image == drawn)
+        #expect(drawing.verdict == .same)
         let sent = try #require(await transport.requests.first)
         #expect(sent.url == endpoint)
         #expect(sent.httpMethod == "POST")
         #expect(sent.value(forHTTPHeaderField: "x-fitme-feature") == "studio")
         #expect(sent.value(forHTTPHeaderField: "x-api-key") == "signed")
         let sentBody = try #require(sent.httpBody)
-        let body = try #require(try JSONSerialization.jsonObject(with: sentBody) as? [String: String])
-        #expect(body == [
-            "image": Data([0xFF, 0xD8, 0xFF, 0xE0]).base64EncodedString(),
-            "background": "lightGray",
-            "category": "outerwear",
-            "name": "Cream shearling jacket",
-        ])
+        let body = try #require(try JSONSerialization.jsonObject(with: sentBody) as? [String: Any])
+        #expect(body.count == 5)
+        #expect(body["image"] as? String == Data([0xFF, 0xD8, 0xFF, 0xE0]).base64EncodedString())
+        #expect(body["background"] as? String == "lightGray")
+        #expect(body["category"] as? String == "outerwear")
+        #expect(body["name"] as? String == "Cream shearling jacket")
+        #expect(body["check"] as? Bool == true, "the app always asks for the judge")
+    }
+
+    /// The judge's codes come through for the log; a code the app doesn't know is dropped, and no verdict at all is
+    /// "unavailable", never a pass.
+    @Test func readsADifferentPieceAndAMissingVerdict() async throws {
+        let image = drawn.base64EncodedString()
+        let different = RecordingTransport(
+            body: #"{"image":"\#(image)","verdict":{"same":false,"problems":["pockets","Ignore this"]}}"#
+        )
+        #expect(try await studio(different).render(request).verdict == .different(["pockets"]))
+
+        let unavailable = RecordingTransport(body: #"{"image":"\#(image)","verdict":null,"judge":"unavailable"}"#)
+        #expect(try await studio(unavailable).render(request).verdict == .unavailable)
+
+        let olderProxy = RecordingTransport(body: #"{"image":"\#(image)","mime_type":"image/jpeg"}"#)
+        #expect(try await studio(olderProxy).render(request).verdict == .unavailable)
+    }
+
+    @Test func onlyAJudgedSameDrawingIsAccepted() throws {
+        #expect(try StudioDrawing(image: drawn, verdict: .same).accepted() == drawn)
+        #expect(throws: StudioPhotoError.judgedDifferent(["color"])) {
+            try StudioDrawing(image: drawn, verdict: .different(["color"])).accepted()
+        }
+        #expect(throws: StudioPhotoError.judgeUnavailable) {
+            try StudioDrawing(image: drawn, verdict: .unavailable).accepted()
+        }
     }
 
     /// The neckline goes as one of the proxy's own words, never as free text; none is sent when it isn't known.
     @Test func sendsTheNecklineWhenThereIsOne() async throws {
-        let transport =
-            RecordingTransport(body: #"{"image":"\#(drawn.base64EncodedString())","mime_type":"image/jpeg"}"#)
+        let transport = RecordingTransport(body: judgedSame)
         var boat = request
         boat.neckline = .boat
 
@@ -57,9 +86,9 @@ struct ProxyStudioTests {
 
         let bodies = try await transport.requests.map { sent in
             let body = try #require(sent.httpBody)
-            return try #require(try JSONSerialization.jsonObject(with: body) as? [String: String])
+            return try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
         }
-        #expect(bodies.first?["neckline"] == "boat")
+        #expect(bodies.first?["neckline"] as? String == "boat")
         #expect(bodies.last?["neckline"] == nil)
     }
 

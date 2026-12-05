@@ -369,25 +369,26 @@ struct ImagePipelineTests {
 // MARK: - Reading a studio photo back
 
 extension ImagePipelineTests {
-    @Test func aStudioPhotoOfTheSamePieceIsCutOutAndOneOfAnotherIsRefused() async throws {
+    /// Whether a drawing is the same piece is the judge's call (`StudioDrawing.accepted`), before this: a drawing in
+    /// another color is cut out too, and its added color is only measured, for the log.
+    @Test func aStudioPhotoIsCutOutAndAnAddedColorIsOnlyMeasured() async throws {
         let pipeline = ImagePipeline()
         let phone = try await pipeline.crop(pipeline.process(diamond(.systemRed)), to: wholeBox, turn: .upright)
         let reference = StudioReference.piece(phone.cutoutPNG)
+        let red = photo(of: .systemRed, size: CGSize(width: 260, height: 260))
 
-        let same = try await pipeline.studioCutout(
-            from: photo(of: .systemRed, size: CGSize(width: 260, height: 260)),
-            against: reference,
-            background: .white
-        )
+        let same = try await pipeline.studioCutout(from: red, against: reference, background: .white)
         #expect(try pixelSize(of: same) == (512, 512))
+        #expect(ImagePipeline.readStudio(red, against: reference, background: .white).measured.addsColor == false)
 
-        await #expect(throws: StudioPhotoError.self) {
-            try await pipeline.studioCutout(from: photo(of: .systemBlue), against: reference, background: .white)
-        }
+        let other = ImagePipeline.readStudio(photo(of: .systemBlue), against: reference, background: .white)
+        #expect(other.measured.addsColor == true)
+        #expect(try pixelSize(of: other.cutout.get()) == (512, 512))
     }
 
-    /// Codex review: a cream piece cropped from a light sheet. The crop isn't a cutout, so the redraw is only checked
-    /// for added colors; keying the flattened crop would find only the dark zip and reject a faithful redraw.
+    /// Codex review: a cream piece cropped from a light sheet. Its redraw is cut out whole; the crop is an opaque
+    /// photo,
+    /// so its colors, sheet included, are only what the redraw's colors are compared with.
     @Test func aRedrawOfACropIsOnlyCheckedForAddedColors() async throws {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

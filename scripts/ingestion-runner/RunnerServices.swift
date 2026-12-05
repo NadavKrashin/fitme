@@ -10,22 +10,23 @@ struct RunnerServices {
 
     let tagger: ClaudeTaggingService
     let studio: ProxyStudio
+    let judge: StudioJudgeAgain
+    /// The headers of the last studio answer: how long Google and the judge took, and the judge's tokens.
+    let timings: TimingTransport
 
     static func live() throws -> RunnerServices {
         let secrets = InMemorySecretStore()
         try secrets.write(installID(), for: .installID)
         let consent = RunnerConsent()
-        let transport = URLSession.shared
+        let transport = TimingTransport()
         let access = ProxyAccess(base: stagingProxy, attest: NoAppAttest(), secrets: secrets, transport: transport)
         let client = ClaudeClient(access: ConsentGatedAccess(inner: access, consent: consent), transport: transport)
+        let endpoint = stagingProxy.appending(path: "v1/studio")
         return RunnerServices(
             tagger: ClaudeTaggingService(client: client),
-            studio: ProxyStudio(
-                endpoint: stagingProxy.appending(path: "v1/studio"),
-                access: access,
-                transport: transport,
-                consent: consent
-            )
+            studio: ProxyStudio(endpoint: endpoint, access: access, transport: transport, consent: consent),
+            judge: StudioJudgeAgain(endpoint: endpoint, access: access, transport: transport),
+            timings: transport
         )
     }
 
@@ -130,5 +131,82 @@ struct SavedTagger: TaggingService {
 
     func tag(jpeg _: Data, listing _: String?) async throws -> TaggedPhoto {
         saved.tagged
+    }
+}
+
+/// `URLSession`, keeping the proxy's timing headers from the last studio answer (never its body).
+final class TimingTransport: HTTPTransport {
+    struct Timings: Codable {
+        /// Google's drawing, from the request's start, in milliseconds.
+        var drawMilliseconds: Double?
+        var judgeMilliseconds: Double?
+        var judgeTokens: Int?
+    }
+
+    private let last = OSAllocatedUnfairLock(initialState: Timings())
+
+    var timings: Timings {
+        last.withLock { $0 }
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if request.url?.path.hasSuffix("v1/studio") == true, let http = response as? HTTPURLResponse {
+            let header = { (name: String) in http.value(forHTTPHeaderField: name) }
+            let timings = Timings(
+                drawMilliseconds: header("x-fitme-draw-ms").flatMap(Double.init),
+                judgeMilliseconds: header("x-fitme-judge-ms").flatMap(Double.init),
+                judgeTokens: header("x-fitme-judge-tokens").flatMap(Int.init)
+            )
+            last.withLock { $0 = timings }
+        }
+        return (data, response)
+    }
+}
+
+/// The staging proxy's judge-only call: a saved drawing and the upload it was drawn from, judged again without drawing
+/// anything, so a change to the judge can be measured on earlier drawings. The app never makes this call.
+struct StudioJudgeAgain {
+    let endpoint: URL
+    let access: any ClaudeAccess
+    let transport: TimingTransport
+
+    private struct Body: Encodable {
+        let judgeOnly = true
+        let image: String
+        let drawing: String
+        let category: String?
+    }
+
+    private struct Reply: Decodable {
+        let verdict: ReplyVerdict?
+    }
+
+    private struct ReplyVerdict: Decodable {
+        let same: Bool
+        let problems: [String]
+    }
+
+    /// The verdict, with the judge's time and tokens from the proxy's headers.
+    func judge(
+        upload: Data,
+        drawing: Data,
+        category: ItemCategory?
+    ) async throws -> (verdict: StudioVerdict, timings: TimingTransport.Timings) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let body = try encoder.encode(Body(
+            image: upload.base64EncodedString(),
+            drawing: drawing.base64EncodedString(),
+            category: category?.rawValue
+        ))
+        let reply = try await SignedRequest(access: access, transport: transport)
+            .post(body, to: endpoint, feature: "studio", timeout: 60)
+        let timings = transport.timings
+        guard let verdict = try JSONDecoder().decode(Reply.self, from: reply).verdict else {
+            return (.unavailable, timings)
+        }
+        let codes = verdict.problems.filter(StudioVerdict.problemCodes.contains)
+        return (verdict.same ? .same : .different(codes), timings)
     }
 }

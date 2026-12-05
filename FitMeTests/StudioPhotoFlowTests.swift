@@ -71,13 +71,28 @@ struct StudioPhotoFlowTests {
         #expect(draft.status == .ready)
     }
 
-    @Test func aDrawingOfAnotherPieceIsNotUsed() async throws {
+    @Test func aDrawingWithNothingToCutOutIsNotUsed() async throws {
         await model(studio: FakeStudio(), processor: FakePhotoProcessor(hasStudioSource: true, rejectsStudio: true))
             .importPhotos(loaders([Data([1])]))
 
         let draft = try #require(try drafts().first)
         #expect(draft.studioState == .failed)
         #expect(draft.cutout == phone)
+    }
+
+    /// The judge's verdict decides, before anything is cut out: a drawing it calls another piece, or one it couldn't
+    /// judge, never reaches the draft, and the phone's version stays with a retry offered.
+    @Test(arguments: [StudioVerdict.different(["pockets"]), .unavailable])
+    func aDrawingTheJudgeDidntPassIsNotUsed(verdict: StudioVerdict) async throws {
+        let processor = FakePhotoProcessor(hasStudioSource: true)
+        await model(studio: FakeStudio(verdict: verdict), processor: processor)
+            .importPhotos(loaders([Data([1])]))
+
+        let draft = try #require(try drafts().first)
+        #expect(draft.studioState == .failed)
+        #expect(draft.cutout == phone)
+        #expect(draft.studioCutout == nil)
+        #expect(processor.studioCutouts.withLock { $0 } == 0, "a rejected drawing isn't cut out")
     }
 
     @Test(arguments: [AIConsent.notAsked, .declined])

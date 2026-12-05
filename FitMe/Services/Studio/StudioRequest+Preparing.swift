@@ -7,13 +7,14 @@ struct StudioSource {
     let image: Data
     /// Whether `image` is the photo cropped around the piece rather than the piece cut out.
     let isCrop: Bool
-    /// The phone's cutout of the piece, which a cut-out source's drawing is checked against.
+    /// The phone's cutout of the piece, which a cut-out source's drawing's colors are compared with.
     let phoneCutout: Data?
     let neckline: Neckline?
 }
 
 extension StudioRequest {
-    /// The drawing asked for from a piece's studio source, and what it's checked against when it comes back. The app
+    /// The drawing asked for from a piece's studio source, and what its colors are compared with when it comes back.
+    /// The app
     /// (`StudioPhotoMaker`) and the ingestion runner (`scripts/ingestion-runner`) both build it here, so the runner
     /// sends exactly what the app sends.
     /// - Parameter colors: The piece's measured colors, which choose the background.

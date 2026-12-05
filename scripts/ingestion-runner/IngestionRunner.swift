@@ -28,7 +28,7 @@ enum IngestionRunner {
         // The photos, or an earlier run being replayed, must never be inside the output or hold it.
         let input = switch options.mode {
         case let .live(photos): resolved(photos)
-        case let .replay(earlier, _): resolved(earlier)
+        case let .replay(earlier, _, _): resolved(earlier)
         }
         guard !isWithin(out, input), !isWithin(input, out) else {
             throw RunnerError.usage("--out must be apart from \(input.path): not it, inside it, or holding it")
@@ -53,18 +53,22 @@ enum IngestionRunner {
                 try RunReport.write(records, heading: heading, to: out)
             }
             try RunReport.write(records, heading: heading, to: out)
-        case let .replay(_, stages):
+        case let .replay(_, stages, rejudges):
+            let judge = rejudges ? try RunnerServices.live().judge : nil
             let source = input
             let earlierRecords = try RunReport.read(from: source)
                 .filter { isPhotoName($0.photo) && options.includes($0.photo) }
             let heading = "Replay of \(source.path), stages run again: " +
-                "\(stages.map(\.rawValue).sorted().joined(separator: ", ")). Nothing was sent."
+                "\(stages.map(\.rawValue).sorted().joined(separator: ", ")). " +
+                (rejudges ? "Each drawing was judged again by the staging proxy; nothing was drawn." :
+                    "Nothing was sent.")
             for earlierRecord in earlierRecords {
                 let run = PhotoRun(folder: out.appending(path: earlierRecord.photo))
                 let record = try await run.replay(
                     earlierRecord,
                     from: source.appending(path: earlierRecord.photo),
-                    stages: stages
+                    stages: stages,
+                    judge: judge
                 )
                 report(record)
                 records.append(record)
@@ -77,8 +81,7 @@ enum IngestionRunner {
 
     /// One line per photo: its outcome and why.
     private static func report(_ record: PhotoRecord) {
-        let why = record.fidelity.flatMap { $0 == "accepted" ? nil : $0 } ?? record.detail ?? ""
-        say("\(record.photo): \(record.outcome?.rawValue ?? "?") \(why)")
+        say("\(record.photo): \(record.outcome?.rawValue ?? "?") \(record.why)")
     }
 
     /// A line on the console, unbuffered, so a run sent to a file shows its progress as it goes.

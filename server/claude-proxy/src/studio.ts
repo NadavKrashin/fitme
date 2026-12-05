@@ -20,7 +20,7 @@ export type StudioBackground = keyof typeof backgrounds;
 /** The app's item categories (`ItemCategory` raw values). */
 const clothing = ["outerwear", "midLayer", "top", "onePiece", "bottom"] as const;
 const others = ["shoes", "bag", "hat", "scarf", "belt", "watch", "jewelry", "accessory"] as const;
-type Category = (typeof clothing)[number] | (typeof others)[number];
+export type Category = (typeof clothing)[number] | (typeof others)[number];
 const categoryWords: Record<Category, string> = {
   outerwear: "jacket or coat",
   midLayer: "layer worn over a top",
@@ -36,6 +36,11 @@ const categoryWords: Record<Category, string> = {
   jewelry: "piece of jewelry",
   accessory: "accessory",
 };
+
+/** What the piece is, in words, for a prompt: "jacket or coat", or "piece of clothing" when tagging didn't say. */
+export function describeCategory(category?: Category): string {
+  return category ? categoryWords[category] : "piece of clothing";
+}
 
 /**
  * The app's necklines (`Neckline` raw values), each as the fixed sentence the prompt gets. Unknown and none add
@@ -76,20 +81,68 @@ export interface StudioRequest {
 const namePattern = /^[\p{L}\p{N} .,'&()/-]{1,60}$/u;
 /** Base64 of a JPEG: its first bytes, FF D8 FF, encode as "/9j/". */
 const jpegBase64 = /^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
-const allowedKeys = new Set(["image", "background", "category", "name", "neckline"]);
+/** Base64 of a PNG: its first bytes, 89 50 4E 47 0D 0A 1A 0A, encode as "iVBORw0KGgo". */
+const pngBase64 = /^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/;
+const allowedKeys = new Set(["image", "background", "category", "name", "neckline", "check"]);
+/** A judge-only request (staging): the upload and an earlier drawing of it, judged again without drawing anything. */
+const judgeOnlyKeys = new Set(["judgeOnly", "image", "drawing", "category"]);
 /** Checked against these, not with `in` on the objects above: `in` also finds "constructor" and "toString". */
 const backgroundNames: ReadonlySet<string> = new Set(Object.keys(backgrounds));
 const categoryNames: ReadonlySet<string> = new Set(Object.keys(categoryWords));
 const necklineNames: ReadonlySet<string> = new Set(Object.keys(necklineSentences));
 
-export type StudioValidation = { ok: true; request: StudioRequest } | { ok: false; reason: string };
+/**
+ * `check`: the app asks the proxy to judge the drawing (see judge.ts). Apps from before it don't send it and get the
+ * drawing alone, as before.
+ */
+export type StudioValidation =
+  | { ok: true; request: StudioRequest; check: boolean }
+  | { ok: false; reason: string };
+
+export interface JudgeOnlyRequest {
+  /** Base64 JPEG: what the app sent to be drawn. */
+  image: string;
+  /** Base64 JPEG or PNG: an earlier drawing of it. Google answers in either. */
+  drawing: { data: string; mimeType: "image/jpeg" | "image/png" };
+  category?: Category;
+}
+
+export type JudgeOnlyValidation = { ok: true; request: JudgeOnlyRequest } | { ok: false; reason: string };
+
+/** Whether the body asks only for a judgment. Judged by its key alone; `validateJudgeOnly` checks the rest. */
+export function isJudgeOnly(body: unknown): boolean {
+  return typeof body === "object" && body !== null && !Array.isArray(body) && "judgeOnly" in body;
+}
+
+export function validateJudgeOnly(body: unknown, maxImageChars: number): JudgeOnlyValidation {
+  const fields = body as Record<string, unknown>;
+  const extra = Object.keys(fields).filter((key) => !judgeOnlyKeys.has(key));
+  if (extra.length > 0) return { ok: false, reason: `unsupported fields: ${extra.sort().join(", ")}` };
+  const { judgeOnly, image, drawing, category } = fields;
+  if (judgeOnly !== true) return { ok: false, reason: "judgeOnly must be true" };
+  if (typeof image !== "string" || image.length > maxImageChars || !jpegBase64.test(image)) {
+    return { ok: false, reason: "image must be a base64 JPEG" };
+  }
+  if (typeof drawing !== "string" || drawing.length > maxImageChars) {
+    return { ok: false, reason: "drawing must be a base64 JPEG or PNG" };
+  }
+  const mimeType = jpegBase64.test(drawing) ? "image/jpeg" : pngBase64.test(drawing) ? "image/png" : null;
+  if (!mimeType) return { ok: false, reason: "drawing must be a base64 JPEG or PNG" };
+  if (category !== undefined && (typeof category !== "string" || !categoryNames.has(category))) {
+    return { ok: false, reason: "unknown category" };
+  }
+  return {
+    ok: true,
+    request: { image, drawing: { data: drawing, mimeType }, category: category as Category | undefined },
+  };
+}
 
 export function validateStudio(body: unknown, maxImageChars: number): StudioValidation {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return fail("body must be a JSON object");
   const fields = body as Record<string, unknown>;
   const extra = Object.keys(fields).filter((key) => !allowedKeys.has(key));
   if (extra.length > 0) return fail(`unsupported fields: ${extra.sort().join(", ")}`);
-  const { image, background, category, name, neckline } = fields;
+  const { image, background, category, name, neckline, check } = fields;
   if (typeof image !== "string" || image.length > maxImageChars || !jpegBase64.test(image)) {
     return fail("image must be a base64 JPEG");
   }
@@ -101,8 +154,10 @@ export function validateStudio(body: unknown, maxImageChars: number): StudioVali
   if (neckline !== undefined && (typeof neckline !== "string" || !necklineNames.has(neckline))) {
     return fail("unknown neckline");
   }
+  if (check !== undefined && typeof check !== "boolean") return fail("check must be true or false");
   return {
     ok: true,
+    check: check === true,
     request: {
       image,
       background: background as StudioBackground,
@@ -119,7 +174,7 @@ function fail(reason: string): StudioValidation {
 
 /** The one prompt every studio photo is drawn from. */
 export function studioPrompt(request: StudioRequest): string {
-  const kind = request.category ? categoryWords[request.category] : "piece of clothing";
+  const kind = describeCategory(request.category);
   const piece = request.name ? `the ${request.name.toLowerCase()} (a ${kind})` : `the ${kind}`;
   const isClothing = !request.category || (clothing as readonly string[]).includes(request.category);
   const pose = isClothing

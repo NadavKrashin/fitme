@@ -18,10 +18,41 @@ struct StudioRequest: Sendable {
     var stillWanted: @Sendable () async -> Bool = { true }
 }
 
-/// Redraws a photo of one piece as a studio product photo: Google's image model behind FitMe's proxy.
+/// What Claude, asked by the proxy, said of a drawing next to the photo it was drawn from.
+enum StudioVerdict: Sendable, Equatable {
+    case same
+    /// A different piece, with the proxy's codes for what differs ("color", "pockets").
+    case different([String])
+    /// There's no verdict to go by: the judge failed, timed out or answered out of shape.
+    case unavailable
+
+    /// The proxy's codes. Anything else from the network is dropped before it's logged.
+    static let problemCodes: Set<String> = [
+        "color", "pattern", "neckline", "collar", "closure", "pockets", "sleeves", "length", "count",
+        "added_detail", "dropped_detail", "different_item", "insufficient_evidence",
+    ]
+}
+
+/// A studio photo as drawn (JPEG or PNG), not yet cut out, with the judge's verdict on it.
+struct StudioDrawing: Sendable {
+    let image: Data
+    let verdict: StudioVerdict
+
+    /// The image, when the judge said it shows the same piece. Checked before anything is cut out, so a rejected
+    /// drawing never reaches the closet; without a verdict it's rejected too, and the phone's version stays.
+    func accepted() throws -> Data {
+        switch verdict {
+        case .same: image
+        case let .different(problems): throw StudioPhotoError.judgedDifferent(problems)
+        case .unavailable: throw StudioPhotoError.judgeUnavailable
+        }
+    }
+}
+
+/// Redraws a photo of one piece as a studio product photo: Google's image model behind FitMe's proxy, which also has
+/// Claude judge the drawing.
 protocol StudioRendering: Sendable {
-    /// The studio photo as drawn (JPEG or PNG), not yet cut out or checked.
-    func render(_ request: StudioRequest) async throws -> Data
+    func render(_ request: StudioRequest) async throws -> StudioDrawing
 }
 
 enum StudioPhotoError: Error, Equatable {
@@ -31,8 +62,10 @@ enum StudioPhotoError: Error, Equatable {
     case noImage
     /// Nothing could be cut out of what was drawn.
     case noPiece
-    /// What was drawn isn't the same piece: its colors changed (`StudioFidelity`).
-    case colorsChanged(String)
+    /// The judge said the drawing isn't the same piece, with its codes for what differs.
+    case judgedDifferent([String])
+    /// The judge gave no verdict (failed, timed out, or answered out of shape): the drawing isn't used.
+    case judgeUnavailable
     /// The piece's photo was discarded or replaced before it was sent; nothing was.
     case notWanted
     /// It was drawn on another background than the one asked for, or on no plain one: cutting it out would take parts
@@ -56,16 +89,25 @@ struct ProxyStudio: StudioRendering {
         let category: String?
         let name: String?
         let neckline: String?
+        /// Asks the proxy to have Claude judge the drawing; proxies from before the judge refuse it.
+        let check: Bool
     }
 
     private struct Reply: Decodable {
         let image: String
+        /// Nil when the judge was unavailable.
+        let verdict: ReplyVerdict?
+    }
+
+    private struct ReplyVerdict: Decodable {
+        let same: Bool
+        let problems: [String]
     }
 
     /// Longest name the proxy takes: tagging's names are a few words.
     private static let longestName = 60
 
-    func render(_ request: StudioRequest) async throws -> Data {
+    func render(_ request: StudioRequest) async throws -> StudioDrawing {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let body = try encoder.encode(Body(
@@ -73,7 +115,8 @@ struct ProxyStudio: StudioRendering {
             background: request.background.rawValue,
             category: request.category?.rawValue,
             name: request.name.flatMap(Self.sendableName),
-            neckline: request.neckline?.rawValue
+            neckline: request.neckline?.rawValue,
+            check: true
         ))
         let consent = consent
         let stillWanted = request.stillWanted
@@ -84,14 +127,18 @@ struct ProxyStudio: StudioRendering {
             guard consent.studioMaySend else { throw StudioPhotoError.consentNeeded }
         }
         let reply = try await signed.post(body, to: endpoint, feature: "studio", timeout: 90)
-        guard let image = (try? JSONDecoder().decode(Reply.self, from: reply))
-            .flatMap({ Data(base64Encoded: $0.image) }),
-            !image.isEmpty
+        guard let decoded = try? JSONDecoder().decode(Reply.self, from: reply),
+              let image = Data(base64Encoded: decoded.image), !image.isEmpty
         else {
             Logger.studio.error("Studio reply unreadable: \(reply.count, privacy: .public) bytes")
             throw StudioPhotoError.noImage
         }
-        return image
+        return StudioDrawing(image: image, verdict: Self.verdict(decoded.verdict))
+    }
+
+    private static func verdict(_ verdict: ReplyVerdict?) -> StudioVerdict {
+        guard let verdict else { return .unavailable }
+        return verdict.same ? .same : .different(verdict.problems.filter(StudioVerdict.problemCodes.contains))
     }
 
     /// The name as the proxy accepts it, or nil to leave it out rather than have the whole request refused. The proxy
@@ -121,7 +168,7 @@ struct ConsentGatedStudio: StudioRendering {
     let inner: any StudioRendering
     let consent: any AIConsentStoring
 
-    func render(_ request: StudioRequest) async throws -> Data {
+    func render(_ request: StudioRequest) async throws -> StudioDrawing {
         guard consent.studioMaySend else { throw StudioPhotoError.consentNeeded }
         return try await inner.render(request)
     }

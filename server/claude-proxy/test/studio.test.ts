@@ -26,8 +26,17 @@ function config(overrides: Partial<Config> = {}): Config {
   };
 }
 
-/** The real device rules and a real daily image count over memory, with Google faked. */
-function server(settings: Config, google: Dependencies["callStudio"] = async () => drawn) {
+/** Claude's reply to a judgment: the verdict as JSON text, after a finished turn. */
+function judged(verdict: unknown, stopReason = "end_turn") {
+  return { message: { stop_reason: stopReason, content: [{ type: "text", text: JSON.stringify(verdict) }] }, tokens: 1500 };
+}
+
+/** The real device rules and a real daily image count over memory, with Google and the judge faked. */
+function server(
+  settings: Config,
+  google: Dependencies["callStudio"] = async () => drawn,
+  judge: Dependencies["callJudge"] = async () => judged({ same: true, problems: [] }),
+) {
   const records = new Map<string, DeviceRecord>();
   let images: DailyImages | undefined;
   const clock = { now: new Date("2026-12-04T12:00:00Z") };
@@ -55,6 +64,8 @@ function server(settings: Config, google: Dependencies["callStudio"] = async () 
       images = returnDailyImage(images, day);
     },
     callStudio: vi.fn(google),
+    callJudge: vi.fn(judge),
+    now: () => clock.now.getTime(),
   };
   return {
     deps,
@@ -332,6 +343,7 @@ describe("the request to Google", () => {
     expect(validateStudio({ image: photo, background: "lightGray", category: "midLayer", name: "Navy & white striped sweatshirt" }, 1_000_000).ok).toBe(true);
     expect(validateStudio({ image: photo, background: "white", category: "top", neckline: "boat" }, 1_000_000)).toEqual({
       ok: true,
+      check: false,
       request: { image: photo, background: "white", category: "top", name: undefined, neckline: "boat" },
     });
     expect(validateStudio({ image: photo, background: "white" }, 100).ok).toBe(false);

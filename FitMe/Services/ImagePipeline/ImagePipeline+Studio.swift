@@ -3,20 +3,12 @@ import FitEngine
 import Foundation
 import os
 
-/// What a studio photo is checked against.
+/// What a studio drawing's colors are compared with, for the log (`StudioFidelity.addsColor`).
 enum StudioReference: Sendable, Equatable {
-    /// The phone's cutout (PNG): the piece's own pixels, so every color of it must be kept.
+    /// The phone's cutout (PNG): the piece's own pixels.
     case piece(Data)
-    /// The photo cropped around the piece (JPEG), with what it lies on: only "nothing was added" can be checked.
+    /// The photo cropped around the piece (JPEG), with what it lies on.
     case crop(Data)
-
-    /// The phone's cutout holds only the piece's pixels; a crop is an opaque photo, the sheet included.
-    var isCutOut: Bool {
-        switch self {
-        case .piece: true
-        case .crop: false
-        }
-    }
 }
 
 /// A studio drawing read back: what its check measured on the way, and the piece cut out of it or why there is
@@ -26,9 +18,10 @@ struct StudioReading {
     struct Measured {
         /// The drawing's border, when it could be measured.
         var border: SubjectMask.Border?
-        /// The colors `StudioFidelity` compared (the phone's version's and the drawn piece's), when a piece was
-        /// cut out.
+        /// The phone version's colors and the drawn piece's, when a piece was cut out.
         var palettes: (phone: [ItemColor], studio: [ItemColor])?
+        /// `StudioFidelity.addsColor` on those: measured and logged, never acted on.
+        var addsColor: Bool?
     }
 
     let measured: Measured
@@ -36,9 +29,10 @@ struct StudioReading {
     let cutout: Result<Data, any Error>
 }
 
-/// Reading a studio photo back: the piece cut out of what was drawn, and checked against what it was drawn from.
+/// Reading a studio photo back: the piece cut out of what was drawn on the background asked for. Whether it's the same
+/// piece was judged before, by the proxy (`StudioDrawing.accepted`).
 extension ImagePipeline {
-    /// The studio check looks for small clusters (a logo), so it samples more finely than color measuring does.
+    /// The colors compared look for small clusters (a logo), so they're sampled more finely than color measuring does.
     private static let fidelitySampleSide = 96
 
     @concurrent
@@ -87,17 +81,15 @@ extension ImagePipeline {
         }
         let palettes = try fidelityPalettes(of: piece.image, against: reference)
         measured.palettes = palettes
-        if let problem = StudioFidelity.problem(
-            phone: palettes.phone,
-            studio: palettes.studio,
-            phoneIsCutOut: reference.isCutOut
-        ) {
-            throw StudioPhotoError.colorsChanged(problem)
-        }
+        guard !palettes.studio.isEmpty else { throw StudioPhotoError.noPiece }
+        // Whether the drawing is the same piece is the judge's call, made before this; the palette check only logs.
+        let addsColor = StudioFidelity.addsColor(phone: palettes.phone, studio: palettes.studio)
+        measured.addsColor = addsColor
+        Logger.studio.notice("Studio drawing adds a color: \(addsColor, privacy: .public) (logged only)")
         return try encode(squared(piece.image, side: cutoutSide, background: nil), as: .png)
     }
 
-    /// The colors `StudioFidelity` compares: the phone's version's and the drawn piece's.
+    /// The phone version's colors and the drawn piece's, sampled finely enough to find a logo.
     private static func fidelityPalettes(
         of piece: CGImage,
         against reference: StudioReference

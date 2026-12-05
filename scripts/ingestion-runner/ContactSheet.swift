@@ -25,16 +25,19 @@ enum ContactSheet {
         for (index, record) in records.enumerated() {
             let top = height - label - index * row
             let folder = out.appending(path: record.photo)
-            // A replay that ran only the phone stage shows the earlier run's drawing and studio photo, marked so.
-            let studioFolder = record
-                .outcome == .notChecked || (record.earlierStudio != nil && drawing(in: folder) == nil)
-                ? folder.appending(path: PhotoRun.File.earlierStudio)
-                : folder
-            let why = record.fidelity.flatMap { $0 == "accepted" ? nil : $0 } ?? record.detail
-            let earlier = record.earlierStudio
-                .map { "; drawing and studio from the earlier run: \($0.outcome?.rawValue ?? "none")" }
-            let caption = "\(record.photo): \(record.outcome?.rawValue ?? "?")" + (why.map { ", \($0)" } ?? "") +
-                (earlier ?? "")
+            // Each of the drawing and the studio photo comes from this run's folder when it made one, or from the
+            // earlier run's, kept by a phone replay; the caption names those that came from the earlier run.
+            let kept = folder.appending(path: PhotoRun.File.earlierStudio)
+            let drawingFile = PhotoRun.drawing(in: folder) ?? PhotoRun.drawing(in: kept)
+            let studioFile = [folder, kept].map { $0.appending(path: PhotoRun.File.studio) }
+                .first { FileManager.default.fileExists(atPath: $0.path) }
+            let fromEarlier = [("drawing", drawingFile), ("studio photo", studioFile)]
+                .compactMap { name, file in
+                    file?.deletingLastPathComponent().lastPathComponent == PhotoRun.File.earlierStudio ? name : nil
+                }
+            let why = record.why.isEmpty ? "" : ", \(record.why)"
+            let earlier = fromEarlier.isEmpty ? "" : "; \(fromEarlier.joined(separator: " and ")) from the earlier run"
+            let caption = "\(record.photo): \(record.outcome?.rawValue ?? "?")\(why)\(earlier)"
             text(caption, in: context, x: gap, y: top - label + 8)
             let images = [
                 try? ImagePipeline.orientedImage(
@@ -42,8 +45,8 @@ enum ContactSheet {
                     maxPixels: cell
                 ),
                 image(at: folder.appending(path: PhotoRun.File.phone)),
-                drawing(in: studioFolder),
-                image(at: studioFolder.appending(path: PhotoRun.File.studio)),
+                drawingFile.flatMap(image(at:)),
+                studioFile.flatMap(image(at:)),
             ]
             for (column, image) in images.enumerated() {
                 let frame = CGRect(x: gap + column * (cell + gap), y: top - label - cell, width: cell, height: cell)
@@ -59,11 +62,6 @@ enum ContactSheet {
 
     private static func image(at url: URL) -> CGImage? {
         try? ImagePipeline.decode(Data(contentsOf: url))
-    }
-
-    private static func drawing(in folder: URL) -> CGImage? {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files.first { $0.lastPathComponent.hasPrefix(PhotoRun.File.drawingName + ".") }.flatMap(image(at:))
     }
 
     private static func fitted(_ image: CGImage, in frame: CGRect) -> CGRect {

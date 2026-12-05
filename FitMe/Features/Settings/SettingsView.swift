@@ -83,7 +83,8 @@ private struct AIConsentSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Studio photos")
                         Text(consent.isAllowed
-                            ? "Photos of clothes you add go to Gemini, Google's AI, to be redrawn."
+                            ? "Photos of clothes you add go to Gemini, Google's AI, to be redrawn, and with the "
+                            + "studio photo to Claude, Anthropic's AI, to check it's the same piece."
                             : "Needs Use Claude on: Claude finds the piece in each photo.")
                             .font(.footnote)
                             .foregroundStyle(Theme.inkMuted)
@@ -96,8 +97,8 @@ private struct AIConsentSection: View {
         } footer: {
             Text("Claude, Anthropic's AI, tags the photos you add or check before you buy, and powers the stylist. It "
                 + "receives your clothing photos and descriptions. Off, you tag clothes yourself; outfit suggestions "
-                + "still work. Studio photos redraw the pieces you add with Google's AI; off, FitMe cleans up your "
-                + "photos on your iPhone.")
+                + "still work. Studio photos redraw the pieces you add with Google's AI, and Claude checks each one is "
+                + "the same piece; off, FitMe cleans up your photos on your iPhone.")
         }
     }
 }

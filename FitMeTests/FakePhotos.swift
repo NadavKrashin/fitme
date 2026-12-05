@@ -7,8 +7,10 @@ struct FakePhotoProcessor: PhotoProcessing {
     var fails = false
     /// Whether the piece was found, so a studio photo can be drawn from it.
     var hasStudioSource = false
-    /// The studio photo fails its check (a different piece came back).
+    /// Nothing can be cut out of the studio photo.
     var rejectsStudio = false
+    /// How many studio photos were cut out, shared by copies of this fake.
+    let studioCutouts = OSAllocatedUnfairLock(initialState: 0)
 
     func process(_ imageData: Data) async throws -> ProcessedPhoto {
         if fails {
@@ -43,29 +45,34 @@ struct FakePhotoProcessor: PhotoProcessing {
         against _: StudioReference,
         background _: StudioBackground
     ) async throws -> Data {
+        studioCutouts.withLock { $0 += 1 }
         if rejectsStudio {
-            throw StudioPhotoError.colorsChanged("a color of the piece is missing")
+            throw StudioPhotoError.noPiece
         }
         return Data("studio".utf8) + image
     }
 }
 
-/// Draws "drawn" + the source, records every request, and can hold drawings until a test lets them go, so a test
-/// decides what happens while one is on its way.
+/// Draws "drawn" + the source, judged with `verdict`, records every request, and can hold drawings until a test lets
+/// them go, so a test decides what happens while one is on its way.
 final class FakeStudio: StudioRendering, Sendable {
     private struct State {
         var requests: [StudioRequest] = []
         var isHolding = false
         var waiting: [CheckedContinuation<Void, Never>] = []
         var error: ClaudeError?
+        var verdict = StudioVerdict.same
         var drawing = 0
         var mostAtOnce = 0
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    init(error: ClaudeError? = nil) {
-        state.withLock { $0.error = error }
+    init(error: ClaudeError? = nil, verdict: StudioVerdict = .same) {
+        state.withLock { state in
+            state.error = error
+            state.verdict = verdict
+        }
     }
 
     /// Drawings from now on fail with `error`, or succeed with nil.
@@ -102,7 +109,7 @@ final class FakeStudio: StudioRendering, Sendable {
         waiting.forEach { $0.resume() }
     }
 
-    func render(_ request: StudioRequest) async throws -> Data {
+    func render(_ request: StudioRequest) async throws -> StudioDrawing {
         await withCheckedContinuation { continuation in
             let passes = state.withLock { state -> Bool in
                 state.requests.append(request)
@@ -116,13 +123,13 @@ final class FakeStudio: StudioRendering, Sendable {
                 continuation.resume()
             }
         }
-        let error = state.withLock { state -> ClaudeError? in
+        let (error, verdict) = state.withLock { state -> (ClaudeError?, StudioVerdict) in
             state.drawing -= 1
-            return state.error
+            return (state.error, state.verdict)
         }
         if let error {
             throw error
         }
-        return Data("drawn".utf8) + request.sourceJPEG
+        return StudioDrawing(image: Data("drawn".utf8) + request.sourceJPEG, verdict: verdict)
     }
 }

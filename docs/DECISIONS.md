@@ -5,6 +5,24 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-05: Claude judges each studio drawing; color palettes no longer decide
+
+- **Context:** on 18 varied photos, Google drew 12 of 15 right and the app kept 4. A palette can't say "same piece"
+  when the phone's version holds the wearer or the bed, and shading splits one color into several.
+- **Decision:** the proxy asks Claude, with a fixed prompt and a fixed answer shape, whether the drawing shows the
+  same piece as the exact upload (only the category names it; never tagging's name or neckline, which it must check
+  for itself). The app keeps the drawing only on `same`; an unavailable judge fails closed. The old missing/share
+  checks are removed; "adds a color" is logged only.
+- **Opt-in by the app (`check: true`),** so older apps are unaffected; the proxy must be deployed before an app that
+  sends it.
+- **Consent:** Claude also sees the area around the piece and the drawing; the studio question names it, and a yes
+  given before is asked again.
+- **Light correction:** no exposure past highlight headroom; channel spread capped at 1.2 unless the white reference
+  is clearly neutral (chroma ≤ 0.035) and bright (lightness ≥ 0.8). The sunlit pavement had made grey jeans pale blue.
+- **Verification by a runner** of the app's own code on a private photo set, not by unit tests alone.
+
+---
+
 ### 2026-12-05: Studio tuning: gray for light pieces, a background check, closing cracks, a neckline word
 
 - **Context:** the first real redraws. A cream jacket lost its highlights on white; a wide neck came back as a funnel

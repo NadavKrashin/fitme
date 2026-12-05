@@ -12,7 +12,7 @@ counts qualify.
 
 | Data type (Apple's name) | Collected because | Linked to the user? | Used for tracking? | Purpose |
 |---|---|---|---|---|
-| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo (only after they allow studio photos) | No | No | App Functionality |
+| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo, and sent with that studio photo to Anthropic to check it's the same piece (only after they allow studio photos) | No | No | App Functionality |
 | Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat; a new piece's name and kind, sent to Google with its photo | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
 | Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |
@@ -35,6 +35,10 @@ switch in Settings → AI, which needs Claude on (Claude finds the piece in the 
 until both are allowed, checked right before it's sent (`ProxyStudio`). A new piece's photo is sent when it's added,
 and again only when the owner taps "Make a studio photo" on that piece; "Check before you buy" photos and pieces added
 before studio photos are never sent (they have nothing to draw from).
+
+**Studio check (2026-12-05)**: the proxy also sends the same area around the piece, and Google's studio photo of it,
+to Anthropic (Claude), which says whether the studio photo shows the same piece. No new data type or recipient
+category: Anthropic already receives clothing photos, and the studio permission plus "Use Claude" both cover it.
 
 **Tracking:** none. No third-party SDKs, no ads, no data brokers.
 

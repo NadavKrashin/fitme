@@ -173,3 +173,8 @@ hand, because it needs your Cloudflare account.
 Tuning without a release: allowances, the daily token cap and the kill switch (`AI_PAUSED = "true"`) are
 `[env.*.vars]` in `wrangler.toml`; change them and redeploy the Worker.
 
+**Required: the proxy goes first.** Deploy the proxy to an environment before an app build that depends on its new
+behavior reaches that environment. The proxy refuses request fields it doesn't know, so an app ahead of its proxy
+fails. Example: the studio check (2026-12-05) has the app send `check: true` with every studio photo; a production
+proxy without the judge answers 400, and every studio photo would fail. So `npm run deploy:production` comes before
+the release that carries it.

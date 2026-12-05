@@ -1,3 +1,4 @@
+import CryptoKit
 import FitEngine
 import Foundation
 
@@ -32,10 +33,10 @@ struct PhotoRun {
                   into: &record
               ) else { return record }
 
-        let drawn: Data
+        let drawing: StudioDrawing
         let start = Date()
         do {
-            drawn = try await services.studio.render(prepared.request)
+            drawing = try await services.studio.render(prepared.request)
             record.durations.render = Date().timeIntervalSince(start)
         } catch {
             record.durations.render = Date().timeIntervalSince(start)
@@ -43,81 +44,19 @@ struct PhotoRun {
             record.detail = Self.describe(error)
             return record
         }
-        try drawn.write(to: folder.appending(path: Self.drawingFile(for: drawn)))
-        try check(drawn, against: prepared.reference, background: prepared.request.background, into: &record)
-        return record
-    }
-
-    // MARK: Replay
-
-    /// The local stages again on what an earlier run saved in `earlier` (its folder for this photo).
-    ///
-    /// With the phone stage, everything about the phone comes from the new pass, and the earlier run's studio result
-    /// (its outcome, measurements, drawing and studio photo) is kept apart, in `earlierStudio`, whatever the new pass
-    /// makes of the photo. With the studio stage, the saved drawing is cut out and checked again, against the new
-    /// phone version or the saved one.
-    func replay(
-        _ earlierRecord: PhotoRecord,
-        from earlier: URL,
-        stages: Set<RunnerOptions.Stage>
-    ) async throws -> PhotoRecord {
-        try OutputFolder.prepare(folder)
-        let drawing = try FileManager.default.contentsOfDirectory(at: earlier, includingPropertiesForKeys: nil)
-            .first { $0.lastPathComponent.hasPrefix(File.drawingName + ".") }
-        var record: PhotoRecord
-        let reference: StudioReference?
-        if stages.contains(.phone) {
-            record = PhotoRecord(photo: earlierRecord.photo, source: earlierRecord.source)
-            record.earlierStudio = PhotoRecord.EarlierStudio(earlierRecord)
-            let kept = folder.appending(path: File.earlierStudio)
-            try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
-            for file in [drawing, earlier.appending(path: File.studio)].compactMap(\.self) {
-                try copyIfThere(file, into: kept)
-            }
-            guard let saved = earlierRecord.tagging else {
-                record.outcome = .taggingFailed
-                record.detail = "no saved tagging answer"
-                return record
-            }
-            guard let reading = try await readPhoto(
-                URL(fileURLWithPath: earlierRecord.source),
-                tagger: SavedTagger(saved: saved),
-                into: &record,
-                answer: { saved.tagged }
-            ), let prepared = try prepare(reading, into: &record) else { return record }
-            reference = prepared.reference
-            // The saved drawing was asked for on the earlier background; it's checked against that one.
-            record.backgroundNowChosen = prepared.request.background.rawValue
-            record.background = earlierRecord.background
-            guard stages.contains(.studio) else {
-                record.outcome = .notChecked
-                return record
-            }
-        } else {
-            record = earlierRecord
-            for name in [File.tagging, File.taggingAnswer, File.phone, File.upload] {
-                try copyIfThere(earlier.appending(path: name), into: folder)
-            }
-            guard stages.contains(.studio) else {
-                try drawing.map { try copyIfThere($0, into: folder) }
-                try copyIfThere(earlier.appending(path: File.studio), into: folder)
-                return record
-            }
-            record.durations = PhotoRecord.Durations()
-            (record.border, record.palettes, record.fidelity, record.detail) = (nil, nil, nil, nil)
-            reference = try earlierRecord.reference.map { kind in
-                kind == "piece"
-                    ? try .piece(Data(contentsOf: earlier.appending(path: File.phone)))
-                    : try .crop(Data(contentsOf: earlier.appending(path: File.upload)))
-            }
-        }
-        guard let reference else { return record }
-        guard let drawing, let background = record.background.flatMap(StudioBackground.init(rawValue:)) else {
-            record.outcome = .noSavedDrawing
-            return record
-        }
-        try copyIfThere(drawing, into: folder)
-        try check(Data(contentsOf: drawing), against: reference, background: background, into: &record)
+        let timings = services.timings.timings
+        record.durations.draw = timings.drawMilliseconds.map { $0 / 1000 }
+        record.durations.judge = timings.judgeMilliseconds.map { $0 / 1000 }
+        try drawing.image.write(to: folder.appending(path: Self.drawingFile(for: drawing.image)))
+        record.drawingUploadSHA256 = Self.sha256(prepared.request.sourceJPEG)
+        record.verdict = PhotoRecord.Judgment(drawing.verdict, tokens: timings.judgeTokens)
+        try check(
+            drawing.image,
+            verdict: drawing.verdict,
+            against: prepared.reference,
+            background: prepared.request.background,
+            into: &record
+        )
         return record
     }
 
@@ -126,16 +65,24 @@ struct PhotoRun {
     /// The file, `process`, then `read` with `tagger`. Nil when any of them failed, with the record saying why: a
     /// photo that can't be read is a failed row, not the end of the batch. Throws only when this run can't save
     /// what it made.
-    private func readPhoto(
+    func readPhoto(
         _ photo: URL,
         tagger: any TaggingService,
         into record: inout PhotoRecord,
+        expecting fingerprint: String? = nil,
         answer: () -> TaggedPhoto?
     ) async throws -> TaggedReading? {
         var start = Date()
         let processed: ProcessedPhoto
         do {
-            processed = try await pipeline.process(Data(contentsOf: photo))
+            let data = try Data(contentsOf: photo)
+            record.sourceSHA256 = Self.sha256(data)
+            if let fingerprint, fingerprint != record.sourceSHA256 {
+                record.outcome = .photoChanged
+                record.detail = "the photo changed since the earlier run"
+                return nil
+            }
+            processed = try await pipeline.process(data)
             record.durations.process = Date().timeIntervalSince(start)
         } catch {
             record.outcome = .processFailed
@@ -144,13 +91,7 @@ struct PhotoRun {
         }
         try processed.taggingJPEG.write(to: folder.appending(path: File.tagging))
         if let reading = processed.reading {
-            let correction = reading.correction
-            record.correction = PhotoRecord.Correction(
-                red: correction.red,
-                green: correction.green,
-                blue: correction.blue,
-                exposure: 1 / (0.2126 / correction.red + 0.7152 / correction.green + 0.0722 / correction.blue)
-            )
+            record.correction = Self.correction(reading)
             record.instances = reading.instances.masks.count
         }
 
@@ -185,6 +126,23 @@ struct PhotoRun {
         return read
     }
 
+    /// The correction's gains and how the light was read.
+    private static func correction(_ reading: PhotoReading) -> PhotoRecord.Correction {
+        let (correction, light) = (reading.correction, reading.light)
+        return PhotoRecord.Correction(
+            red: correction.red,
+            green: correction.green,
+            blue: correction.blue,
+            exposure: light?.exposure ?? 1,
+            referenceLightness: light?.referenceLightness,
+            referenceChroma: light?.referenceChroma,
+            isNeutral: light?.isNeutral,
+            isTrusted: light?.isTrusted,
+            exposureWanted: light?.exposureWanted,
+            clipping: light?.clipping
+        )
+    }
+
     private func savePhoneVersion(of photo: ProcessedPhoto, into record: inout PhotoRecord) throws {
         try photo.cutoutPNG.write(to: folder.appending(path: File.phone))
         record.phoneIsCutOut = photo.hasCutout
@@ -193,7 +151,7 @@ struct PhotoRun {
 
     /// The studio request, as `StudioPhotoMaker` prepares it for the draft this reading makes. Nil when there's
     /// nothing to draw from.
-    private func prepare(
+    func prepare(
         _ read: TaggedReading,
         into record: inout PhotoRecord
     ) throws -> (request: StudioRequest, reference: StudioReference)? {
@@ -223,13 +181,27 @@ struct PhotoRun {
         return prepared
     }
 
-    /// `studioCutout` on the drawing (`readStudio`, which it is), with what that same pass measured.
-    private func check(
+    /// The drawing as the app takes it: the verdict first (`StudioDrawing.accepted`), then `studioCutout`
+    /// (`readStudio`, which it is), with what that same pass measured. A drawing from before the judge has no verdict
+    /// and goes straight to the cutting out.
+    func check(
         _ drawn: Data,
+        verdict: StudioVerdict?,
         against reference: StudioReference,
         background: StudioBackground,
         into record: inout PhotoRecord
     ) throws {
+        if let verdict {
+            do {
+                _ = try StudioDrawing(image: drawn, verdict: verdict).accepted()
+            } catch StudioPhotoError.judgedDifferent {
+                record.outcome = .judgedDifferent
+                return
+            } catch {
+                record.outcome = .judgeUnavailable
+                return
+            }
+        }
         let start = Date()
         let reading = ImagePipeline.readStudio(drawn, against: reference, background: background)
         record.durations.studioCutout = Date().timeIntervalSince(start)
@@ -243,22 +215,22 @@ struct PhotoRun {
         record.palettes = reading.measured.palettes.map { palettes in
             PhotoRecord.Palettes(
                 phone: palettes.phone.map(PhotoRecord.Color.init),
-                studio: palettes.studio.map(PhotoRecord.Color.init),
-                phoneIsCutOut: reference.isCutOut
+                studio: palettes.studio.map(PhotoRecord.Color.init)
             )
         }
+        record.addsColor = reading.measured.addsColor
         switch reading.cutout {
         case let .success(cutout):
             try cutout.write(to: folder.appending(path: File.studio))
             record.outcome = .accepted
             record.fidelity = "accepted"
+            if verdict == nil {
+                record.detail = "not judged: drawn before the judge"
+            }
         case .failure(StudioPhotoError.backgroundChanged):
             record.outcome = .backgroundChanged
         case .failure(StudioPhotoError.noPiece):
             record.outcome = .noPiece
-        case let .failure(StudioPhotoError.colorsChanged(problem)):
-            record.outcome = .colorsChanged
-            record.fidelity = problem
         case let .failure(error):
             record.outcome = .unreadableDrawing
             record.detail = Self.describe(error)
@@ -267,8 +239,14 @@ struct PhotoRun {
 
     // MARK: Helpers
 
+    /// The drawing saved in `folder` (`drawing.jpg`, or another image type), if there is one.
+    static func drawing(in folder: URL) -> URL? {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.first { $0.lastPathComponent.hasPrefix(File.drawingName + ".") }
+    }
+
     /// An earlier run's file, copied into `destination` under its name, when that run made it.
-    private func copyIfThere(_ file: URL, into destination: URL) throws {
+    func copyIfThere(_ file: URL, into destination: URL) throws {
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         try FileManager.default.copyItem(at: file, to: destination.appending(path: file.lastPathComponent))
     }
@@ -283,6 +261,11 @@ struct PhotoRun {
         case let error as TaggingError: "\(error)"
         default: "\(type(of: error))"
         }
+    }
+
+    /// SHA-256, in hex.
+    static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     static func drawingFile(for data: Data) -> String {

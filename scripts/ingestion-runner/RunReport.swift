@@ -23,14 +23,14 @@ enum RunReport {
             "",
             heading,
             "",
-            "| Photo | Outcome | Why | Source | Background | Main colors |",
-            "|---|---|---|---|---|---|",
+            "| Photo | Outcome | Why | Verdict | Source | Background | Main colors |",
+            "|---|---|---|---|---|---|---|",
         ]
         for record in records {
-            let why = record.fidelity.flatMap { $0 == "accepted" ? nil : $0 } ?? record.detail ?? ""
             let main = record.colors.prefix(3).map { "\($0.hex) \(percent($0.share))" }.joined(separator: ", ")
             lines.append(
-                "| \(record.photo) | \(record.outcome?.rawValue ?? "") | \(why) | \(record.studioSource ?? "") | " +
+                "| \(record.photo) | \(record.outcome?.rawValue ?? "") | \(record.why) | " +
+                    "\(record.verdict?.verdict ?? "") | \(record.studioSource ?? "") | " +
                     "\(record.background ?? "") | \(main) |"
             )
         }
@@ -42,8 +42,9 @@ enum RunReport {
     }
 
     private static let exposureNote = """
-    Exposure is derived from the gains (1 / (0.2126/R + 0.7152/G + 0.0722/B)): exact when the correction read a \
-    white reference and no channel hit its balance limit (0.6 to 1.7); otherwise an indication only.
+    Correction: the gains on linear red, green and blue, and the exposure in them. The reference is the whitest part \
+    of the background (OKLab lightness and chroma): trusted with the full white balance, narrowed, or not neutral \
+    (mild).
     """
 
     private static func section(_ record: PhotoRecord) -> [String] {
@@ -61,9 +62,7 @@ enum RunReport {
             add("Turn", "\(tagging.turn.rawValue)")
             add("Neckline", tagging.neckline.rawValue)
         }
-        add("Correction", record.correction.map {
-            "R \(number($0.red)) G \(number($0.green)) B \(number($0.blue)), exposure \(number($0.exposure))"
-        })
+        add("Correction", record.correction.map(correction))
         add("Vision instances", record.instances.map(String.init))
         add("Phone version", record.phoneIsCutOut.map { $0 ? "cutout" : "photo or crop (no cutout)" })
         if let coverage = record.boxCoverage, let spill = record.boxSpill {
@@ -78,19 +77,41 @@ enum RunReport {
                 ($0.isAsAsked ? "as asked" : "not as asked")
         })
         if let palettes = record.palettes {
-            add("Phone palette\(palettes.phoneIsCutOut ? "" : " (crop)")", colors(palettes.phone))
+            add("Phone palette\(record.reference == "crop" ? " (crop)" : "")", colors(palettes.phone))
             add("Studio palette", colors(palettes.studio))
         }
-        add("Fidelity", record.fidelity)
+        add("Adds a color (logged only)", record.addsColor.map { $0 ? "yes" : "no" })
+        add("Verdict", record.verdict.map(judgment))
         add("Earlier run's studio result", record.earlierStudio.map(earlier))
         let durations = record.durations
         let timed = [
             ("process", durations.process), ("read", durations.read), ("render", durations.render),
-            ("studioCutout", durations.studioCutout),
+            ("draw", durations.draw), ("judge", durations.judge), ("studioCutout", durations.studioCutout),
         ].compactMap { name, seconds in seconds.map { "\(name) \(String(format: "%.1f", $0)) s" } }
         add("Durations", timed.isEmpty ? nil : timed.joined(separator: ", "))
         lines.append("")
         return lines
+    }
+
+    private static func correction(_ correction: PhotoRecord.Correction) -> String {
+        var text = "R \(number(correction.red)) G \(number(correction.green)) B \(number(correction.blue)), " +
+            "exposure \(number(correction.exposure))"
+        if let wanted = correction.exposureWanted {
+            text += " (wanted \(number(wanted)))"
+        }
+        if let lightness = correction.referenceLightness, let chroma = correction.referenceChroma {
+            let use = correction.isNeutral == true ? (correction.isTrusted == true ? "trusted" : "narrowed") : "mild"
+            text += "; reference L \(number(lightness)) C \(String(format: "%.3f", chroma)), \(use)"
+        }
+        if let clipping = correction.clipping {
+            text += "; clipping R/G/B " + clipping.map(percent).joined(separator: "/")
+        }
+        return text
+    }
+
+    private static func judgment(_ judgment: PhotoRecord.Judgment) -> String {
+        let problems = judgment.problems.isEmpty ? "" : ": \(judgment.problems.joined(separator: ", "))"
+        return judgment.verdict + problems + (judgment.tokens.map { " (\($0) tokens)" } ?? "")
     }
 
     /// The earlier run's studio result, on one line, from a replay that ran the phone stage again.
@@ -103,6 +124,9 @@ enum RunReport {
         ].compactMap(\.self)
         if let border = studio.border {
             parts.append("border \(border.median.map(String.init).joined(separator: ",")) \(percent(border.agreement))")
+        }
+        if let verdict = studio.verdict {
+            parts.append("verdict \(judgment(verdict))")
         }
         if let palettes = studio.palettes {
             parts.append("phone palette \(colors(palettes.phone)); studio palette \(colors(palettes.studio))")

@@ -33,6 +33,8 @@ struct PhotoReading: Sendable {
     let likelyPiece: [Int]
     /// The square of the photo (in its pixels, from the top left) that the tagging image shows.
     let taggingFrame: CGRect
+    /// How the light was read, for the ingestion runner's report.
+    var light: PhotoCorrection.Reading?
 
     /// The tagger's box in the photo's pixels, with `margin` (a share of the tagging square) around it so a slightly
     /// tight box never clips the piece.
@@ -107,7 +109,7 @@ struct ImagePipeline: PhotoProcessing {
         let instances = Self.lift(from: photo, bitmap: bitmap, fallback: .photo)
         let union = instances.union
         let background = Self.lightReference(union: union, width: bitmap.width, height: bitmap.height)
-        let correction = PhotoCorrection.estimate(for: bitmap, background: background)
+        let (correction, light) = PhotoCorrection.read(bitmap, background: background)
         let corrected = correction.applied(to: bitmap)
         // The tagger sees everything lifted, so it can say which thing is the piece.
         let everything = instances.isEmpty ? nil : SubjectMask.cutout(corrected, alpha: union)
@@ -119,7 +121,8 @@ struct ImagePipeline: PhotoProcessing {
             correction: correction,
             instances: instances,
             likelyPiece: instances.likelyPiece,
-            taggingFrame: Self.squareFrame(around: shown.bounds)
+            taggingFrame: Self.squareFrame(around: shown.bounds),
+            light: light
         )
         guard let piece = try Self.piece(of: corrected, reading: reading, boxes: nil, turn: .upright) else {
             throw ImagePipelineError.encodingFailed

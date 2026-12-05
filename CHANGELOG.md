@@ -18,6 +18,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
   - Studio photos ask for their own permission the first time, need Claude to be on, and can be turned off in
     Settings. Only the area around the piece is sent, never the whole photo. Pieces already in your closet aren't
     changed.
+- **Studio photos come out far more often.** Claude now checks each studio photo against your photo and keeps it
+  when it's the same piece, even when your photo also shows the bed, a chair or you wearing it. Sunny photos are no
+  longer turned pale and blue. Studio photos ask for your permission again, since Claude now also sees the studio photo.
 - **Studio photos keep the neckline and light colors.** A cream or white piece no longer comes out with holes where
   its highlights are, and a wide neck, V-neck or collar is drawn as it is on yours.
 - **Today shows the real temperature.** The weather card reads "1° now · feels -2°", as the Weather app does, instead

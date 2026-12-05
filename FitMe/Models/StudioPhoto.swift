@@ -23,8 +23,8 @@ protocol StudioPhotoHolding: AnyObject {
     /// What the studio photo is drawn from (`ProcessedPhoto.studioSource`); its fingerprint tells a redraw that
     /// arrives late whether it's still for this photo.
     var studioSource: Data? { get set }
-    /// True when `studioSource` is the photo cropped around the piece rather than the piece cut out: then a redraw can
-    /// only be checked for added colors (`StudioReference`).
+    /// True when `studioSource` is the photo cropped around the piece rather than the piece cut out: then a redraw's
+    /// colors are compared with the crop (`StudioReference`).
     var studioSourceIsCrop: Bool? { get set }
     /// Tagging's `Neckline` for `studioSource` (its raw value), sent with each drawing of it. Kept as text so a
     /// neckline dropped from the set later reads as nil instead of failing the store.

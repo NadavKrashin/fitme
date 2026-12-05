@@ -50,7 +50,7 @@ final class StudioPhotoMaker {
         let id: String
         let request: StudioRequest
         let fingerprint: String
-        /// What the drawing is checked against.
+        /// What the drawing's colors are compared with, for the log.
         let reference: StudioReference
     }
 
@@ -154,7 +154,7 @@ final class StudioPhotoMaker {
         processor: any PhotoProcessing
     ) async -> Outcome {
         do {
-            let drawn = try await renderer.render(job.request)
+            let drawn = try await renderer.render(job.request).accepted()
             let cutout = try await processor.studioCutout(
                 from: drawn,
                 against: job.reference,
@@ -242,7 +242,9 @@ final class StudioPhotoMaker {
             case .consentNeeded: "studio photos aren't allowed"
             case .noImage: "the reply had no image"
             case .noPiece: "nothing to cut out of the drawing"
-            case let .colorsChanged(change): "the drawing failed its check: \(change)"
+            case let .judgedDifferent(problems):
+                "the judge said it's a different piece: \(problems.joined(separator: ", "))"
+            case .judgeUnavailable: "the judge gave no verdict"
             case .notWanted: "its photo changed or is gone before it was sent"
             case .backgroundChanged: "it was drawn on another background than the one asked for"
             }

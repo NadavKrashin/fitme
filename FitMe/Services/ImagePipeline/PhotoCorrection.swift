@@ -37,7 +37,20 @@ struct PhotoCorrection: Equatable, Sendable {
     /// White balance never moves a channel more than this, whatever the reference says: enough for a tungsten lamp
     /// (blue needs about 1.6), not for a sheet that's really colored.
     private static let balanceRange = 0.6 ... 1.7
+    /// The white balance's full range is for a reference that is clearly a white surface: this neutral (OKLab chroma)
+    /// and this light. A sunlit pavement or a pale wall can pass for neutral without being white, and its slight
+    /// tint, read as the light's, pushed grey jeans blue (gains R1.26 G1.54 B2.14). From the test set: sheets and
+    /// walls under lamps measured chroma 0.001 to 0.019 at lightness 0.85 to 0.99 (a synthetic warm sheet, 0.033);
+    /// the sunlit pavement 0.039 at 0.78, a tiled floor 0.044 and a wardrobe wall 0.043.
+    private static let trustedChroma = 0.035
+    private static let trustedLightness = 0.8
+    /// For any other neutral reference, the gains may spread at most this much (largest over smallest).
+    private static let untrustedSpread = 1.2
     private static let exposureRange = 0.9 ... 1.5
+    /// Exposure never lifts the photo's highlights past this, in linear light: what's measured is the 99th
+    /// percentile of each channel after white balance. A photo already that bright isn't brightened at all.
+    private static let highlightCeiling = 0.95
+    private static let highlightPercentile = 0.99
     /// Without a neutral reference: how much of the gray-world correction is applied, and its limit per channel.
     private static let mildStrength = 0.25
     private static let mildRange = 0.94 ... 1.06
@@ -48,34 +61,64 @@ struct PhotoCorrection: Equatable, Sendable {
     /// Every this-many pixels is sampled: plenty to read the light, and fast.
     private static let sampleStride = 5
 
+    /// How the light was read, for the ingestion runner's report: never used to correct anything.
+    struct Reading: Equatable, Sendable {
+        /// The whitest part of the background (OKLab), when there was enough background to read it.
+        var referenceLightness: Double?
+        var referenceChroma: Double?
+        /// Whether that reference set the white balance (otherwise the mild nudge did).
+        var isNeutral = false
+        /// Whether the reference was trusted with the white balance's full range.
+        var isTrusted = false
+        /// What the reference asked for, and what the highlights allowed.
+        var exposureWanted = 1.0
+        var exposure = 1.0
+        /// Share of the sampled pixels each channel (red, green, blue) clips after the correction.
+        var clipping: [Double] = []
+    }
+
+    /// The correction, and how it was read.
     /// - Parameter background: Per pixel, whether it may be background (not the item).
-    static func estimate(for photo: SubjectMask.Bitmap, background: [Bool]) -> PhotoCorrection {
+    static func read(
+        _ photo: SubjectMask.Bitmap,
+        background: [Bool]
+    ) -> (correction: PhotoCorrection, reading: Reading) {
+        let all = stride(from: 0, to: photo.width * photo.height, by: sampleStride).map { linear(at: $0, in: photo) }
+        var reading = Reading()
         let samples = stride(from: 0, to: min(background.count, photo.width * photo.height), by: sampleStride)
             .filter { background[$0] }
             .map { (color: linear(at: $0, in: photo), whiteness: whiteness(at: $0, in: photo)) }
-        guard samples.count >= minimumSamples else { return mild(for: photo) }
+        guard samples.count >= minimumSamples else { return finished(mild(all, reading: &reading), all, reading) }
         let whitest = samples.sorted { $0.whiteness > $1.whiteness }
             .prefix(max(1, Int(Double(samples.count) * referenceShare)))
             .map(\.color)
         let reference = LinearColor.median(of: whitest)
         let lab = OKLab(reference.gammaEncoded)
-        guard hypot(lab.a, lab.b) <= neutralChroma, lab.L >= neutralLightness, reference.luminance > 0 else {
-            return mild(for: photo)
+        let chroma = hypot(lab.a, lab.b)
+        (reading.referenceLightness, reading.referenceChroma) = (lab.L, chroma)
+        guard chroma <= neutralChroma, lab.L >= neutralLightness, reference.luminance > 0 else {
+            return finished(mild(all, reading: &reading), all, reading)
         }
-
-        let exposure = lab.L >= whiteLightness ? clamp(whiteTarget / reference.luminance, to: exposureRange) : 1
+        reading.isNeutral = true
+        reading.isTrusted = chroma <= trustedChroma && lab.L >= trustedLightness
         let y = reference.luminance
-        return PhotoCorrection(
-            red: clamp(y / reference.red, to: balanceRange) * exposure,
-            green: clamp(y / reference.green, to: balanceRange) * exposure,
-            blue: clamp(y / reference.blue, to: balanceRange) * exposure
+        var balance = [y / reference.red, y / reference.green, y / reference.blue]
+            .map { clamp($0, to: balanceRange) }
+        if !reading.isTrusted {
+            balance = narrowed(balance, to: untrustedSpread, keepingLuminanceOf: reference)
+        }
+        reading.exposureWanted = lab.L >= whiteLightness ? clamp(whiteTarget / y, to: exposureRange) : 1
+        reading.exposure = limited(reading.exposureWanted, balance: balance, photo: all)
+        let correction = PhotoCorrection(
+            red: balance[0] * reading.exposure,
+            green: balance[1] * reading.exposure,
+            blue: balance[2] * reading.exposure
         )
+        return finished(correction, all, reading)
     }
 
-    /// Gray world, applied a quarter and kept within a few percent, and a lift for a dark photo.
-    private static func mild(for photo: SubjectMask.Bitmap) -> PhotoCorrection {
-        let samples = stride(from: 0, to: photo.width * photo.height, by: sampleStride)
-            .map { linear(at: $0, in: photo) }
+    /// Gray world, applied a quarter and kept within a few percent, and a lift for a dark photo, within its highlights.
+    private static func mild(_ samples: [LinearColor], reading: inout Reading) -> PhotoCorrection {
         guard !samples.isEmpty else { return .none }
         let count = Double(samples.count)
         let mean = LinearColor(
@@ -84,12 +127,64 @@ struct PhotoCorrection: Equatable, Sendable {
             blue: samples.map(\.blue).reduce(0, +) / count
         )
         let median = samples.map(\.luminance).sorted()[samples.count / 2]
-        let exposure = median > 0 && median < darkMedian ? min(mildExposureLimit, darkMedian / median) : 1
-        func gain(_ channel: Double) -> Double {
+        func balance(_ channel: Double) -> Double {
             guard channel > 0 else { return 1 }
-            return clamp(pow(mean.luminance / channel, mildStrength), to: mildRange) * exposure
+            return clamp(pow(mean.luminance / channel, mildStrength), to: mildRange)
         }
-        return PhotoCorrection(red: gain(mean.red), green: gain(mean.green), blue: gain(mean.blue))
+        let gains = [balance(mean.red), balance(mean.green), balance(mean.blue)]
+        reading.exposureWanted = median > 0 && median < darkMedian ? min(mildExposureLimit, darkMedian / median) : 1
+        reading.exposure = limited(reading.exposureWanted, balance: gains, photo: samples)
+        return PhotoCorrection(
+            red: gains[0] * reading.exposure,
+            green: gains[1] * reading.exposure,
+            blue: gains[2] * reading.exposure
+        )
+    }
+
+    /// `wanted` exposure, kept from lifting the white-balanced photo's highlights past `highlightCeiling`. Never below
+    /// 1 because of them: a bright photo is left as bright as it is, not darkened.
+    private static func limited(_ wanted: Double, balance: [Double], photo samples: [LinearColor]) -> Double {
+        guard wanted > 1, !samples.isEmpty else { return wanted }
+        let index = min(samples.count - 1, Int(Double(samples.count) * highlightPercentile))
+        let highlight = [\LinearColor.red, \.green, \.blue].enumerated().map { channel, path in
+            samples.map { $0[keyPath: path] }.sorted()[index] * balance[channel]
+        }.max() ?? 0
+        guard highlight > 0 else { return wanted }
+        return max(1, min(wanted, highlightCeiling / highlight))
+    }
+
+    /// The gains brought within `spread` of each other (largest over smallest), evenly in log terms, then scaled so the
+    /// reference keeps its luminance: a tint the reference may not owe to the light is only partly corrected.
+    private static func narrowed(
+        _ gains: [Double],
+        to spread: Double,
+        keepingLuminanceOf reference: LinearColor
+    ) -> [Double] {
+        guard let high = gains.max(), let low = gains.min(), low > 0, high / low > spread else { return gains }
+        let logs = gains.map(log)
+        let center = logs.reduce(0, +) / Double(logs.count)
+        let factor = log(spread) / log(high / low)
+        let narrowed = logs.map { exp(center + ($0 - center) * factor) }
+        let luminance = 0.2126 * reference.red * narrowed[0] + 0.7152 * reference.green * narrowed[1]
+            + 0.0722 * reference.blue * narrowed[2]
+        guard luminance > 0 else { return gains }
+        return narrowed.map { $0 * reference.luminance / luminance }
+    }
+
+    /// The correction with the share of pixels each channel clips once it's applied.
+    private static func finished(
+        _ correction: PhotoCorrection,
+        _ samples: [LinearColor],
+        _ reading: Reading
+    ) -> (correction: PhotoCorrection, reading: Reading) {
+        var reading = reading
+        let count = Double(max(1, samples.count))
+        reading.clipping = [
+            Double(samples.count { $0.red * correction.red >= 1 }) / count,
+            Double(samples.count { $0.green * correction.green >= 1 }) / count,
+            Double(samples.count { $0.blue * correction.blue >= 1 }) / count,
+        ]
+        return (correction, reading)
     }
 
     /// The photo with the correction applied to every pixel.

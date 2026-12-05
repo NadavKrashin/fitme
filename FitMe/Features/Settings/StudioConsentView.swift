@@ -24,6 +24,12 @@ struct StudioConsentView: View {
                     detail: "cut out or cropped close around the piece, with its name, to draw it again on a plain "
                         + "background."
                 )
+                ConsentPoint(
+                    symbol: "checkmark.seal",
+                    title: "That photo and its studio photo, to Claude",
+                    detail: "the same part of the photo and the new studio photo go to Claude, Anthropic's AI, to "
+                        + "check it's the same piece."
+                )
                 Text(
                     "A new piece's photo is sent when you add it, and again only if you tap Make a studio photo on "
                         + "it. Photos you check before you buy, and pieces added before studio photos, are never sent. "

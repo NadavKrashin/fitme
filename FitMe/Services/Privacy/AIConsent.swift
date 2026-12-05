@@ -33,7 +33,11 @@ extension AIConsentStoring {
 struct UserDefaultsAIConsent: AIConsentStoring {
     static let key = "aiConsent"
     static let chatKey = "chatConsent"
-    static let studioKey = "studioConsent"
+    /// The studio answer under the question that names the Claude check (2026-12-05). A new key, so an answer to the
+    /// question before it isn't taken for one to this.
+    static let studioKey = "studioConsentWithCheck"
+    /// The answer to the studio question before the Claude check: a no stays a no, a yes is asked again.
+    static let earlierStudioKey = "studioConsent"
     var suiteName: String?
 
     private var defaults: UserDefaults {
@@ -57,7 +61,10 @@ struct UserDefaultsAIConsent: AIConsentStoring {
     }
 
     func readStudio() -> AIConsent {
-        defaults.string(forKey: Self.studioKey).flatMap(AIConsent.init(rawValue:)) ?? .notAsked
+        if let answer = defaults.string(forKey: Self.studioKey).flatMap(AIConsent.init(rawValue:)) {
+            return answer
+        }
+        return defaults.string(forKey: Self.earlierStudioKey) == AIConsent.declined.rawValue ? .declined : .notAsked
     }
 
     func writeStudio(_ consent: AIConsent) {

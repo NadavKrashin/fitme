@@ -17,6 +17,7 @@ import {
   type DailyRecord,
   type DeviceRecord,
 } from "./ledger";
+import { judgeClient, withDeadline } from "./judge";
 import { callGoogle } from "./studio";
 import type { Feature } from "./validate";
 
@@ -108,6 +109,17 @@ function dependencies(env: Env): Dependencies {
         // A wrapper, not `fetch` itself: the Workers runtime refuses `fetch` called with another `this`.
         fetch: (input, init) => fetch(input, init),
       }),
+    async callJudge(body, timeoutMs) {
+      // No retry and no logging (see judgeClient); the deadline runs until the reply is read.
+      const client = judgeClient(env.ANTHROPIC_API_KEY);
+      const params = { ...body, betas } as unknown as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
+      const message = await withDeadline(
+        (signal) => client.beta.messages.create(params, { signal, maxRetries: 0 }),
+        timeoutMs,
+      );
+      return { message, tokens: message.usage.input_tokens + message.usage.output_tokens };
+    },
+    now: () => Date.now(),
     async callClaude(body) {
       const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
       try {
