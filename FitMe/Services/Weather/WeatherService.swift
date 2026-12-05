@@ -8,6 +8,9 @@ struct DayForecast: Equatable, Sendable {
     let feelsLikeMaxC: Double
     /// Highest chance of rain today, 0...1.
     let precipitationChance: Double
+    /// The air temperature now, as a thermometer (and the Weather app) reads it; nil when the reply had none. Shown
+    /// beside the feels-like, which is what the outfits are dressed for.
+    var airNowC: Double?
 }
 
 enum WeatherError: Error, Equatable {
@@ -72,7 +75,7 @@ struct OpenMeteoWeatherService: WeatherProviding {
         components.queryItems = [
             URLQueryItem(name: "latitude", value: rounded(coordinate.latitude)),
             URLQueryItem(name: "longitude", value: rounded(coordinate.longitude)),
-            URLQueryItem(name: "current", value: "apparent_temperature"),
+            URLQueryItem(name: "current", value: "temperature_2m,apparent_temperature"),
             URLQueryItem(name: "hourly", value: "apparent_temperature"),
             URLQueryItem(
                 name: "daily",
@@ -98,7 +101,8 @@ struct OpenMeteoWeatherService: WeatherProviding {
             feelsLikeNowC: response.current.apparentTemperature,
             feelsLikeMinC: rest.min() ?? min,
             feelsLikeMaxC: rest.max() ?? max,
-            precipitationChance: rainPercent / 100
+            precipitationChance: rainPercent / 100,
+            airNowC: response.current.temperature2M
         )
     }
 
@@ -118,6 +122,9 @@ private struct OpenMeteoResponse: Decodable {
     struct Current: Decodable {
         let time: String
         let apparentTemperature: Double
+        /// `temperature_2m`, as `convertFromSnakeCase` names it ("2m" capitalized). Optional: missing from replies to
+        /// the older query.
+        let temperature2M: Double?
     }
 
     struct Hourly: Decodable {

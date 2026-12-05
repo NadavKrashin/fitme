@@ -56,7 +56,13 @@ struct WeatherCard: View {
 
     private var headline: String {
         switch state {
-        case let .loaded(forecast): "\(Int(forecast.feelsLikeNowC.rounded()))° now"
+        case let .loaded(forecast):
+            // The air temperature leads, as in the Weather app; the feels-like, which outfits are dressed for, follows.
+            if let air = forecast.airNowC {
+                "\(Int(air.rounded()))° now · feels \(Int(forecast.feelsLikeNowC.rounded()))°"
+            } else {
+                "Feels \(Int(forecast.feelsLikeNowC.rounded()))° now"
+            }
         case .failed, .locationOff: "No weather"
         case .needsLocation: "Today's weather"
         case .idle, .loading: "Checking the weather…"

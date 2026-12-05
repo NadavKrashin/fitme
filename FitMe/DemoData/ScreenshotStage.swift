@@ -72,7 +72,7 @@ private struct SteadyWeather: WeatherProviding {
     }
 
     func forecastHere() async throws -> DayForecast {
-        DayForecast(feelsLikeNowC: 18, feelsLikeMinC: 15, feelsLikeMaxC: 22, precipitationChance: 0.1)
+        DayForecast(feelsLikeNowC: 18, feelsLikeMinC: 15, feelsLikeMaxC: 22, precipitationChance: 0.1, airNowC: 19)
     }
 }
 

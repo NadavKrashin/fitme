@@ -156,7 +156,7 @@ struct PreviewWeatherService: WeatherProviding {
     }
 
     func forecastHere() async throws -> DayForecast {
-        DayForecast(feelsLikeNowC: 17, feelsLikeMinC: 12, feelsLikeMaxC: 21, precipitationChance: 0.2)
+        DayForecast(feelsLikeNowC: 17, feelsLikeMinC: 12, feelsLikeMaxC: 21, precipitationChance: 0.2, airNowC: 18)
     }
 }
 

@@ -19,7 +19,7 @@ struct WeatherServiceTests {
         #expect(url.host == "api.open-meteo.com")
         #expect(query["latitude"] == "32.09")
         #expect(query["longitude"] == "34.78")
-        #expect(query["current"] == "apparent_temperature")
+        #expect(query["current"] == "temperature_2m,apparent_temperature")
         #expect(query["daily"]?.contains("precipitation_probability_max") == true)
         #expect(query["hourly"] == "apparent_temperature")
         #expect(query["forecast_days"] == "1")
@@ -46,6 +46,19 @@ struct WeatherServiceTests {
         let forecast = try OpenMeteoWeatherService.parse(Data(json.utf8))
         #expect(forecast.feelsLikeMinC == 9) // 11 pm, not the 2° at 3 am
         #expect(forecast.feelsLikeMaxC == 22.4)
+    }
+
+    /// The air temperature, shown beside the feels-like: -2° felt is 1° on the thermometer, which is what the Weather
+    /// app shows. A reply without it (the older query) still parses.
+    @Test func readsTheAirTemperatureWhenThereIsOne() throws {
+        let json = Self.sample.replacingOccurrences(
+            of: #""apparent_temperature":14.6"#,
+            with: #""temperature_2m":0.5,"apparent_temperature":-1.9"#
+        )
+        let forecast = try OpenMeteoWeatherService.parse(Data(json.utf8))
+        #expect(forecast.airNowC == 0.5)
+        #expect(forecast.feelsLikeNowC == -1.9)
+        #expect(try OpenMeteoWeatherService.parse(Data(Self.sample.utf8)).airNowC == nil)
     }
 
     @Test func missingRainProbabilityMeansNoRain() throws {
