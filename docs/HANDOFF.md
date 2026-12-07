@@ -1505,8 +1505,12 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
 - **Smaller:** an unreadable phone palette is logged and left unset instead of comparing against nothing; the runner
   refuses `--out` inside any git checkout (Nadav's photos never land in the public repo); a thrown call to Google is
   logged; a failed judge call counts 3,500 tokens toward the daily cap.
-- **Staging's daily image cap is 50** (was 200). Staging takes an install ID from anyone, so the cap bounds the
-  spend at about $2 a day; the runner's 18-photo set still fits twice.
+- **Staging's daily image cap is 50** (was 200) in `wrangler.toml`. Staging takes an install ID from anyone, so the
+  cap bounds the spend at about $2 a day; the runner's 18-photo set still fits twice.
+  - **Not deployed yet.** `npm run deploy:staging` failed on 2026-12-07: wrangler's Cloudflare sign-in on this Mac
+    ran out on 2026-12-05 and didn't renew ("Not logged in"). Nadav runs `npx wrangler login` in
+    `server/claude-proxy`, then the deploy. Until then the live staging proxy still has the cap at 200 and none of
+    this round's server fixes.
 - **Tried in the Simulator (iPhone 18 Pro, demo closet, a 4-day trip started today):** boots out, all four days
   bare with the button; the picker's empty text; boots back, offered under "New in your bag"; an outfit chosen, the
   day dressed and the list cleared; Undo on a take-out toast.
@@ -1536,6 +1540,9 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
    with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
    Look for holes, gray specks at the edges, and a neckline or collar drawn differently. The production proxy is
    deployed with his Google key; the first studio photo from the next release is the check that Google takes it.
+
+0. **Deploy staging:** after Nadav signs wrangler in again (`npx wrangler login`), `npm run deploy:staging` in
+   `server/claude-proxy`, and write the version here. It carries the cap of 50 and the judge and logging fixes.
 
 0. **The face check:** Nadav adds a few worn photos on FitMe β (himself in a mirror, a friend wearing a piece,
    people behind). A photo with a face near the piece should keep his own photo; one without should get its studio
