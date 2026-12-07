@@ -1507,10 +1507,16 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
   logged; a failed judge call counts 3,500 tokens toward the daily cap.
 - **Staging's daily image cap is 50** (was 200) in `wrangler.toml`. Staging takes an install ID from anyone, so the
   cap bounds the spend at about $2 a day; the runner's 18-photo set still fits twice.
-  - **Not deployed yet.** `npm run deploy:staging` failed on 2026-12-07: wrangler's Cloudflare sign-in on this Mac
-    ran out on 2026-12-05 and didn't renew ("Not logged in"). Nadav runs `npx wrangler login` in
-    `server/claude-proxy`, then the deploy. Until then the live staging proxy still has the cap at 200 and none of
-    this round's server fixes.
+- **Both proxies deployed (2026-12-07, from `de46777`)**, after Nadav signed wrangler in again (its Cloudflare
+  sign-in had run out on 2026-12-05; when it says "Not logged in", he runs `npx wrangler login`):
+  - Staging: version `dbe5db4d-f046-41fb-8dcf-60f2eb8c1bb5`, with the cap of 50.
+  - Production, on his word ("Lets deploy production"): version `72d7f544-fe38-4069-ab2d-7fce543c5671`. It now has
+    Claude's check of each studio photo and this round's server fixes; its settings didn't change (attested iPhones
+    only, 500 images a day). Only the studio path changed since `fe5b42db`.
+  - Checked on both: a challenge is served (200) and a malformed studio body is refused (400). On production the
+    judge-only call answers 404, as it should.
+  - **Not verified:** a real studio photo through production. It takes only attested iPhones; the first one from
+    the next App Store build is the check.
 - **Tried in the Simulator (iPhone 18 Pro, demo closet, a 4-day trip started today):** boots out, all four days
   bare with the button; the picker's empty text; boots back, offered under "New in your bag"; an outfit chosen, the
   day dressed and the list cleared; Undo on a take-out toast.
@@ -1541,13 +1547,9 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
    Look for holes, gray specks at the edges, and a neckline or collar drawn differently. The production proxy is
    deployed with his Google key; the first studio photo from the next release is the check that Google takes it.
 
-0. **Deploy staging:** after Nadav signs wrangler in again (`npx wrangler login`), `npm run deploy:staging` in
-   `server/claude-proxy`, and write the version here. It carries the cap of 50 and the judge and logging fixes.
-
 0. **The face check:** Nadav adds a few worn photos on FitMe β (himself in a mirror, a friend wearing a piece,
    people behind). A photo with a face near the piece should keep his own photo; one without should get its studio
-   photo as before. The piece doesn't say why it got none yet (only close-ups do): worth adding if it confuses him. The production proxy is still `fe5b42db`, without the judge: deploying it needs his
-   go-ahead.
+   photo as before. The piece doesn't say why it got none yet (only close-ups do): worth adding if it confuses him.
 
 0. **Changing the bag during a trip:** Nadav tries it on his next trip on FitMe β. Then, if he wants it, Edit trip
    during a trip (plan from the bag, keep the days already begun).
