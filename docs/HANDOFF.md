@@ -1523,10 +1523,15 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
   `make verify-release`, run here on the final code. Codex's second review (of the fixes) found four things: two
   fixed (the runner's saved crops, a failed bag save before the trip), two left and listed below.
 - **CI moved to Xcode 27** the same evening, after Nadav sent Apple's "SDK version issue" email for build 131
-  ("I keep getting these"): both Mac jobs run on `xcode-27` instead of `macos-26`.
+  ("I keep getting these"): both Mac jobs run on `xcode-27` instead of `macos-26`. GitHub made no run for that
+  push, so the pipeline was started by hand (run 47901130449): lint, tests, the Release demo-data check and the
+  runner build passed with Xcode 27.2.0 (27B52) on an iPhone 18 simulator. A hand-started run doesn't upload, and
+  build 132 went up from the old runner, so one more email for 132 is expected.
 - **CI:** the two docs pushes before this one failed with "the job was not acquired by Runner" (GitHub had no macOS
   runner free), not on the code.
 - **Not verified:**
+  - An upload from the `xcode-27` runner, and that Apple's ITMS-90725 email stops with it. The first push after
+    e7f8eac is the test.
   - The runner's refusal of a saved crop with a face has never run (no runner tests; it needs a saved run folder).
   - The face check on a real iPhone, and on more of Nadav's worn photos. A tiny or turned-away face can pass.
   - A save that fails, on screen (tests cover it). The Settings switches starting the waiting photos, on screen.
