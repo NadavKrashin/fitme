@@ -1221,9 +1221,9 @@ and reviewed by Codex. This session ran on Opus.
   each time. Nadav's two worn photos (the grey jeans, grey sweatpants) failed on the morning build (2c0beff), with
   the old palette check. Fixed by naming the closure's return type. Lesson: after a push, check `gh run list` before
   saying a build is on its way; a local pass doesn't prove CI's older Xcode accepts the code.
-- **On a real iPhone (2026-12-07):** on FitMe β build 127 (bf5623b), Nadav retried and reported "Worked". Which
-  photos, and whether the sweatpants got a studio photo or the close-up note, wasn't said. Still unverified: the
-  close-up button with the phone's own people detectors, and a wider set of his photos.
+- **On a real iPhone (2026-12-07):** on FitMe β build 127 (bf5623b), Nadav retried and reported "Worked": both
+  the worn grey jeans and the worn grey sweatpants got a studio photo. Still unverified: the close-up button with the
+  phone's own people detectors, and a wider set of his photos.
 
 ## Studio tuning on real redraws (2026-12-05, later)
 
