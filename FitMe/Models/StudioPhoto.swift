@@ -26,8 +26,8 @@ protocol StudioPhotoHolding: AnyObject {
     /// What the studio photo is drawn from (`ProcessedPhoto.studioSource`); its fingerprint tells a redraw that
     /// arrives late whether it's still for this photo.
     var studioSource: Data? { get set }
-    /// True when `studioSource` is the photo cropped around the piece rather than the piece cut out: then a redraw's
-    /// colors are compared with the crop (`StudioReference`).
+    /// True when `studioSource` is the photo cropped around the piece rather than the piece cut out: then it's looked
+    /// at for faces before it's sent, and a redraw's added colors are measured against the crop (`StudioReference`).
     var studioSourceIsCrop: Bool? { get set }
     /// Tagging's `Neckline` for `studioSource` (its raw value), sent with each drawing of it. Kept as text so a
     /// neckline dropped from the set later reads as nil instead of failing the store.
@@ -91,6 +91,14 @@ extension StudioPhotoHolding {
         studioCutout = studio
         cutout = studio
         studioState = .done
+    }
+
+    /// A source that may never be sent (a crop that may show a face): dropped, and no studio photo offered for it.
+    func dropStudioSource() {
+        studioSource = nil
+        studioSourceIsCrop = nil
+        studioNeckline = nil
+        studioState = .notEligible
     }
 
     /// Switches between the studio photo and the phone's.

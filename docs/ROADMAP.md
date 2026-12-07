@@ -82,7 +82,9 @@ Goal: catalog about 100 items in **under 60–90 minutes**, with at least 85% of
   light, picks the piece, turns it upright and frames it; Google's image model redraws it flat and clean, checked
   by color.
   - [x] A real redraw on Nadav's three photos through the staging proxy; tune the prompt and thresholds.
-  - [ ] Nadav tries it on FitMe β on his iPhone.
+  - [x] Nadav tries it on FitMe β on his iPhone (build 127, 2026-12-07: both worn photos got studio photos).
+  - [x] A cropped upload is checked for a face on the phone before it's sent (2026-12-07).
+  - [ ] The face check tried on Nadav's iPhone with worn photos.
   - [x] Production proxy with the Google key (deployed 2026-12-05; a real redraw through it is checked with the next
     release).
 
@@ -131,6 +133,7 @@ Goal: on a real trip, wear at least 90% of what's packed, while packing noticeab
   - [x] Keeps its dates in another time zone: days are kept at noon on their dates (Nadav in Milan, 2026-12-04).
   - [x] Changing the bag during the trip (Nadav, 2026-12-04): pieces bought or added mid-trip wait under "New in
     your bag" with the soonest outfit they suit; taking one out changes only the days to come that wore it.
+  - [x] A day left with no outfit mid-trip has "Choose an outfit" (2026-12-07).
   - [ ] Edit trip during a trip: plan from the bag and keep the days already begun.
 - [x] Post-trip debrief: what you actually wore. Unworn pieces cost more to pack next time.
 - [x] Beta feedback while packing (2026-12-02): "Bringing for sure" pieces in the wizard, multi-select "Add from

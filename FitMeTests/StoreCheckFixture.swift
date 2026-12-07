@@ -59,6 +59,7 @@ extension StoreCheckTesting {
     func model(
         processor: FakePhotoProcessor = .init(),
         tagger: any TaggingService = FakeTagger(),
+        access: ClaudeAccessKind = .proxy,
         consideringGate: Gate? = nil,
         save: @escaping (ModelContext) throws -> Void = { try $0.save() },
         lookUpKept: @escaping StoreCheckModel.KeptLookup = StoreCheckModel.whereKept
@@ -68,6 +69,7 @@ extension StoreCheckTesting {
             processor: processor,
             tagger: tagger,
             context: container.mainContext,
+            access: access,
             baseline: { closet in
                 baselines.add()
                 return analyzer.baseline(for: closet)

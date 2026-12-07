@@ -87,7 +87,7 @@ private struct TripDetailContent: View {
                 ProgressView().controlSize(.large).tint(Theme.terracotta)
             }
         }
-        .task(id: OfferInputs(details: details, closetCount: records.count)) {
+        .task(id: OfferInputs(details: details, closet: Array(itemsByID.values))) {
             model.refreshOffers(closet: records.map(\.item))
         }
         .toast(model.toast) { model.toast = nil }
@@ -309,6 +309,14 @@ private struct TripOutfitCard: View {
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
+            } else if details.phase() == .ongoing, planned.wornOn == nil {
+                // Nothing replans during the trip: a day left bare by a piece taken out is dressed by hand, from
+                // whatever the bag holds now.
+                Text("Nothing planned for this.")
+                    .font(.callout)
+                    .foregroundStyle(Theme.inkMuted)
+                Button("Choose an outfit", systemImage: "tshirt", action: onSwap)
+                    .buttonStyle(.pill(.quiet))
             } else {
                 Text("Nothing in the bag suits this. Add a piece from the packing list, or ask the stylist.")
                     .font(.callout)
@@ -330,14 +338,19 @@ private struct SwapSheet: View {
 
     var body: some View {
         let alternatives = model.alternatives(to: index, closet: recordsByID.values.map(\.item))
+        // A day with nothing planned has no outfit for another to be "else" to.
+        let isBare = model.details.outfits[safe: index]?.itemIDs.isEmpty ?? false
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     if alternatives.isEmpty {
-                        Text("Nothing else in the bag works for this. Add a piece from the packing list.")
-                            .font(.callout)
-                            .foregroundStyle(Theme.inkMuted)
-                            .card()
+                        Text(
+                            "Nothing \(isBare ? "" : "else ")in the bag works for this. "
+                                + "Add a piece from the packing list."
+                        )
+                        .font(.callout)
+                        .foregroundStyle(Theme.inkMuted)
+                        .card()
                     }
                     ForEach(alternatives) { alternative in
                         VStack(alignment: .leading, spacing: 12) {
@@ -370,19 +383,31 @@ private struct SwapSheet: View {
     }
 }
 
-/// What "New in your bag" is worked out from: refreshed when the bag, the plan or the closet changes, not when a
-/// piece is ticked off.
-private struct OfferInputs: Hashable {
+/// What "New in your bag" is worked out from: refreshed when the bag, the plan or the closet changes, or a piece in
+/// the bag is edited, not when a piece is ticked off.
+struct OfferInputs: Equatable {
     let wearSoon: [String]
     let packedItemIDs: [String]
     let outfits: [PlannedOutfit]
     let closetCount: Int
+    /// The pieces in the bag, those waiting under "New in your bag" among them, by id: a new color or warmth can
+    /// change which day suits a waiting piece, or what goes with it.
+    let bag: [Item]
 
-    init(details: TripDetails, closetCount: Int) {
+    init(details: TripDetails, closet: [Item]) {
         wearSoon = details.wearSoon
         packedItemIDs = details.packedItemIDs
         outfits = details.outfits
-        self.closetCount = closetCount
+        closetCount = closet.count
+        let inBag = Set(details.packedItemIDs + details.wearSoon)
+        bag = closet.filter { inBag.contains($0.id) }.sorted { $0.id < $1.id }
+    }
+
+    /// `Item ==` is identity, so the pieces are compared by their tags.
+    static func == (lhs: OfferInputs, rhs: OfferInputs) -> Bool {
+        lhs.wearSoon == rhs.wearSoon && lhs.packedItemIDs == rhs.packedItemIDs && lhs.outfits == rhs.outfits
+            && lhs.closetCount == rhs.closetCount && lhs.bag.count == rhs.bag.count
+            && zip(lhs.bag, rhs.bag).allSatisfy { $0.hasSameTags(as: $1) }
     }
 }
 

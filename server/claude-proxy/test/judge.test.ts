@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeviceRules } from "../src/device";
-import { handle, type Config, type Dependencies } from "../src/handler";
+import { handle, judgeTokensIfFailed, type Config, type Dependencies } from "../src/handler";
 import {
   judgeClient,
   judgePrompt,
@@ -228,6 +228,27 @@ describe("a studio photo with a check", () => {
     expect(proxy.imagesToday()).toBe(1);
   });
 
+  it("counts an estimate toward the day's cap when the judge's call fails, apart from measured tokens", async () => {
+    const logged: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(" ")));
+    const proxy = server(config(), timedOut);
+    const response = await proxy.fetch(post(checked));
+
+    expect(await response.json()).toMatchObject({ verdict: null, judge: "unavailable" });
+    expect(proxy.tokens()).toBe(judgeTokensIfFailed);
+    expect(response.headers.get("x-fitme-judge-tokens")).toBe("0");
+    const line = logged.find((text) => text.startsWith("Studio judge:")) ?? "";
+    expect(line).toContain("0 tokens");
+    expect(line).toContain(`${judgeTokensIfFailed} estimated`);
+    expect(line).not.toContain(`${judgeTokensIfFailed} tokens`);
+  });
+
+  it("counts no estimate when the judge answered, with or without a verdict", async () => {
+    const proxy = server(config(), async () => reply(JSON.stringify({ same: "maybe" })));
+    await proxy.fetch(post(checked));
+    expect(proxy.tokens()).toBe(1500);
+  });
+
   it("gives the judge what's left of the app's wait, at most 25 s, and none when too little is left", async () => {
     let proxy = server(config());
     await proxy.fetch(post(checked));
@@ -347,7 +368,11 @@ describe("judging an earlier drawing again", () => {
     const big = "/9j/" + "A".repeat(1_400);
     const settings = config({ maxStudioBytes: 2_000 });
     const proxy = server(settings);
-    const judged = await proxy.fetch(post({ ...again, image: photo, drawing: big }));
+    // Each image under the studio limit, the body over it and under twice it.
+    const accepted = JSON.stringify({ ...again, image: big, drawing: big });
+    expect(accepted.length).toBeGreaterThan(settings.maxStudioBytes);
+    expect(accepted.length).toBeLessThanOrEqual(2 * settings.maxStudioBytes);
+    const judged = await proxy.fetch(post({ ...again, image: big, drawing: big }));
     expect(judged.status).toBe(200);
     const tooBig = await proxy.fetch(post({ ...again, image: big, drawing: big + "A".repeat(1_400) }));
     expect(tooBig.status).toBe(413);

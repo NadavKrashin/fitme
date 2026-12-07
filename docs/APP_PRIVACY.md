@@ -40,6 +40,14 @@ before studio photos are never sent (they have nothing to draw from).
 to Anthropic (Claude), which says whether the studio photo shows the same piece. No new data type or recipient
 category: Anthropic already receives clothing photos, and the studio permission plus "Use Claude" both cover it.
 
+**Faces in a cropped upload (2026-12-07)**: a piece that's worn, or lies on something, is sent as a crop of the photo
+around it, not a cutout, so the crop can show part of the wearer. The phone runs Vision's face detector on the exact
+crop first and sends it only when the detector answered and found no face; otherwise the piece gets no studio photo.
+A crop saved before this check is checked again before any later send. It's a veto, not a guarantee: a very small or
+turned-away face can be missed, and a body without a face is still sent (Nadav approved that). Pieces waiting in the
+inbox are also sent when the owner turns studio photos on in Settings. `site/privacy.html` says both. No change to
+the declared data types: photos that may show the user were already declared for the chat.
+
 **Tracking:** none. No third-party SDKs, no ads, no data brokers.
 
 ## Related settings

@@ -77,7 +77,7 @@ enum RunReport {
                 ($0.isAsAsked ? "as asked" : "not as asked")
         })
         if let palettes = record.palettes {
-            add("Phone palette\(record.reference == "crop" ? " (crop)" : "")", colors(palettes.phone))
+            add("Phone palette\(record.reference == "crop" ? " (crop)" : "")", palette(palettes.phone))
             add("Studio palette", colors(palettes.studio))
         }
         add("Adds a color (logged only)", record.addsColor.map { $0 ? "yes" : "no" })
@@ -134,13 +134,17 @@ enum RunReport {
             parts.append("verdict \(judgment(verdict))")
         }
         if let palettes = studio.palettes {
-            parts.append("phone palette \(colors(palettes.phone)); studio palette \(colors(palettes.studio))")
+            parts.append("phone palette \(palette(palettes.phone)); studio palette \(colors(palettes.studio))")
         }
         return parts.joined(separator: "; ")
     }
 
     private static func colors(_ colors: [PhotoRecord.Color]) -> String {
         colors.map { "\($0.hex) \(percent($0.share))" }.joined(separator: ", ")
+    }
+
+    private static func palette(_ colors: [PhotoRecord.Color]?) -> String {
+        colors.map(Self.colors) ?? "unreadable"
     }
 
     private static func percent(_ share: Double) -> String {

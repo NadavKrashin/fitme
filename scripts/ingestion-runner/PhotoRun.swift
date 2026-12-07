@@ -21,6 +21,9 @@ struct PhotoRun {
     let pipeline = ImagePipeline()
     let folder: URL
 
+    /// Why a saved upload isn't sent again (`--redraw`, `--rejudge`).
+    static let mayShowFace = "the saved upload shows a face, or couldn't be checked for one: not sent"
+
     // MARK: Live
 
     func live(_ photo: URL, services: RunnerServices, tagOnly: Bool = false) async throws -> PhotoRecord {
@@ -229,7 +232,7 @@ struct PhotoRun {
         }
         record.palettes = reading.measured.palettes.map { palettes in
             PhotoRecord.Palettes(
-                phone: palettes.phone.map(PhotoRecord.Color.init),
+                phone: palettes.phone?.map(PhotoRecord.Color.init),
                 studio: palettes.studio.map(PhotoRecord.Color.init)
             )
         }

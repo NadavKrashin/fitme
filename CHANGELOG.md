@@ -27,6 +27,17 @@ User-visible changes per production release. Add entries under **Unreleased** as
   called navy and green, not black and charcoal.
 - **Studio photos keep the neckline and light colors.** A cream or white piece no longer comes out with holes where
   its highlights are, and a wide neck, V-neck or collar is drawn as it is on yours.
+- **A crop with a face in it isn't sent for a studio photo.** When a piece is cropped from your photo, not cut out
+  (you're wearing it, or it lies on something), your iPhone looks for a face in the crop first. A crop with a face,
+  or one it couldn't check, stays on your iPhone and the piece keeps your own photo.
+- **A day with no outfit during a trip can be dressed.** Take the only shoes out of the bag mid-trip and the days
+  that wore them say "Nothing planned for this", with **Choose an outfit** to pick one from the bag. A change to the
+  bag or an Undo that couldn't be saved now says so and leaves the trip as it was.
+- **Check before you buy, two fixes.** A top with no trousers to wear it with (or trousers with no top) now says
+  what's missing, even when you own a dress. Two watches or two pieces of jewelry are compared by their metal, not
+  by the color measured in the photo.
+- **Turning studio photos on in Settings** now makes them for the pieces waiting in your inbox, whichever switch
+  was the one that was off.
 - **Today shows the real temperature.** The weather card reads "1° now · feels -2°", as the Weather app does, instead
   of only the feels-like. Outfits are still chosen by how cold it feels.
 - **Change your outfits during a trip.** Things you add to the bag once the trip has started don't change the

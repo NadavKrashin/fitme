@@ -54,6 +54,11 @@ extension PhotoRun {
         let verdict: StudioVerdict?
         do {
             verdict = try await self.verdict(on: drawn, saved: saved, judge: judge, into: &record)
+        } catch RunnerError.uploadMayShowFace {
+            // Not sent, as the app wouldn't send it. What it had before stays: nothing was judged.
+            record.outcome = .ineligible
+            record.detail = "not judged again: \(Self.mayShowFace)"
+            return record
         } catch let RunnerError.unpairedDrawing(reason) {
             // The verdict it had is kept as history only, and the drawing is marked: no later replay accepts it, so a
             // drawing judged different can't pass as one from before the judge.
@@ -185,6 +190,13 @@ extension PhotoRun {
         }
         guard Self.sha256(upload) == pair, Self.sha256(drawn) == recorded else {
             throw RunnerError.unpairedDrawing("the drawing or the upload beside it changed since the pair was recorded")
+        }
+        // The app sends a raw crop only when it shows no face, and a run from before that check may have saved one
+        // nobody looked at. Only a cutout ("piece") drawn from this folder's own pass is known not to be a crop: a
+        // drawing kept apart in `earlier-studio` may come from a pass with another reference.
+        let isCutout = saved.record.reference == "piece" && saved.drawingFolder == saved.folder
+        if !isCutout, await !pipeline.isFaceFree(crop: upload) {
+            throw RunnerError.uploadMayShowFace
         }
         // Nothing of an earlier judgment stays: if this call fails, the record says it had no verdict.
         record.durations.judge = nil

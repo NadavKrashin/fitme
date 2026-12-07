@@ -52,6 +52,8 @@ final class StudioPhotoMaker {
         let fingerprint: String
         /// What the drawing's colors are compared with, for the log.
         let reference: StudioReference
+        /// The source is the photo cropped around the piece: it's looked at for faces before it's sent.
+        let isCrop: Bool
     }
 
     struct Outcome: Sendable {
@@ -59,6 +61,8 @@ final class StudioPhotoMaker {
         let fingerprint: String
         /// Nil when no studio photo came of it.
         let cutout: Data?
+        /// A crop the face detector didn't clear: it was never sent, and may never be.
+        var mayNotBeSent = false
     }
 
     /// Marks the piece pending and says what to draw, when it has something to draw from and the owner allowed studio
@@ -89,7 +93,13 @@ final class StudioPhotoMaker {
             colors: colors,
             stillWanted: { [weak self] in await self?.isWanted(id: id, fingerprint: fingerprint) ?? false }
         )
-        return Job(id: id, request: prepared.request, fingerprint: fingerprint, reference: prepared.reference)
+        return Job(
+            id: id,
+            request: prepared.request,
+            fingerprint: fingerprint,
+            reference: prepared.reference,
+            isCrop: holder.studioSourceIsCrop == true
+        )
     }
 
     /// Whether a queued job is still wanted, right before it starts: its photo may have been discarded or replaced
@@ -154,6 +164,12 @@ final class StudioPhotoMaker {
         renderer: any StudioRendering,
         processor: any PhotoProcessing
     ) async -> Outcome {
+        // Crops saved before the pipeline looked for faces in them are looked at here, as every crop is before it's
+        // sent: Claude's box can't steer around a person behind the piece.
+        if job.isCrop, await !processor.isFaceFree(crop: job.request.sourceJPEG) {
+            Logger.studio.notice("No studio photo: the crop may show a face, so it wasn't sent")
+            return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: nil, mayNotBeSent: true)
+        }
         do {
             let drawn = try await renderer.render(job.request).accepted()
             let cutout = try await processor.studioCutout(
@@ -183,7 +199,9 @@ final class StudioPhotoMaker {
             return
         }
         unfinished.remove(Self.key(id: outcome.id, fingerprint: outcome.fingerprint))
-        if let cutout = outcome.cutout {
+        if outcome.mayNotBeSent {
+            holder.dropStudioSource()
+        } else if let cutout = outcome.cutout {
             holder.acceptStudio(cutout)
         } else {
             holder.studioState = .failed

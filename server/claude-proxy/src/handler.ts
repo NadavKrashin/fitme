@@ -85,6 +85,12 @@ const judgeTimeoutMs = 25_000;
 const shortestJudgeMs = 3_000;
 /** A judge-only body may be this many times the studio limit: it holds two images. */
 const judgeOnlyBytesFactor = 2;
+/**
+ * Tokens counted toward the day's cap when the judge's call throws (a timeout, a dropped connection): Claude may have
+ * read both images by then. Sized from a typical judge call, about 3,450 tokens (the 2026-12-05 runs). Kept apart from
+ * measured tokens: never reported as what a call used.
+ */
+export const judgeTokensIfFailed = 3_500;
 
 export async function handle(request: Request, deps: Dependencies): Promise<Response> {
   const url = new URL(request.url);
@@ -193,7 +199,12 @@ async function studio(request: Request, deps: Dependencies): Promise<Response> {
     return error(503, "daily_cap", "Studio photos are at capacity for today. Try again tomorrow.");
   }
 
-  const image = await deps.callStudio(checked.request).catch(() => null);
+  const image = await deps.callStudio(checked.request).catch((failure: unknown) => {
+    // The name only: a message could carry part of the request.
+    const name = failure instanceof Error ? failure.name : typeof failure;
+    console.warn(`Studio photo failed: the call to Google threw ${name}`);
+    return null;
+  });
   if (!image) {
     await verdict.ledger.returnUse("studio");
     await deps.returnDailyImage(day);
@@ -245,6 +256,7 @@ async function judge(
   const body = model ? judgeRequest(upload, drawing, category, model) : null;
   let found: Verdict | null = null;
   let tokens = 0;
+  let estimated = 0;
   let why = "judged";
   // What's left of the deadline is measured right before the call, after the cap's lookup has taken its time.
   const timeLeft = () => Math.min(judgeTimeoutMs, studioDeadlineMs - (deps.now() - started));
@@ -262,11 +274,13 @@ async function judge(
       if (!found) why = "no verdict in the reply";
     } catch {
       why = "failed or timed out";
+      estimated = judgeTokensIfFailed;
     }
   }
-  if (tokens > 0) await deps.addTokens(tokens);
+  if (tokens + estimated > 0) await deps.addTokens(tokens + estimated);
   const elapsed = deps.now() - judgeStarted;
-  console.log(`Studio judge: ${found ? "judged" : `unavailable (${why})`} in ${elapsed} ms, ${tokens} tokens`);
+  const counted = estimated > 0 ? `, ${estimated} estimated counted toward the cap` : "";
+  console.log(`Studio judge: ${found ? "judged" : `unavailable (${why})`} in ${elapsed} ms, ${tokens} tokens${counted}`);
   return {
     body: found ? { verdict: found } : { verdict: null, judge: "unavailable" },
     headers: { "x-fitme-judge-ms": String(elapsed), "x-fitme-judge-tokens": String(tokens) },

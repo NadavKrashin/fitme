@@ -5,6 +5,36 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-07: A raw crop is sent only after a face check; staging's image cap is 50 a day
+
+- **Context:** Fable's review (with Codex) of the features Opus added, 1787f78..4117121. A worn piece is uploaded as
+  a crop of the photo, and nothing looked at what else the crop showed. Nadav: "Yes lets go" to fixing it.
+- **Face veto:** a raw crop (`photoCrop`) becomes a studio source only when Vision's face detector answered for the
+  encoded, turned crop and found none. A face, or no answer, means no source and `.notEligible`. Crops stored before
+  the check are checked again in `StudioPhotoMaker` before any send, and the ingestion runner checks a saved crop
+  before `--redraw` or `--rejudge` resends it. A veto, not a guarantee: Vision misses very small faces (one found in
+  a corner crop of Nadav's street photo, none in the whole photo). A body without a face is still sent; Nadav
+  approved that limit.
+- **The detector runs on the CPU.** `VNDetectFaceRectanglesRequest` throws error 9 in the Simulator on the default
+  device, which would refuse every crop there; on the CPU it answers the same on the Mac and in the Simulator.
+- **Staging's `DAILY_IMAGE_CAP` is 50** (was 200), Nadav's choice ("Lower cap") over adding a secret. Staging takes
+  an install ID from anyone and the repo is public, so the cap is what bounds a day's spend (about $2). Production
+  stays 500 and attested-only.
+- **A failed judge call counts 3,500 tokens** toward the daily cap, kept apart from the measured tokens the header
+  reports. Codex: a 401 or 429 costs nothing yet is counted too. Left as is: the judge runs only after an image was
+  drawn, so the image cap bounds the overcount (175k of staging's 2M a day, 1.75M of production's 20M).
+- **Mid-trip, a bare day is dressed by the owner, not a replan** (keeps 2026-12-04's "nothing replans during a
+  trip"): "Choose an outfit" opens the existing picker. A piece under "New in your bag" that the chosen outfit wears
+  comes off that list.
+- **Check before you buy:** a top or bottom needs a top, a bottom and shoes whatever one-pieces the closet has (a
+  dress doesn't make a lone top wearable); two adornments judged by metal are "the same part" by metal, never by
+  measured color, and a metal one against a no-metal one isn't.
+- **Set aside:** moving `refreshOffers` off the main actor (every other mid-trip action runs there; one async path
+  adds stale-result handling for no measured gain); the chooser offering a too-cold fallback (needs a destination
+  colder than the whole closet dresses, the only shoes taken out mid-trip, and others added).
+
+---
+
 ### 2026-12-05: Close-ups are sent only when the owner asks; dark colors named by hue for display
 
 - **Close-ups** (box over 85% of the photo) stay blocked from automatic sending. A whole, single Vision cutout with

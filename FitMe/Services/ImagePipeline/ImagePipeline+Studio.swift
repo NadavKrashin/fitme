@@ -18,8 +18,9 @@ struct StudioReading {
     struct Measured {
         /// The drawing's border, when it could be measured.
         var border: SubjectMask.Border?
-        /// The phone version's colors and the drawn piece's, when a piece was cut out.
-        var palettes: (phone: [ItemColor], studio: [ItemColor])?
+        /// The phone version's colors and the drawn piece's, when a piece was cut out. The phone's are nil when its
+        /// version couldn't be read.
+        var palettes: (phone: [ItemColor]?, studio: [ItemColor])?
         /// `StudioFidelity.addsColor` on those: measured and logged, never acted on.
         var addsColor: Bool?
     }
@@ -79,28 +80,39 @@ extension ImagePipeline {
         guard !instances.isEmpty, let piece = SubjectMask.cutout(bitmap, alpha: instances.union) else {
             throw StudioPhotoError.noPiece
         }
-        let palettes = try fidelityPalettes(of: piece.image, against: reference)
+        let palettes = fidelityPalettes(of: piece.image, against: reference)
         measured.palettes = palettes
         guard !palettes.studio.isEmpty else { throw StudioPhotoError.noPiece }
-        // Whether the drawing is the same piece is the judge's call, made before this; the palette check only logs.
-        let addsColor = StudioFidelity.addsColor(phone: palettes.phone, studio: palettes.studio)
-        measured.addsColor = addsColor
-        Logger.studio.notice("Studio drawing adds a color: \(addsColor, privacy: .public) (logged only)")
+        // Whether the drawing is the same piece is the judge's call, made before this; the palette check only logs, so
+        // a phone version that can't be read leaves it unmeasured rather than failing the drawing. Not compared with
+        // an empty palette either: against nothing, every color would count as added.
+        if let phone = palettes.phone {
+            let addsColor = StudioFidelity.addsColor(phone: phone, studio: palettes.studio)
+            measured.addsColor = addsColor
+            Logger.studio.notice("Studio drawing adds a color: \(addsColor, privacy: .public) (logged only)")
+        }
         return try encode(squared(piece.image, side: cutoutSide, background: nil), as: .png)
     }
 
-    /// The phone version's colors and the drawn piece's, sampled finely enough to find a logo.
+    /// The phone version's colors and the drawn piece's, sampled finely enough to find a logo. The phone's are nil,
+    /// and logged, when its version can't be read.
     private static func fidelityPalettes(
         of piece: CGImage,
         against reference: StudioReference
-    ) throws -> (phone: [ItemColor], studio: [ItemColor]) {
+    ) -> (phone: [ItemColor]?, studio: [ItemColor]) {
         let side = fidelitySampleSide
-        let phone = switch reference {
-        case let .piece(cutout): try decode(cutout)
-        case let .crop(photo): try decode(photo)
+        let phone: CGImage?
+        do {
+            phone = switch reference {
+            case let .piece(cutout): try decode(cutout)
+            case let .crop(photo): try decode(photo)
+            }
+        } catch {
+            Logger.studio.error("The phone version couldn't be read to compare colors: \(String(describing: error))")
+            phone = nil
         }
         return (
-            StudioFidelity.palette(of: samplePixels(of: phone, onlyOpaque: true, side: side)),
+            phone.map { StudioFidelity.palette(of: samplePixels(of: $0, onlyOpaque: true, side: side)) },
             StudioFidelity.palette(of: samplePixels(of: piece, onlyOpaque: true, side: side))
         )
     }

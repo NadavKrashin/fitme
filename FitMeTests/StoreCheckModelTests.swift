@@ -135,14 +135,42 @@ struct StoreCheckModelTests: StoreCheckTesting {
     }
 
     @Test func messagesUseCapturesWordsWithThisScreensWayOut() {
-        #expect(StoreCheckModel.message(for: ClaudeError.consentNeeded)
+        #expect(StoreCheckModel.message(for: ClaudeError.consentNeeded, access: .proxy)
             == "Claude is off. Turn it on in Settings, or fill in the details yourself.")
-        #expect(StoreCheckModel.message(for: ClaudeError.api(status: 429, type: "allowance_exceeded", message: nil))
+        #expect(StoreCheckModel.message(
+            for: ClaudeError.api(status: 429, type: "allowance_exceeded", message: nil),
+            access: .proxy
+        )
             ==
             "You've used this month's AI allowance. It resets on the 1st; you can still fill in the details yourself.")
-        #expect(StoreCheckModel.message(for: ClaudeError.missingAPIKey) == ClaudeError.missingAPIKey.userMessage)
-        #expect(StoreCheckModel.message(for: TaggingError.invalidTags)
+        #expect(StoreCheckModel.message(for: ClaudeError.missingAPIKey, access: .ownKey)
+            == ClaudeError.missingAPIKey.userMessage)
+        #expect(StoreCheckModel.message(for: TaggingError.invalidTags, access: .proxy)
             == CaptureModel.message(for: TaggingError.invalidTags))
+    }
+
+    /// Settings can fix a rejected request only with the owner's own key. Through FitMe's proxy a 401 is App Attest or
+    /// the proxy's own key: no Settings button, and nothing about a key to fix.
+    @Test(arguments: [ClaudeAccessKind.proxy, .ownKey])
+    func aRejectedRequestOpensSettingsOnlyWithYourOwnKey(access: ClaudeAccessKind) {
+        let rejected = StoreCheckModel.notRead(
+            ClaudeError.api(status: 401, type: "authentication_error", message: nil),
+            access: access
+        )
+        #expect(rejected.opensSettings == (access == .ownKey))
+        #expect(rejected.message.contains("key") == (access == .ownKey), "\(rejected.message)")
+        #expect(rejected.message.contains("Settings") == (access == .ownKey), "\(rejected.message)")
+        for type in ["attestation_failed", "attestation_required"] {
+            let unverified = StoreCheckModel.notRead(
+                ClaudeError.api(status: 401, type: type, message: nil),
+                access: access
+            )
+            #expect(!unverified.opensSettings)
+            #expect(!unverified.message.contains("key"), "\(unverified.message)")
+        }
+        for error in [ClaudeError.consentNeeded, .missingAPIKey] {
+            #expect(StoreCheckModel.notRead(error, access: access).opensSettings)
+        }
     }
 
     @Test func detailsFilledInByHandAreJudgedLikeARead() async throws {

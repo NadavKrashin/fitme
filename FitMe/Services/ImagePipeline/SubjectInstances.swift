@@ -149,11 +149,6 @@ struct SubjectInstances: Sendable {
         SubjectInstances(width: width, height: height, masks: indices.map { masks[$0] }).union
     }
 
-    /// The share of the photo a thing covers.
-    func share(of index: Int) -> Double {
-        Double(masks[index].count { $0 > 127 }) / Double(max(1, width * height))
-    }
-
     /// How much of the box (`rect`) the mask covers: high for a cutout that found the whole piece, low when the piece
     /// blends into what it lies on (a cream jacket on a white sheet) and only part of it was lifted.
     static func coverage(of alpha: [Float], in rect: CGRect, width: Int, height: Int) -> Double {

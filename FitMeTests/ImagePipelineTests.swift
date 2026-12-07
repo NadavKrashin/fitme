@@ -336,12 +336,13 @@ extension ImagePipelineTests {
     }
 
     /// Codex review: a cream piece cropped from a light sheet. Its redraw is cut out whole; the crop is an opaque
-    /// photo,
-    /// so its colors, sheet included, are only what the redraw's colors are compared with.
+    /// photo, so its colors, sheet included, are only what the redraw's colors are compared with. A red band the crop
+    /// doesn't have (a fifth of the piece, past the 8% an added color needs) is measured as added, and the drawing is
+    /// still cut out: the measurement is only logged.
     @Test func aRedrawOfACropIsOnlyCheckedForAddedColors() async throws {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        func cream(on background: UIColor) -> Data {
+        func cream(on background: UIColor, band: UIColor? = nil) -> Data {
             UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400), format: format)
                 .jpegData(withCompressionQuality: 0.95) { context in
                     background.setFill()
@@ -350,14 +351,34 @@ extension ImagePipelineTests {
                     context.fill(CGRect(x: 80, y: 60, width: 240, height: 280))
                     UIColor(white: 0.15, alpha: 1).setFill()
                     context.fill(CGRect(x: 196, y: 60, width: 8, height: 280))
+                    if let band {
+                        band.setFill()
+                        context.fill(CGRect(x: 80, y: 280, width: 240, height: 60))
+                    }
                 }
         }
         let crop = cream(on: UIColor(red: 0.965, green: 0.965, blue: 0.955, alpha: 1))
-        let redrawn = cream(on: .white)
+        let redrawn = cream(on: .white, band: UIColor(red: 0.8, green: 0.1, blue: 0.1, alpha: 1))
 
+        let reading = ImagePipeline.readStudio(redrawn, against: .crop(crop), background: .white)
+
+        #expect(reading.measured.addsColor == true)
+        #expect(try pixelSize(of: reading.cutout.get()) == (512, 512))
         let cutout = try await ImagePipeline().studioCutout(from: redrawn, against: .crop(crop), background: .white)
-
         #expect(try pixelSize(of: cutout) == (512, 512))
+    }
+
+    /// The added-color measurement is only logged: a phone version that can't be read leaves it unmeasured (not "no
+    /// color added", and not every color counted as added against an empty palette), and the drawing is still cut out.
+    @Test func aPhoneVersionThatCantBeReadLeavesTheColorsUnmeasured() throws {
+        let red = photo(of: .systemRed, size: CGSize(width: 260, height: 260))
+
+        let reading = ImagePipeline.readStudio(red, against: .piece(Data("not an image".utf8)), background: .white)
+
+        #expect(reading.measured.addsColor == nil)
+        #expect(reading.measured.palettes?.phone == nil)
+        #expect(reading.measured.palettes?.studio.isEmpty == false)
+        #expect(try pixelSize(of: reading.cutout.get()) == (512, 512))
     }
 
     /// Codex review: a worn photo, where Vision lifts the whole person and the tagger's box spans nearly the whole

@@ -37,6 +37,22 @@ struct AIConsentTests {
         #expect(AIConsentModel(store: store).consent == .declined)
     }
 
+    /// Turned on in Settings, by the studio switch or by Claude coming back on with studio photos allowed, the photos
+    /// waiting for studio photos are sent; nothing else starts them.
+    @Test @MainActor func settingsSaysWhenStudioPhotosComeOn() {
+        let claudeOff = AIConsentModel(store: ConsentBox(.declined, studio: .allowed))
+        #expect(claudeOff.turnsOnStudio { $0.answer(allowed: true) })
+
+        let studioOff = AIConsentModel(store: ConsentBox(.allowed, studio: .declined))
+        #expect(studioOff.turnsOnStudio { $0.answerStudio(allowed: true) })
+        #expect(!studioOff.turnsOnStudio { $0.answerStudio(allowed: true) }, "already on")
+        #expect(!studioOff.turnsOnStudio { $0.answerStudio(allowed: false) })
+        #expect(!studioOff.turnsOnStudio { $0.answerChat(allowed: true) })
+
+        let neither = AIConsentModel(store: ConsentBox(.declined, studio: .declined))
+        #expect(!neither.turnsOnStudio { $0.answer(allowed: true) }, "Claude on, studio photos still off")
+    }
+
     @Test func storedInUserDefaults() {
         let suite = "AIConsentTests-\(UUID().uuidString)"
         defer { UserDefaults().removePersistentDomain(forName: suite) }

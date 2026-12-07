@@ -51,8 +51,8 @@ struct RunnerOptions {
                  except the background, which can be changed but not left out
       --stages   which stages a replay runs again (default both): phone (process, crop, request), studio
                  (cutting out and checking the saved drawing)
-    The output folder must be outside the FitMe checkout and apart from the photos; the runner writes only into
-    folders it made.
+    The output folder must be outside the FitMe checkout and any other git checkout, and apart from the photos; the
+    runner writes only into folders it made.
     """
 
     static func parse(_ arguments: [String]) throws -> RunnerOptions {
@@ -125,17 +125,23 @@ struct RunnerOptions {
 enum RunnerError: Error, CustomStringConvertible {
     case usage(String)
     case outInsideCheckout(String)
+    case outInsideGitCheckout(String, repository: String)
     case missing(String)
     case notRunnerFolder(String)
     /// A drawing whose pair (it and the upload it was drawn from) can't be confirmed: never judged again, nor accepted.
     case unpairedDrawing(String)
+    /// A saved upload that may be a raw crop showing a face: never sent again.
+    case uploadMayShowFace
 
     var description: String {
         switch self {
         case let .usage(problem): "\(problem)\n\n\(RunnerOptions.usage)"
         case let .outInsideCheckout(path): "refusing to write inside the FitMe checkout: \(path)"
+        case let .outInsideGitCheckout(path, repository):
+            "refusing to write inside a git checkout (\(repository)), where private photos could be committed: \(path)"
         case let .missing(what): "missing \(what)"
         case let .unpairedDrawing(reason): "the drawing's pair can't be confirmed: \(reason)"
+        case .uploadMayShowFace: PhotoRun.mayShowFace
         case let .notRunnerFolder(path):
             "refusing to empty or write into a folder the runner didn't make (no \(OutputFolder.marker)): \(path)"
         }

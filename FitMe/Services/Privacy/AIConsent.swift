@@ -143,6 +143,15 @@ final class AIConsentModel {
         consent = allowed ? .allowed : .declined
         store.write(consent)
     }
+
+    /// Gives `answer` (a switch turned in Settings), and says whether it let studio photos be sent where they couldn't
+    /// be before: the studio switch on, or Claude on again with studio photos allowed. The photos that waited for it
+    /// go then, as they do when the question is answered yes.
+    func turnsOnStudio(answering answer: (AIConsentModel) -> Void) -> Bool {
+        let couldSend = studioMaySend
+        answer(self)
+        return !couldSend && studioMaySend
+    }
 }
 
 /// Lets a Claude request through only once the user has allowed it, whatever route it takes.

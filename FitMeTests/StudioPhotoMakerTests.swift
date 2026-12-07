@@ -1,3 +1,4 @@
+import FitEngine
 import Foundation
 import os
 import SwiftData
@@ -94,6 +95,79 @@ struct StudioPhotoMakerTests {
         #expect(draft.studioState == .pending, "still unfinished, not settled as if it were dropped")
         maker.failInterrupted()
         #expect(draft.studioState == .failed)
+    }
+}
+
+// MARK: - Crops saved before they were looked at for faces
+
+extension StudioPhotoMakerTests {
+    private func maker(studio: FakeStudio, processor: FakePhotoProcessor) -> StudioPhotoMaker {
+        StudioPhotoMaker(renderer: studio, consent: consent, processor: processor, context: container.mainContext)
+    }
+
+    /// A crop saved before the pipeline looked for faces in crops is looked at right before it's sent, from wherever
+    /// the send starts. One that may show a face (or that the detector didn't answer for) is never sent, keeps the
+    /// phone's photo, and isn't offered again.
+    @Test(arguments: [true, false])
+    func aSavedCropIsLookedAtForFacesBeforeItsSent(mayShowFace: Bool) async throws {
+        let draft = CaptureDraft(originalImage: Data([1]))
+        container.mainContext.insert(draft)
+        draft.startStudio(phoneCutout: phone, source: source, sourceIsCrop: true)
+        try container.mainContext.save()
+        let studio = FakeStudio()
+        let processor = FakePhotoProcessor(cropMayShowFace: mayShowFace)
+        let maker = maker(studio: studio, processor: processor)
+        let job = try #require(maker.job(for: draft, id: draft.draftID, category: nil, name: nil, colors: []))
+
+        await maker.draw([job])
+
+        #expect(processor.cropsChecked.withLock { $0 } == [source])
+        if mayShowFace {
+            #expect(studio.requests.isEmpty)
+            #expect(draft.studioState == .notEligible)
+            #expect(draft.studioSource == nil)
+            #expect(draft.cutout == phone)
+            #expect(!draft.offersStudioPhoto(canMake: true), "no send by hand for it")
+        } else {
+            #expect(studio.requests.map(\.sourceJPEG) == [source])
+            #expect(draft.studioState == .done)
+        }
+    }
+
+    /// The same for a closet piece asked for by hand (Make a studio photo).
+    @Test func aClosetPiecesSavedCropWithAFaceIsNotSent() async throws {
+        let record = ItemRecord(
+            item: Item(id: "i1", name: "Tee", category: .top, colors: [], formality: 2, warmth: 1),
+            cutout: phone
+        )
+        container.mainContext.insert(record)
+        record.startStudio(phoneCutout: phone, source: source, sourceIsCrop: true)
+        record.studioState = .failed
+        try container.mainContext.save()
+        let studio = FakeStudio()
+        let maker = maker(studio: studio, processor: FakePhotoProcessor(cropMayShowFace: true))
+        let job = try #require(maker.job(for: record, id: record.itemID, category: nil, name: nil, colors: []))
+
+        await maker.draw([job])
+
+        #expect(studio.requests.isEmpty)
+        #expect(record.studioState == .notEligible)
+        #expect(!record.offersStudioPhoto(canMake: true))
+    }
+
+    /// A cut-out source holds only what was lifted, and isn't looked at for faces.
+    @Test func aCutOutSourceIsNotLookedAtForFaces() async throws {
+        let draft = try pendingDraft()
+        let studio = FakeStudio()
+        let processor = FakePhotoProcessor(cropMayShowFace: true)
+        let maker = maker(studio: studio, processor: processor)
+        let job = try #require(maker.job(for: draft, id: draft.draftID, category: nil, name: nil, colors: []))
+
+        await maker.draw([job])
+
+        #expect(processor.cropsChecked.withLock { $0 }.isEmpty)
+        #expect(studio.requests.count == 1)
+        #expect(draft.studioState == .done)
     }
 }
 

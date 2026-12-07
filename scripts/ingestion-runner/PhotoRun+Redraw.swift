@@ -66,25 +66,22 @@ extension PhotoRun {
         for name in [File.tagging, File.taggingAnswer, File.phone, File.upload] {
             try copyIfThere(earlier.appending(path: name), into: folder)
         }
-        // The upload, its reference and its fields all come from the record's last phone pass: the photo's folder
-        // holds that pass's files, whatever drawing a phone replay kept apart in `earlier-studio`.
-        let uploadFile = earlier.appending(path: File.upload)
-        guard FileManager.default.fileExists(atPath: uploadFile.path),
-              let reference = try earlierRecord.reference.map({ kind -> StudioReference in
-                  kind == "piece"
-                      ? try .piece(Data(contentsOf: earlier.appending(path: File.phone)))
-                      : try .crop(Data(contentsOf: uploadFile))
-              })
-        else {
+        guard let (upload, reference) = try Self.savedUpload(of: earlierRecord, in: earlier) else {
             record.outcome = .noSavedDrawing
             record.detail = "no saved upload to draw from"
             return record
         }
-        let upload = try Data(contentsOf: uploadFile)
         guard let pass = Self.preparedPass(of: earlierRecord), Self.sha256(upload) == pass.digest else {
             record.outcome = .uploadUnverified
             record.detail = "the saved upload isn't the one its phone pass recorded, or that pass predates " +
                 "recorded uploads: replay its phone stage first"
+            return record
+        }
+        // The app sends a raw crop only when it shows no face, and a run from before that check may have saved one
+        // nobody looked at. The cutout ("piece") holds only what was lifted, and goes as before.
+        if case .crop = reference, await !pipeline.isFaceFree(crop: upload) {
+            record.outcome = .ineligible
+            record.detail = Self.mayShowFace
             return record
         }
         // A refused record keeps its replay provenance above, so a later --redraw of it is refused too; a verified one
@@ -120,6 +117,21 @@ extension PhotoRun {
             into: &record
         )
         return record
+    }
+
+    /// The saved upload and its reference. They and the fields all come from the record's last phone pass: the
+    /// photo's folder holds that pass's files, whatever drawing a phone replay kept apart in `earlier-studio`. Nil
+    /// when there's no upload, or the record doesn't say what its reference was.
+    private static func savedUpload(of record: PhotoRecord, in earlier: URL) throws -> (Data, StudioReference)? {
+        let uploadFile = earlier.appending(path: File.upload)
+        guard FileManager.default.fileExists(atPath: uploadFile.path),
+              let reference = try record.reference.map({ kind -> StudioReference in
+                  kind == "piece"
+                      ? try .piece(Data(contentsOf: earlier.appending(path: File.phone)))
+                      : try .crop(Data(contentsOf: uploadFile))
+              })
+        else { return nil }
+        return try (Data(contentsOf: uploadFile), reference)
     }
 
     /// The digest of the upload the record's last phone pass prepared, and the fields it prepared with it. A record

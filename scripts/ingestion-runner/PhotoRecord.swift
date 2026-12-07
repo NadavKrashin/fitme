@@ -9,7 +9,8 @@ struct PhotoRecord: Codable {
         case processFailed
         /// Tagging failed: the network, the allowance, or an unreadable answer (see `detail`).
         case taggingFailed
-        /// Nothing to draw from (`studioSource` nil): the app marks the piece not eligible.
+        /// Nothing to draw from (`studioSource` nil): the app marks the piece not eligible. Also a saved upload that
+        /// `--redraw` or `--rejudge` didn't send because it may show a face (see `detail`).
         case ineligible
         /// The tagger's box covers nearly the whole photo: nothing sent on its own (see `detail`).
         case tooClose
@@ -98,7 +99,8 @@ struct PhotoRecord: Codable {
     }
 
     struct Palettes: Codable {
-        let phone: [Color]
+        /// Nil when the phone version couldn't be read.
+        let phone: [Color]?
         let studio: [Color]
     }
 

@@ -84,6 +84,8 @@ final class StoreCheckModel {
     private let consider: Considering
     private let save: (ModelContext) throws -> Void
     private let lookUpKept: KeptLookup
+    /// How this build reaches Claude: only with the owner's own key is a rejected request fixed in Settings.
+    private let access: ClaudeAccessKind
     /// The id the piece is judged under, new for each photo.
     private var pieceID = UUID().uuidString
     /// Counts what was asked: a photo, a reading or a judgment that finishes after a newer one was asked, or after
@@ -97,12 +99,14 @@ final class StoreCheckModel {
         processor: any PhotoProcessing,
         tagger: any TaggingService,
         analyzer: ClosetAnalyzer,
-        context: ModelContext
+        context: ModelContext,
+        access: ClaudeAccessKind
     ) {
         self.init(
             processor: processor,
             tagger: tagger,
             context: context,
+            access: access,
             baseline: { await StoreCheckModel.baseline(for: $0, with: analyzer) },
             consider: { await StoreCheckModel.consider($0, against: $1, with: analyzer) }
         )
@@ -112,6 +116,7 @@ final class StoreCheckModel {
         processor: any PhotoProcessing,
         tagger: any TaggingService,
         context: ModelContext,
+        access: ClaudeAccessKind,
         baseline: @escaping Baselining,
         consider: @escaping Considering,
         save: @escaping (ModelContext) throws -> Void = { try $0.save() },
@@ -124,6 +129,7 @@ final class StoreCheckModel {
         self.consider = consider
         self.save = save
         self.lookUpKept = lookUpKept
+        self.access = access
     }
 
     // MARK: Reading the photo
@@ -174,7 +180,7 @@ final class StoreCheckModel {
             await judge(read.tags.item(id: pieceID, colors: read.photo.colors), current: current, closet: closet)
         } catch {
             guard current == request else { return }
-            step = .notRead(Self.notRead(error))
+            step = .notRead(Self.notRead(error, access: access))
         }
     }
 
@@ -343,12 +349,18 @@ final class StoreCheckModel {
         let error = error as NSError
         return "\(error.domain) \(error.code)"
     }
+}
 
-    // MARK: Why Claude couldn't read it
+// MARK: Why Claude couldn't read it
 
-    static func notRead(_ error: any Error) -> NotRead {
+extension StoreCheckModel {
+    /// A 401 opens Settings only with the owner's own key, the one thing there it could be. Through FitMe's proxy it's
+    /// App Attest or the proxy's own key, and Settings has nothing to change.
+    static func notRead(_ error: any Error, access: ClaudeAccessKind) -> NotRead {
         let opensSettings = switch error {
-        case ClaudeError.consentNeeded, ClaudeError.missingAPIKey, ClaudeError.api(401, _, _): true
+        case ClaudeError.consentNeeded, ClaudeError.missingAPIKey: true
+        case let ClaudeError.api(401, type, _):
+            access == .ownKey && !ClaudeError.attestationFailures.contains(type ?? "")
         default: false
         }
         let canRetry = switch error {
@@ -357,15 +369,19 @@ final class StoreCheckModel {
         default:
             true
         }
-        return NotRead(message: message(for: error), opensSettings: opensSettings, canRetry: canRetry)
+        return NotRead(
+            message: message(for: error, access: access),
+            opensSettings: opensSettings,
+            canRetry: canRetry
+        )
     }
 
     /// The words capture uses for the same failures, with this screen's way out (filling in the details) where
     /// capture says to tag by hand.
-    static func message(for error: any Error) -> String {
+    static func message(for error: any Error, access: ClaudeAccessKind) -> String {
         switch error {
         case let error as ClaudeError:
-            return message(for: error)
+            return message(for: error, access: access)
         case is URLError:
             return "Couldn't reach Claude. Check your connection, then try again."
         case TaggingError.invalidTags, is DCError:
@@ -376,9 +392,12 @@ final class StoreCheckModel {
         }
     }
 
-    private static func message(for error: ClaudeError) -> String {
+    private static func message(for error: ClaudeError, access: ClaudeAccessKind) -> String {
         let yourself = "fill in the details yourself"
         return switch error {
+        // Not a key the owner could fix: the proxy's own, rejected upstream. App Attest's are worded below.
+        case let .api(401, type, _) where access != .ownKey && !ClaudeError.attestationFailures.contains(type ?? ""):
+            "Claude isn't available right now. You can still \(yourself)."
         case .unavailable: "Claude isn't set up in this version of FitMe. You can still \(yourself)."
         case .consentNeeded: "Claude is off. Turn it on in Settings, or \(yourself)."
         case .api(_, "allowance_exceeded"?, _):

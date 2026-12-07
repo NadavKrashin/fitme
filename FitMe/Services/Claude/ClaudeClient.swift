@@ -27,9 +27,10 @@ enum ClaudeError: Error, Equatable {
 
     /// The proxy's answers that waiting a moment won't change: the month's allowance, a pause, today's cap, an
     /// install it can't verify.
-    static let proxyLimits: Set<String> = [
-        "allowance_exceeded", "ai_paused", "daily_cap", "attestation_failed", "attestation_required",
-    ]
+    static let proxyLimits: Set<String> = Set(["allowance_exceeded", "ai_paused", "daily_cap"])
+        .union(attestationFailures)
+    /// The proxy couldn't verify this install with App Attest (a 401).
+    static let attestationFailures: Set<String> = ["attestation_failed", "attestation_required"]
 
     /// 429, 5xx and 529 (overloaded) are worth retrying later; everything else needs a change first.
     var isRetryable: Bool {

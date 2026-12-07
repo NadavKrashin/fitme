@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(AIConsentModel.self) private var consent
+    @Environment(CaptureModel.self) private var capture
     @State private var model: SettingsModel?
 
     var body: some View {
@@ -11,7 +12,9 @@ struct SettingsView: View {
                 Group {
                     YourStyleSection()
                     TemperatureFeelSection()
-                    AIConsentSection(consent: consent, offersStudio: dependencies.studio != nil)
+                    AIConsentSection(consent: consent, offersStudio: dependencies.studio != nil) {
+                        Task { await capture.makeWaitingStudioPhotos() }
+                    }
                     switch dependencies.claudeAccess {
                     case .ownKey:
                         if let model {
@@ -56,10 +59,15 @@ struct SettingsView: View {
 private struct AIConsentSection: View {
     let consent: AIConsentModel
     let offersStudio: Bool
+    /// Studio photos were just turned on: the photos waiting for them are sent.
+    let onStudioOn: () -> Void
 
     var body: some View {
         Section {
-            Toggle("Use Claude", isOn: Binding(get: { consent.isAllowed }, set: { consent.answer(allowed: $0) }))
+            Toggle("Use Claude", isOn: Binding(
+                get: { consent.isAllowed },
+                set: { allowed in answering { $0.answer(allowed: allowed) } }
+            ))
             // Its own answer, kept while Claude is off: on again, the chat is as it was.
             Toggle(isOn: Binding(
                 get: { consent.chatMaySend },
@@ -78,7 +86,7 @@ private struct AIConsentSection: View {
             if offersStudio {
                 Toggle(isOn: Binding(
                     get: { consent.studioMaySend },
-                    set: { consent.answerStudio(allowed: $0) }
+                    set: { allowed in answering { $0.answerStudio(allowed: allowed) } }
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Studio photos")
@@ -99,6 +107,12 @@ private struct AIConsentSection: View {
                 + "receives your clothing photos and descriptions. Off, you tag clothes yourself; outfit suggestions "
                 + "still work. Studio photos redraw the pieces you add with Google's AI, and Claude checks each one is "
                 + "the same piece; off, FitMe cleans up your photos on your iPhone.")
+        }
+    }
+
+    private func answering(_ answer: (AIConsentModel) -> Void) {
+        if consent.turnsOnStudio(answering: answer) {
+            onStudioOn()
         }
     }
 }

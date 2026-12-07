@@ -147,11 +147,15 @@ final class TripModel {
         isReplanning = true
         let replanned = await planner.replan(edited, packedIDs: packedIDs, closet: closet, profile: profile)
         isReplanning = false
-        let saved = commit(replanned)
+        guard commitOrRestore(replanned) else {
+            // Nothing saved, nothing to take back: the trip on screen is the one in the store.
+            self.toast = Toast(symbol: "exclamationmark.triangle", message: "Couldn't save that")
+            return false
+        }
         var withUndo = toast
-        withUndo.undo = { [weak self] in self?.commit(before) }
+        withUndo.undo = { [weak self] in self?.undoOrSay(before) }
         self.toast = withUndo
-        return saved
+        return true
     }
 
     // MARK: New in your bag
@@ -254,37 +258,6 @@ final class TripModel {
         ).map(Offer.slot) ?? .nothingFits
     }
 
-    // MARK: Day plan
-
-    func alternatives(to index: Int, closet: [Item]) -> [ScoredOutfit] {
-        guard let planned = details.outfits[safe: index] else { return [] }
-        return planner.alternatives(to: planned, in: details, closet: closet, profile: profile)
-    }
-
-    /// Replaces one planned outfit with another from the bag. An outfit already worn stays: it's what was worn, and
-    /// its wear (and any photo of it) is logged under it.
-    func swap(_ index: Int, to outfit: Outfit, closet: [Item]) {
-        guard let planned = details.outfits[safe: index], planned.wornOn == nil else { return }
-        let swapped = TripPlanner.dressing(index, in: details, with: outfit, profile: profile)
-        commit(TripPlanner.markingRepeats(in: swapped, items: closet))
-        toast = Toast(symbol: "arrow.triangle.2.circlepath", message: "Outfit swapped")
-    }
-
-    /// Trip mode: logs a planned outfit as worn, which also counts toward each piece's wear history.
-    func wear(_ index: Int, itemsByID: [String: Item], on date: Date = .now) {
-        guard let planned = details.outfits[safe: index], planned.wornOn == nil else { return }
-        var updated = details
-        updated.outfits[index].wornOn = date
-        let items = planned.itemIDs.compactMap { itemsByID[$0] }
-        if !items.isEmpty {
-            let entry = FeedbackRecorder(context: context)
-                .wear(Outfit(items: items), occasion: planned.occasion, on: date)
-            updated.outfits[index].wearID = entry.wearID
-        }
-        commit(updated)
-        toast = Toast(symbol: "checkmark.circle.fill", message: "Logged as worn")
-    }
-
     // MARK: Stylist review
 
     func askForReview(closet: [Item]) async {
@@ -347,7 +320,14 @@ final class TripModel {
         if !takenOut.isEmpty, let today = today(now) {
             undone = planner.leavingOut(takenOut, in: undone, closet: closet, profile: profile, today: today)
         }
-        commit(recounted(TripPlanner.markingRepeats(in: undone, items: closet), from: details, closet: closet))
+        undoOrSay(recounted(TripPlanner.markingRepeats(in: undone, items: closet), from: details, closet: closet))
+    }
+
+    /// Saves what Undo put back; when it can't be saved, the trip stays as it was and says so.
+    private func undoOrSay(_ undone: TripDetails) {
+        if !commitOrRestore(undone) {
+            toast = Toast(symbol: "exclamationmark.triangle", message: "Couldn't undo that")
+        }
     }
 
     /// The bag changed without a replan: the headline's outfit count is worked out again for it.
@@ -380,6 +360,48 @@ final class TripModel {
             Logger.trips.error("Couldn't save the trip: \(String(describing: error))")
             return false
         }
+    }
+}
+
+// MARK: Day plan
+
+extension TripModel {
+    func alternatives(to index: Int, closet: [Item]) -> [ScoredOutfit] {
+        guard let planned = details.outfits[safe: index] else { return [] }
+        return planner.alternatives(to: planned, in: details, closet: closet, profile: profile)
+    }
+
+    /// Replaces one planned outfit with another from the bag, or dresses a slot the bag had nothing for. An outfit
+    /// already worn stays: it's what was worn, and its wear (and any photo of it) is logged under it. A piece waiting
+    /// under "New in your bag" that the outfit wears has found its day: it comes off the list, with its offer.
+    func swap(_ index: Int, to outfit: Outfit, closet: [Item]) {
+        guard let planned = details.outfits[safe: index], planned.wornOn == nil else { return }
+        let wearing = Set(outfit.allItems.map(\.id))
+        let placed = details.wearSoon.filter(wearing.contains)
+        let swapped = placed.reduce(TripPlanner.dressing(index, in: details, with: outfit, profile: profile)) {
+            $0.notWearingSoon($1)
+        }
+        guard commitOrRestore(TripPlanner.markingRepeats(in: swapped, items: closet)) else {
+            toast = Toast(symbol: "exclamationmark.triangle", message: "Couldn't save that")
+            return
+        }
+        placed.forEach { offers[$0] = nil }
+        toast = Toast(symbol: "arrow.triangle.2.circlepath", message: "Outfit swapped")
+    }
+
+    /// Trip mode: logs a planned outfit as worn, which also counts toward each piece's wear history.
+    func wear(_ index: Int, itemsByID: [String: Item], on date: Date = .now) {
+        guard let planned = details.outfits[safe: index], planned.wornOn == nil else { return }
+        var updated = details
+        updated.outfits[index].wornOn = date
+        let items = planned.itemIDs.compactMap { itemsByID[$0] }
+        if !items.isEmpty {
+            let entry = FeedbackRecorder(context: context)
+                .wear(Outfit(items: items), occasion: planned.occasion, on: date)
+            updated.outfits[index].wearID = entry.wearID
+        }
+        commit(updated)
+        toast = Toast(symbol: "checkmark.circle.fill", message: "Logged as worn")
     }
 }
 

@@ -118,7 +118,13 @@ struct AppDependencies: Sendable {
 
     @MainActor
     func makeStoreCheckModel(context: ModelContext) -> StoreCheckModel {
-        StoreCheckModel(processor: photoProcessor, tagger: storeCheckTagger, analyzer: closetAnalyzer, context: context)
+        StoreCheckModel(
+            processor: photoProcessor,
+            tagger: storeCheckTagger,
+            analyzer: closetAnalyzer,
+            context: context,
+            access: claudeAccess
+        )
     }
 
     #if DEBUG

@@ -10,7 +10,7 @@
 <main>
   <nav><a href="index.html">FitMe</a><a href="support.html">Help</a><a href="privacy.html">Privacy</a></nav>
   <h1>Privacy policy</h1>
-  <p class="muted">FitMe (FitForMe on the App Store), by Nadav Krashin. Last updated December 4, 2026.</p>
+  <p class="muted">FitMe (FitForMe on the App Store), by Nadav Krashin. Last updated December 7, 2026.</p>
 
   <p>FitMe keeps your closet on your iPhone. There are no accounts, no ads and no tracking, and nothing is sold.
     This page lists exactly what leaves your iPhone, where it goes and why.</p>
@@ -45,9 +45,13 @@
   <p>FitMe can redraw each piece you add as a clean studio photo with Gemini, Google's AI. It asks before the first
     one, separately from Claude, and you can turn it off in Settings → AI. When it's on, the photo of each piece you
     add is sent, cut out or cropped close around the piece, with the piece's name and kind, to draw it again on a
-    plain background. The rest of the photo isn't sent. To check that the studio photo shows the same piece, the same
+    plain background. The rest of the photo isn't sent. When the piece is cropped, not cut out (you're wearing it, or
+    it lies on something), the crop can show what's right around it, such as part of the person wearing it. Your
+    iPhone looks for a face in a crop first, and a crop with a face in it isn't sent; the check can miss a very small
+    or turned-away face. To check that the studio photo shows the same piece, the same
     part of your photo and the studio photo are also sent to Claude, Anthropic's AI, under the Anthropic terms above.
-    A new piece's photo is sent when you add it, and again only if
+    A new piece's photo is sent when you add it (pieces still waiting in your inbox, when you turn studio photos on),
+    and again only if
     you tap Make a studio photo on that piece. Photos you check before you buy, and pieces added before studio photos
     existed, are never sent. Without it, FitMe cleans up your photos on your iPhone only.</p>
   <p>These requests pass through FitMe's server on Cloudflare, which forwards them to Google and doesn't keep their

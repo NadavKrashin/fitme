@@ -33,8 +33,10 @@ ALLOWANCE = '{"tag":200,"stylist":60,"bag":20,"chat":150,"studio":100}'
 UNATTESTED_ALLOWANCE = '{"tag":300,"stylist":10,"bag":5,"chat":30,"studio":300}'
 DAILY_TOKEN_CAP = "2000000"
 # Studio photos: Google's image model, and how many it may draw a day across every device (about $0.04 each).
+# Kept low here: staging takes an install ID from anyone (the repo and this address are public), so this cap is what
+# bounds a day's spend, about $2. Enough for the runner's test set of about 18 photos twice a day.
 STUDIO_MODEL = "gemini-nano-banana-2.1"
-DAILY_IMAGE_CAP = "200"
+DAILY_IMAGE_CAP = "50"
 AI_PAUSED = "false"
 
 [env.production]

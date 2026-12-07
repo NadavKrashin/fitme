@@ -11,8 +11,12 @@ struct FakePhotoProcessor: PhotoProcessing {
     var rejectsStudio = false
     /// The tagger's box covers nearly the whole photo (`ProcessedPhoto.isTooClose`).
     var isTooClose = false
+    /// The face detector found a face in a crop, or didn't answer.
+    var cropMayShowFace = false
     /// How many studio photos were cut out, shared by copies of this fake.
     let studioCutouts = OSAllocatedUnfairLock(initialState: 0)
+    /// The crops looked at for faces, shared by copies of this fake.
+    let cropsChecked = OSAllocatedUnfairLock(initialState: [Data]())
 
     func process(_ imageData: Data) async throws -> ProcessedPhoto {
         if fails {
@@ -54,6 +58,11 @@ struct FakePhotoProcessor: PhotoProcessing {
             throw StudioPhotoError.noPiece
         }
         return Data("studio".utf8) + image
+    }
+
+    func isFaceFree(crop: Data) async -> Bool {
+        cropsChecked.withLock { $0.append(crop) }
+        return !cropMayShowFace
     }
 }
 

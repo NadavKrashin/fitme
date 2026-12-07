@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-12-04._
+_Last updated: 2026-12-07._
 
 ## The session plans and reviews; Opus writes the code
 
@@ -1475,12 +1475,72 @@ rounds, each read line by line by the planner and reviewed by Codex. Plan, decis
 - **Known and left:** the proxy's limits listed in the plan. (The keyboard closing used to bring the view back to
   the end; fixed with the keyboard, above.)
 
+## Review of Opus's features, and the fixes (2026-12-07)
+
+Nadav: "I added a few more features using Opus. Please review them thoroughly with the help of Codex." Fable read
+1787f78..4117121 (check before you buy, the mid-trip bag, studio photos, the judge, the ingestion runner) and ran
+five Codex (sol) reviews beside its own. Three things needed him; about 25 other Codex findings were checked and set
+aside as contrived or already decided. He said "Yes lets go" to the fixes and "Lower cap" for staging. Planned with
+Codex, built by the Opus builder, read line by line here, reviewed again by Codex, tried in the Simulator.
+
+- **A crop is checked for a face before it's sent.** A worn piece goes up as a crop of the photo. The crop now
+  becomes a studio source only when Vision's face detector (on the CPU) answered for that exact crop and found no
+  face (`ImagePipeline+Faces.swift`); `StudioPhotoMaker` checks a stored crop again before any send and drops the
+  source when it fails (`dropStudioSource`, state `.notEligible`). The runner checks a saved crop before `--redraw`
+  and `--rejudge` resend it.
+  - **It's a veto, not a guarantee.** On Nadav's street photo (strangers behind him) Vision found no face in the
+    whole photo and one in a corner crop of it. The jeans' own crop holds no faces: theirs are above the waist.
+  - A body without a face is still sent. The privacy page and APP_PRIVACY say what a crop can show.
+- **A bare day mid-trip has a button.** Take the only shoes out during a trip and each unworn day that wore them
+  reads "Nothing planned for this." with **Choose an outfit**, which opens the existing picker. Choosing an outfit
+  that wears a piece under "New in your bag" takes it off that list. Nothing replans (DECISIONS 2026-12-04 stands).
+- **Saves that fail say so.** A swap, a bag change or an Undo that can't be saved leaves the trip as it was, with
+  "Couldn't save that" or "Couldn't undo that". The toast's Undo closes the toast first, so the undo's own message
+  isn't cleared with it.
+- **Check before you buy:** a lone top or bottom is told what's missing even when the closet has a dress; watches
+  and jewelry are compared by metal. A 401 from the proxy no longer sends the owner to a key field Settings doesn't
+  have: "Claude isn't available right now. You can still fill in the details yourself."
+- **Settings:** turning on "Use Claude" or Studio photos, whichever was off, makes the studio photos waiting in the
+  inbox.
+- **Smaller:** an unreadable phone palette is logged and left unset instead of comparing against nothing; the runner
+  refuses `--out` inside any git checkout (Nadav's photos never land in the public repo); a thrown call to Google is
+  logged; a failed judge call counts 3,500 tokens toward the daily cap.
+- **Staging's daily image cap is 50** (was 200). Staging takes an install ID from anyone, so the cap bounds the
+  spend at about $2 a day; the runner's 18-photo set still fits twice.
+- **Tried in the Simulator (iPhone 18 Pro, demo closet, a 4-day trip started today):** boots out, all four days
+  bare with the button; the picker's empty text; boots back, offered under "New in your bag"; an outfit chosen, the
+  day dressed and the list cleared; Undo on a take-out toast.
+- **Checks:** `make lint test` (engine 366, proxy 166, app suites green, the runner builds) and
+  `make verify-release`, run here on the final code. Codex's second review (of the fixes) found four things: two
+  fixed (the runner's saved crops, a failed bag save before the trip), two left and listed below.
+- **CI:** the two docs pushes before this one failed with "the job was not acquired by Runner" (GitHub had no macOS
+  runner free), not on the code.
+- **Not verified:**
+  - The runner's refusal of a saved crop with a face has never run (no runner tests; it needs a saved run folder).
+  - The face check on a real iPhone, and on more of Nadav's worn photos. A tiny or turned-away face can pass.
+  - A save that fails, on screen (tests cover it). The Settings switches starting the waiting photos, on screen.
+  - The close-up people check still answers "unknown" in the Simulator, so close-ups are never kept there.
+- **Known, left:**
+  - A piece whose crop was refused for a face just keeps the owner's photo, with no line saying why.
+  - `ClaudeError.userMessage` still says "Claude rejected the API key. Check it in Settings." for a proxy 401 in
+    capture and the stylist (the store check has the new words).
+  - A day colder than anything in the closet dresses, left bare mid-trip, gets no too-cold fallback from the
+    chooser. Needs the only shoes taken out and others added on such a trip.
+  - `refreshOffers` runs on the main actor, like every other mid-trip action.
+  - The 3,500-token estimate is also counted when Claude refuses the judge call outright (401, 429); the image cap
+    bounds it.
+
 ## Next steps, in order
 
 0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy
    with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
    Look for holes, gray specks at the edges, and a neckline or collar drawn differently. The production proxy is
    deployed with his Google key; the first studio photo from the next release is the check that Google takes it.
+
+0. **The face check:** Nadav adds a few worn photos on FitMe β (himself in a mirror, a friend wearing a piece,
+   people behind). A photo with a face near the piece should keep his own photo; one without should get its studio
+   photo as before. The piece doesn't say why it got none yet (only close-ups do): worth adding if it confuses him. The production proxy is still `fe5b42db`, without the judge: deploying it needs his
+   go-ahead.
 
 0. **Changing the bag during a trip:** Nadav tries it on his next trip on FitMe β. Then, if he wants it, Edit trip
    during a trip (plan from the bag, keep the days already begun).

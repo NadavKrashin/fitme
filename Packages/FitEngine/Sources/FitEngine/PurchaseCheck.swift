@@ -57,10 +57,19 @@ public extension ClosetAnalyzer {
     /// needs an id the closet doesn't use.
     func consider(_ candidate: Item, baseline: Baseline) -> PurchaseCheck {
         guard candidate.category.isStyled else { return .unstyled }
-        let missing = Rules.missingBasics(in: baseline.pieces + [candidate])
+        let missing = Self.missingBasics(for: candidate, in: baseline.pieces)
         guard missing.isEmpty else { return .closetTooThin(missing: missing) }
         let piece = Self.wearable([candidate])[0]
         return .judged(piece.category.isExtra ? extra(piece, baseline: baseline) : clothing(piece, baseline: baseline))
+    }
+
+    /// What the closet lacks for the candidate to be worn (`Rules.missingBasics`), with one difference: a top or a
+    /// bottom needs its other half and shoes whatever one-pieces there are, since a dress doesn't make a shirt
+    /// wearable. A bag or a coat goes with a dress and shoes, as before.
+    private static func missingBasics(for candidate: Item, in closet: [Item]) -> [ItemCategory] {
+        let pieces = closet + [candidate]
+        guard [.top, .bottom].contains(candidate.category) else { return Rules.missingBasics(in: pieces) }
+        return [ItemCategory.top, .bottom, .shoes].filter { needed in !pieces.contains { $0.category == needed } }
     }
 
     /// A shop's light and a room's light change how light a piece looks far more than its hue: the same white
@@ -82,15 +91,28 @@ public extension ClosetAnalyzer {
     /// may be broad:
     /// here a match takes away the new outfits a piece would make, so a plain black tee isn't "like" a graphic one
     /// that smart casual won't have. Without a measured color, the same type of piece (an exact copy tagged without
-    /// colors) still counts. In closet order.
+    /// colors) still counts. A watch or jewelry judged by its metal (`Item.isJudgedByMetal`) is never compared by the
+    /// colors measured on it, which are reflections: the same metal is the same color; an unknown metal could be any,
+    /// so the same type of piece counts; and one with no metal, judged by its colors, is never like one with metal.
+    /// In closet order.
     internal static func playingTheSamePart(in closet: [Item], as candidate: Item) -> [Item] {
         closet.filter { item in
             guard item.category == candidate.category, item.pattern == candidate.pattern,
                   item.isStatement == candidate.isStatement,
                   abs(item.formality - candidate.formality) <= 1, abs(item.warmth - candidate.warmth) <= 1
             else { return false }
-            guard let color = candidate.primaryColor else { return item.subcategory == candidate.subcategory }
-            return item.primaryColor.map { isSameColor($0, color) } ?? false
+            switch (item.isJudgedByMetal, candidate.isJudgedByMetal) {
+            case (true, true):
+                guard let metal = item.metal, let other = candidate.metal else {
+                    return item.subcategory == candidate.subcategory
+                }
+                return metal == other
+            case (true, false), (false, true):
+                return false
+            case (false, false):
+                guard let color = candidate.primaryColor else { return item.subcategory == candidate.subcategory }
+                return item.primaryColor.map { isSameColor($0, color) } ?? false
+            }
         }
     }
 

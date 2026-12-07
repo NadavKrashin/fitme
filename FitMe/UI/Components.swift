@@ -214,8 +214,9 @@ struct ToastView: View {
             Spacer(minLength: 8)
             if let undo = toast.undo {
                 Button("Undo") {
-                    undo()
+                    // Dismissed first, so a toast the undo shows itself ("Couldn't undo that") isn't cleared with it.
                     onDismiss()
+                    undo()
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.butter)

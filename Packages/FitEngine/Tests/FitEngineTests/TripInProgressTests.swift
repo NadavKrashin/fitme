@@ -134,11 +134,13 @@ struct TripInProgressTests {
         #expect(packer().outfit(forSlot: 1, of: fourDays, trip: trip, bag: withoutOxford, including: oxford) == nil)
     }
 
+    /// In the bag, so the answer isn't the one for a piece that's left the bag.
     @Test func aPieceThatIsNeverWornHasNoSlot() {
         let trip = Fixtures.days(4, weather: mild, occasions: [.casual])
         let sunglasses = makeItem("a1", .accessory, ["#111111"])
+        let packed = bag + [sunglasses]
 
-        #expect(packer().soonestSlot(for: sunglasses, in: fourDays, trip: trip, bag: bag, fromDay: 1) == nil)
+        #expect(packer().soonestSlot(for: sunglasses, in: fourDays, trip: trip, bag: packed, fromDay: 1) == nil)
     }
 
     @Test func theSameBagAndDaysGiveTheSameAnswer() {

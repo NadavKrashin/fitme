@@ -160,6 +160,25 @@ struct PurchaseCheckTests {
         }
     }
 
+    /// A dress and shoes don't make a shirt wearable: a top needs a bottom, and a bottom a top, whatever one-pieces
+    /// the closet has. A bag or a coat still only needs the dress and the shoes.
+    @Test func aTopOrABottomNeedsItsOtherHalf() {
+        let dress = makeItem("dress", .onePiece, ["#1F2A44"], warmth: 2)
+        let cases: [(Item, [ItemCategory])] = [(shirt, [.bottom]), (chinos, [.top])]
+        for (candidate, missing) in cases {
+            let check = analyzer.consider(candidate, baseline: analyzer.baseline(for: [dress, sneakers]))
+            guard case let .closetTooThin(lacking) = check else {
+                Issue.record("\(candidate.id) was judged with only a dress and shoes: \(check)")
+                continue
+            }
+            #expect(lacking == missing, "\(candidate.id)")
+        }
+        guard case .judged = analyzer.consider(coat, baseline: analyzer.baseline(for: [dress, sneakers])) else {
+            Issue.record("a coat goes over a dress")
+            return
+        }
+    }
+
     @Test func oneShoesAndADressAreEnough() {
         let dress = makeItem("dress", .onePiece, ["#1F2A44"], warmth: 2)
         let tote = makeItem("tote", .bag, ["#1F2A44"])
@@ -328,5 +347,49 @@ struct PurchaseCheckTests {
         #expect(examples.map { ClosetAnalyzer.lookKey($0.outfit) } == ["t17+b01+s01", "t07+b03+s02", "t11+b06+s06"])
         #expect(examples.map(\.context.occasion) == [.casual, .smartCasual, .formal])
         #expect(examples.allSatisfy { $0.context.weather.feelsLikeC == 4 })
+    }
+}
+
+// MARK: - Watches and jewelry go by metal
+
+extension PurchaseCheckTests {
+    private func watch(_ id: String, metal: MetalTone?, _ hex: String, subcategory: String = "dress watch") -> Item {
+        var watch = makeItem(id, .watch, [hex], formality: 3)
+        watch.metal = metal
+        watch.subcategory = subcategory
+        return watch
+    }
+
+    /// Whether the two play the same part, asked both ways round: the answer mustn't depend on which is in the shop.
+    private func areSimilar(_ one: Item, _ other: Item) -> Bool {
+        let oneWay = !ClosetAnalyzer.playingTheSamePart(in: [one], as: other).isEmpty
+        let otherWay = !ClosetAnalyzer.playingTheSamePart(in: [other], as: one).isEmpty
+        #expect(oneWay == otherWay, "\(one.id) and \(other.id) answer differently by which is the candidate")
+        return oneWay
+    }
+
+    /// Polished metal photographs as whatever it reflects: two gold watches are alike whatever colors were measured on
+    /// them, and a silver one isn't like a gold one that happened to reflect the same.
+    @Test func watchesAreAlikeByTheirMetalNotTheirMeasuredColors() {
+        let gold = watch("gold", metal: .gold, "#F4F4F2")
+        #expect(areSimilar(gold, watch("gold in the shop", metal: .gold, "#2A2A2A")))
+        #expect(!areSimilar(gold, watch("silver", metal: .silver, "#F4F4F2")))
+    }
+
+    /// A metal not known could be any metal: the same kind of piece decides, as for a piece without a measured color.
+    @Test func aWatchWhoseMetalIsUnknownGoesByItsKind() {
+        let gold = watch("gold", metal: .gold, "#F4F4F2")
+        #expect(areSimilar(gold, watch("unknown", metal: nil, "#2A2A2A")))
+        #expect(!areSimilar(gold, watch("unknown diver", metal: nil, "#F4F4F2", subcategory: "dive watch")))
+        #expect(areSimilar(watch("one", metal: nil, "#F4F4F2"), watch("other", metal: nil, "#2A2A2A")))
+    }
+
+    /// A watch with no metal (a rubber tracker) is judged by its colors, so it's never like one judged by its metal.
+    @Test func aWatchWithNoMetalGoesByColor() {
+        let black = watch("black tracker", metal: .noMetal, "#1A1A1A")
+        #expect(!areSimilar(black, watch("gold", metal: .gold, "#1A1A1A")))
+        #expect(!areSimilar(black, watch("unknown", metal: nil, "#1A1A1A")))
+        #expect(areSimilar(black, watch("another black tracker", metal: .noMetal, "#1C1C1C", subcategory: "other")))
+        #expect(!areSimilar(black, watch("white tracker", metal: .noMetal, "#F4F4F2")))
     }
 }

@@ -28,31 +28,6 @@ struct ProcessedPhoto: Sendable {
     var reading: PhotoReading?
 }
 
-/// What the phone found in a photo, kept between reading it and cropping it to the tagger's box.
-struct PhotoReading: Sendable {
-    let correction: PhotoCorrection
-    let instances: SubjectInstances
-    /// The instances taken for the piece before the tagger answered (`SubjectInstances.likelyPiece`).
-    let likelyPiece: [Int]
-    /// The square of the photo (in its pixels, from the top left) that the tagging image shows.
-    let taggingFrame: CGRect
-    /// How the light was read, for the ingestion runner's report.
-    var light: PhotoCorrection.Reading?
-
-    /// The tagger's box in the photo's pixels, with `margin` (a share of the tagging square) around it so a slightly
-    /// tight box never clips the piece.
-    func photoRect(for box: ItemBox, margin: Double) -> CGRect {
-        let scale = Double(ItemBox.scale)
-        let pad = margin * taggingFrame.width
-        let x0 = taggingFrame.minX + Double(box.x0) / scale * taggingFrame.width - pad
-        let y0 = taggingFrame.minY + Double(box.y0) / scale * taggingFrame.height - pad
-        let x1 = taggingFrame.minX + Double(box.x1) / scale * taggingFrame.width + pad
-        let y1 = taggingFrame.minY + Double(box.y1) / scale * taggingFrame.height + pad
-        let photo = CGRect(x: 0, y: 0, width: instances.width, height: instances.height)
-        return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).intersection(photo).integral
-    }
-}
-
 protocol PhotoProcessing: Sendable {
     func process(_ imageData: Data) async throws -> ProcessedPhoto
     /// Picks out the piece in the item's box, crops the cutout to it, turns it upright and re-measures its colors. The
@@ -62,6 +37,8 @@ protocol PhotoProcessing: Sendable {
     /// it still shows the piece in `reference`. Throws `StudioPhotoError` when it doesn't.
     func studioCutout(from image: Data, against reference: StudioReference, background: StudioBackground)
         async throws -> Data
+    /// Whether a crop of the photo may be sent: the face detector answered for its pixels and found no face.
+    func isFaceFree(crop: Data) async -> Bool
 }
 
 enum ImagePipelineError: Error {
@@ -72,6 +49,8 @@ enum ImagePipelineError: Error {
 struct ImagePipeline: PhotoProcessing {
     /// Who may be in a close-up before its cutout is kept to send by hand: Vision's detectors, or a test's answer.
     var findPeople: @Sendable (CGImage) -> PeopleInPhoto = ImagePipeline.peopleSeenByVision(in:)
+    /// How many faces are in a crop about to be kept to send, nil when the detector didn't answer: Vision, or a test's.
+    var findFaces: @Sendable (CGImage) -> Int? = ImagePipeline.facesSeenByVision(in:)
 
     private static let photoMaxPixels = 1600
     static let cutoutSide = 512
@@ -167,13 +146,15 @@ struct ImagePipeline: PhotoProcessing {
             uncropped.isTooClose = !Self.isolates(boxes.shown, width: bitmap.width, height: bitmap.height)
             return uncropped
         }
+        // A crop holds whatever is around the piece, and may hold someone's face (`ImagePipeline+Faces`).
+        let mayBeSent = !piece.studioSourceIsCrop || piece.studioSource.map(showsNoFace(crop:)) == true
         return try ProcessedPhoto(
             photoJPEG: photo.photoJPEG,
             cutoutPNG: Self.encode(Self.squared(piece.image, side: Self.cutoutSide, background: nil), as: .png),
             taggingJPEG: photo.taggingJPEG,
             colors: piece.colors,
             hasCutout: piece.isCutOut,
-            studioSource: piece.studioSource,
+            studioSource: mayBeSent ? piece.studioSource : nil,
             studioSourceIsCrop: piece.studioSourceIsCrop,
             isTooClose: piece.isTooClose,
             reading: reading

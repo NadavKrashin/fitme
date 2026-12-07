@@ -129,6 +129,17 @@ describe("studio photos", () => {
     expect(proxy.imagesToday()).toBe(0);
   });
 
+  it("logs a failed call to Google by the error's name only", async () => {
+    const warned: string[] = [];
+    vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => void warned.push(args.map(String).join(" ")));
+    const proxy = server(config(), async () => {
+      throw new DOMException(`The operation timed out for ${photo.slice(0, 40)}`, "TimeoutError");
+    });
+    await proxy.fetch(studio());
+
+    expect(warned).toEqual(["Studio photo failed: the call to Google threw TimeoutError"]);
+  });
+
   it("gives a failed photo back to the day it was taken from, even after midnight", async () => {
     // Taken at 23:59 on the 4th; Google fails after midnight, when another photo has already been taken on the 5th.
     let proxy: ReturnType<typeof server> | undefined;
