@@ -115,8 +115,8 @@ A review:
   to App Store Connect. Gotcha: `ASC_PRIVATE_KEY` must be set from the file with a `<` redirect. Pasting into gh's
   prompt keeps only one line, and `deploy.sh` now rejects that with a clear message.
 - **The production deploy (tag → approval → upload) has not run yet.** The first `make release` will be its test.
-- **The CI runner image** is `macos-26` with `latest-stable` Xcode. If GitHub's image lacks Swift 6.2 or later
-  (`@concurrent` needs it), pin a newer image or Xcode version in `pipeline.yml`.
+- **The CI runner image** is `xcode-27` (macOS 27, since 2026-12-07) with `latest-stable` Xcode, the same 27.2 this
+  Mac builds with. Before that it was `macos-26` with Xcode 26.6.
 
 ## Account setup (done 2026-11-06)
 
@@ -488,10 +488,9 @@ whether the Color chips fit next to large accessibility text sizes.
   cloud signing, no portal change needed.
 - `make release VERSION=0.9.0` pushed tag `v0.9.0`; Nadav approved the production deploy, and **Release build 54
   (0.9.0)** was uploaded to FitForMe in TestFlight.
-- **Follow-up, due before April 2027:** CI builds with Xcode 26.6 (the newest stable on the `macos-26` runner);
-  Apple's ITMS-90725 warning says uploads need the iOS 27 SDK (Xcode 27) from April 2027. Switch the runner image or
-  pin Xcode 27 in `.github/workflows/pipeline.yml` once GitHub's runners have it stable. Local builds already use
-  Xcode 27.2.
+- **Follow-up, done 2026-12-07:** CI built with Xcode 26.6 (the newest stable on the `macos-26` runner), and every
+  upload brought Apple's ITMS-90725 email: uploads need the iOS 27 SDK (Xcode 27) from April 2027. The Mac jobs in
+  `.github/workflows/pipeline.yml` now run on GitHub's `xcode-27` image.
 - **Verified on a device (2026-11-20):** Nadav tagged photos on the Staging app (FitMe β, from TestFlight) on his
   iPhone: App Attest, the Staging Worker and the Anthropic call all work end to end.
 - **Beta App Review approved (2026-11-21)** for FitForMe 0.9.0 (build 54): external testers can be invited.
@@ -1523,6 +1522,8 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
 - **Checks:** `make lint test` (engine 366, proxy 166, app suites green, the runner builds) and
   `make verify-release`, run here on the final code. Codex's second review (of the fixes) found four things: two
   fixed (the runner's saved crops, a failed bag save before the trip), two left and listed below.
+- **CI moved to Xcode 27** the same evening, after Nadav sent Apple's "SDK version issue" email for build 131
+  ("I keep getting these"): both Mac jobs run on `xcode-27` instead of `macos-26`.
 - **CI:** the two docs pushes before this one failed with "the job was not acquired by Runner" (GitHub had no macOS
   runner free), not on the code.
 - **Not verified:**
