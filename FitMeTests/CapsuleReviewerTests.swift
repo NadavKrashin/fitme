@@ -18,7 +18,7 @@ struct CapsuleReviewerTests {
         #expect(labels.packed.first?.label == "P1")
         #expect(labels.others.allSatisfy { !details.packedItemIDs.contains($0.item.id) && $0.item.category.isStyled })
         #expect(labels.others.contains { $0.item.category.isExtra }, "the stylist can suggest bringing a bag or a belt")
-        let brief = ClaudeCapsuleReviewer.brief(details, labels: labels)
+        let brief = ClaudeCapsuleReviewer.brief(details, labels: labels, unit: .celsius)
         #expect(brief.contains("Trip: Lisbon (4 nights)."))
         #expect(brief.contains("Day 1, Lisbon"))
         #expect(brief.contains("P1: "))
@@ -73,7 +73,7 @@ struct CapsuleReviewerTests {
             transport: transport
         ))
 
-        let review = try await reviewer.review(details, closet: closet)
+        let review = try await reviewer.review(details, closet: closet, unit: .celsius)
 
         #expect(review == CapsuleReview(verdict: "Good.", changes: []))
         let body = try #require(await transport.requests.first?.httpBody)

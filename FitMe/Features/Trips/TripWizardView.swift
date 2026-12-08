@@ -270,6 +270,7 @@ private struct DaysStep: View {
 }
 
 private struct DayPlanCard: View {
+    @Environment(TemperatureUnitModel.self) private var temperatureUnit
     let day: TripDayPlan
     let number: Int
     let place: String
@@ -289,7 +290,7 @@ private struct DayPlanCard: View {
                 Spacer(minLength: 0)
             }
             Label {
-                Text("\(day.weather.summary) · \(day.weather.sourceNote)")
+                Text("\(day.weather.summary(in: temperatureUnit.unit)) · \(day.weather.sourceNote)")
             } icon: {
                 Image(systemName: day.weather.symbolName).foregroundStyle(Theme.sageInk)
             }
@@ -379,6 +380,7 @@ private struct PackingProgress: View {
 #Preview {
     TripWizardView(editing: nil) { _ in }
         .environment(\.dependencies, .preview())
+        .environment(PreviewData.temperatureUnit)
         .modelContainer(PreviewData.container)
 }
 #endif

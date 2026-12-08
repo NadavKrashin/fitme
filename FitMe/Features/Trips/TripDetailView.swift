@@ -41,6 +41,7 @@ private struct TripDetailContent: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(TemperatureUnitModel.self) private var temperatureUnit
     @Bindable var model: TripModel
     @Query private var records: [ItemRecord]
     @State private var tab = Tab.days
@@ -163,7 +164,7 @@ private struct TripDetailContent: View {
                     .foregroundStyle(Theme.inkMuted)
                 Spacer(minLength: 0)
             }
-            Label(plan.weather.summary, systemImage: plan.weather.symbolName)
+            Label(plan.weather.summary(in: temperatureUnit.unit), systemImage: plan.weather.symbolName)
                 .font(.footnote)
                 .foregroundStyle(Theme.inkMuted)
             ForEach(outfitIndices(onDay: day), id: \.self) { index in

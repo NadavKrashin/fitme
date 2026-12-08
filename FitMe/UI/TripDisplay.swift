@@ -23,8 +23,8 @@ extension Luggage {
 
 extension DailyWeather {
     /// "12–19° · 40% rain".
-    var summary: String {
-        let range = "\(Int(feelsLikeMinC.rounded()))–\(Int(feelsLikeMaxC.rounded()))°"
+    func summary(in unit: TemperatureUnit) -> String {
+        let range = unit.formatRange(from: feelsLikeMinC, to: feelsLikeMaxC)
         let rain = Int((precipitationChance * 100).rounded())
         return rain > 0 ? "\(range) · \(rain)% rain" : range
     }

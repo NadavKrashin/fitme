@@ -8,7 +8,9 @@ struct StylistPick: Hashable, Sendable {
 
 protocol OutfitStylist: Sendable {
     /// Picks and explains the best few of the engine's candidates. Never returns an outfit that wasn't a candidate.
-    func pick(from candidates: [ScoredOutfit], context: OutfitContext) async throws -> [StylistPick]
+    /// `unit` is the scale the user reads, for any temperature in a reason.
+    func pick(from candidates: [ScoredOutfit], context: OutfitContext, unit: TemperatureUnit) async throws
+        -> [StylistPick]
 }
 
 /// Asks Claude to judge the engine's candidates like a stylist would, working from text descriptions: cheaper than
@@ -21,14 +23,18 @@ struct ClaudeStylist: OutfitStylist {
 
     let client: ClaudeClient
 
-    func pick(from candidates: [ScoredOutfit], context: OutfitContext) async throws -> [StylistPick] {
+    func pick(
+        from candidates: [ScoredOutfit],
+        context: OutfitContext,
+        unit: TemperatureUnit
+    ) async throws -> [StylistPick] {
         let labeled = Dictionary(uniqueKeysWithValues: zip(Self.labels, candidates))
         let json = try await client.structuredOutput(StructuredRequest(
             feature: .stylist,
             model: Self.model,
             effort: Self.effort,
             system: Self.systemPrompt,
-            content: [.text(Self.brief(candidates: candidates, context: context))],
+            content: [.text(Self.brief(candidates: candidates, context: context, unit: unit))],
             schema: Self.schema(labels: Array(Self.labels.prefix(candidates.count)))
         ))
         return try Self.decode(json, labeled: labeled)
@@ -63,7 +69,7 @@ struct ClaudeStylist: OutfitStylist {
     aren't listed.
     """
 
-    static func brief(candidates: [ScoredOutfit], context: OutfitContext) -> String {
+    static func brief(candidates: [ScoredOutfit], context: OutfitContext, unit: TemperatureUnit) -> String {
         let weather = context.weather
         var lines = [
             "Occasion: \(context.occasion.title).",
@@ -74,6 +80,9 @@ struct ClaudeStylist: OutfitStylist {
             lines.append("Feels \(low)–\(high)°C over the rest of the day: a layer may come off later.")
         }
         if let note = context.profile?.temperatureFeel.stylistNote {
+            lines.append(note)
+        }
+        if let note = unit.stylistNote {
             lines.append(note)
         }
         switch context.palette {

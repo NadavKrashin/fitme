@@ -5,6 +5,28 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-08: Fahrenheit is a display setting; everything underneath stays Celsius
+
+- **Context:** Nadav: "ability to change metric from Celsius to feranhite in settings".
+- **Only what's read changes.** The engine, stored trips, the weather service and the numbers sent to Claude stay in
+  Celsius. One type converts at the screen (`TemperatureUnit`: a temperature, a range), rounding to the nearest
+  degree everywhere. No conversion of a difference was built: nothing on screen shows one.
+- **Two choices, no "follow the phone" option.** Until a pick is stored the phone decides
+  (`UnitTemperature(forLocale:usage: .weather)`), re-read each time the app becomes active; after a pick, never.
+  Stored in UserDefaults like the consent answers: a display preference, not closet data.
+- **Claude is told, not converted for.** In Fahrenheit the stylist's picks, the bag check and the chat each gain the
+  same one line: the temperatures given are Celsius, answer in °F, and read a bare "68°" from the user as °F. In
+  Celsius the prompts are byte for byte what they were.
+- **The slider moves in the shown scale.** In Fahrenheit one step is one °F. It writes a whole Celsius degree when
+  the °F picked is what that degree shows as (64 writes 18), the exact value otherwise, so dragging back to the
+  forecast's number is "the forecast" again and brings back the day's range.
+- **Text already written keeps its scale** after a switch: a stylist's reason, a bag check, earlier chat messages
+  (Codex flagged each). It is stored prose; the next request uses the new scale. A failed chat message retried
+  after a switch is read in the new scale: left.
+- **Screenshots and previews are pinned to Celsius,** so App Store captures don't depend on the Mac's region.
+
+---
+
 ### 2026-12-08: The loose-layer note says what's known, not why the outfit won
 
 - **Context:** Nadav, the same day: "can we add a note to the user when a fit cost is ignored when there are not

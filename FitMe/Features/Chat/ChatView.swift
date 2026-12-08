@@ -122,6 +122,7 @@ private struct DeleteConversationButton: View {
     .environment(\.dependencies, .preview())
     .environment(PreviewData.chatModel)
     .environment(AIConsentModel(store: PreviewConsent()))
+    .environment(PreviewData.temperatureUnit)
     .environment(AppNavigation())
     .modelContainer(PreviewData.container)
 }

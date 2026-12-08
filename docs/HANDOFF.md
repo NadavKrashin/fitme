@@ -1603,12 +1603,25 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
     English sentence (true of every sentence that names a piece; no name is isolated anywhere yet); the warmth
     sentence also shows in "Outfits with this" (it's true there too); "Today you're wearing" has no line (it isn't
     a suggestion).
+- **Done: Celsius or Fahrenheit** (reasons in [DECISIONS.md](DECISIONS.md)). "Show temperatures in" at the top of
+  Settings → Temperature; until a pick, the phone's choice. `FitMe/Services/Preferences/TemperatureUnit.swift`
+  holds the type, the store and the observable model every screen reads from the environment.
+  - Checks here on the final code: `make lint test` (380 engine, 166 proxy, app tests) and `make verify-release`
+    passed. Seen in the Simulator in °F, before the slider fix: the Settings row and its example, Today's weather
+    card, summary and slider panel, a trip's day headers, and the chat opening.
+  - Codex reviewed the main change; its findings on the slider's steps and on following the phone were fixed.
+    **Codex's second look at those two fixes didn't run** (its usage limit, 2026-12-08), and the one-°F slider
+    wasn't looked at in the Simulator after the fix (tests cover it). Do both next session.
+  - **The session stopped here on its own usage limit.** Briefs for the next two are in the session's scratchpad
+    (`four-changes/brief-c.md`, `brief-d.md`), which a reboot can clear; their content is summarized below.
+  - **Not verified:** the default following the phone's own temperature setting (only regions are tested, with
+    injected locales), and that iOS keeps the app running when that setting changes; VoiceOver on the °C/°F
+    control and the slider's value; a real Claude answer in Fahrenheit (stylist, bag check, chat); the gap card,
+    trip wizard and bag check screens in °F on screen (their strings are tested).
 - **Next, in this order** (briefs are written; one builder at a time):
-  1. Celsius or Fahrenheit: a choice in Settings → Temperature, following the phone until chosen; the engine,
-     stored data and prompts stay in Celsius.
-  2. Up to four photos in a chat message. The proxy's limit (`limits.chat.images`) goes first: staging by the
+  1. Up to four photos in a chat message. The proxy's limit (`limits.chat.images`) goes first: staging by the
      session, **production on Nadav's go-ahead**, before an app build that sends more than one.
-  3. The closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
+  2. The closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
      (`AppDistributor.current`, iOS 17.4+), and "Import a closet file" in FitMe β only. It needs a production
      release to be usable, and a line in Notes for Review (guideline 2.3.1, hidden features).
 

@@ -16,7 +16,11 @@ struct TodayStyleTests {
         let asked = AsyncStream<Void>.makeStream()
         let released = AsyncStream<Void>.makeStream()
 
-        func pick(from candidates: [ScoredOutfit], context _: OutfitContext) async throws -> [StylistPick] {
+        func pick(
+            from candidates: [ScoredOutfit],
+            context _: OutfitContext,
+            unit _: TemperatureUnit
+        ) async throws -> [StylistPick] {
             asked.continuation.yield()
             for await _ in released.stream {
                 break
@@ -97,7 +101,8 @@ struct TodayStyleTests {
             generator: OutfitGenerator(),
             weatherService: FakeWeather(),
             stylist: stylist,
-            calendar: FakeCalendar()
+            calendar: FakeCalendar(),
+            units: fixedTemperatureUnit(.celsius)
         )
         await model.refresh(closet: closet, profile: StyleProfile())
 

@@ -14,8 +14,8 @@ enum ScreenshotStage {
     }
 
     /// The app's services with steady weather, an empty calendar, Claude already allowed, a canned stylist chat,
-    /// canned readings for "Before you buy" and canned studio photos. Adding clothes keeps the live tagger. Studio
-    /// photos ask their question as in the app, so it can be seen.
+    /// canned readings for "Before you buy", canned studio photos and temperatures in Celsius. Adding clothes keeps
+    /// the live tagger. Studio photos ask their question as in the app, so it can be seen.
     static func dependencies(_ live: AppDependencies) -> AppDependencies {
         var stage = live
         stage.weather = SteadyWeather()
@@ -23,6 +23,7 @@ enum ScreenshotStage {
         stage.storeCheckTagger = ScreenshotStoreTagger()
         stage.calendar = EmptyCalendar()
         stage.aiConsent = ScreenshotConsent()
+        stage.temperatureUnits = ScreenshotTemperatureUnit()
         stage.studio = ConsentGatedStudio(inner: ScreenshotStudio(), consent: stage.aiConsent)
         return stage
     }
@@ -89,6 +90,16 @@ private struct EmptyCalendar: CalendarReading {
     func events(from _: Date, to _: Date) async -> [CalendarEvent] {
         []
     }
+}
+
+/// Celsius, whatever the Mac's region, so every run's screenshots read the same. A pick made in the demo changes the
+/// screen but isn't kept, so it never changes the owner's real setting.
+private struct ScreenshotTemperatureUnit: TemperatureUnitStoring {
+    func read() -> TemperatureUnit? {
+        .celsius
+    }
+
+    func write(_: TemperatureUnit) {}
 }
 
 /// Claude and the chat allowed; studio photos asked as in the app, so their question can be seen, but answered in

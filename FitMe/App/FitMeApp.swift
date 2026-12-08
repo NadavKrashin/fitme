@@ -7,6 +7,7 @@ struct FitMeApp: App {
     private let container: ModelContainer
     @State private var capture: CaptureModel
     @State private var consent: AIConsentModel
+    @State private var temperatureUnit: TemperatureUnitModel
     @State private var onboarding: OnboardingModel
     @State private var navigation = AppNavigation()
     /// One for the app's whole run: the chat screen comes and goes, and an answer still on its way must land in the
@@ -27,6 +28,10 @@ struct FitMeApp: App {
         self.dependencies = dependencies
         let consent = AIConsentModel(store: dependencies.aiConsent)
         _consent = State(initialValue: consent)
+        _temperatureUnit = State(initialValue: TemperatureUnitModel(
+            store: dependencies.temperatureUnits,
+            locale: .current
+        ))
         _chat = State(initialValue: dependencies.makeChatModel(context: container.mainContext, consent: consent))
         // People who used FitMe before onboarding existed skip it; a first run closed part way goes on.
         let hasClothes = ((try? container.mainContext.fetchCount(FetchDescriptor<ItemRecord>())) ?? 0) > 0
@@ -51,6 +56,7 @@ struct FitMeApp: App {
                 .environment(\.dependencies, dependencies)
                 .environment(capture)
                 .environment(consent)
+                .environment(temperatureUnit)
                 .environment(chat)
                 .environment(onboarding)
                 .environment(navigation)

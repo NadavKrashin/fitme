@@ -10,6 +10,8 @@ struct AppDependencies: Sendable {
     let claudeAccess: ClaudeAccessKind
     /// Whether the user allowed sending data to Claude; every Claude request checks it.
     var aiConsent: any AIConsentStoring
+    /// The scale temperatures are shown in, once the user picks one; read through `TemperatureUnitModel`.
+    var temperatureUnits: any TemperatureUnitStoring
     let outfitGenerator: OutfitGenerator
     let photoProcessor: any PhotoProcessing
     let tagger: any TaggingService
@@ -66,6 +68,7 @@ struct AppDependencies: Sendable {
             secrets: secrets,
             claudeAccess: accessKind,
             aiConsent: consent,
+            temperatureUnits: UserDefaultsTemperatureUnit(),
             outfitGenerator: OutfitGenerator(),
             photoProcessor: ImagePipeline(),
             tagger: tagger,
@@ -86,12 +89,13 @@ struct AppDependencies: Sendable {
     }
 
     @MainActor
-    func makeTodayModel(anchor: Item?) -> TodayModel {
+    func makeTodayModel(anchor: Item?, units: TemperatureUnitModel) -> TodayModel {
         TodayModel(
             generator: outfitGenerator,
             weatherService: weather,
             stylist: stylist,
             calendar: calendar,
+            units: units,
             anchor: anchor
         )
     }
@@ -133,6 +137,7 @@ struct AppDependencies: Sendable {
             secrets: InMemorySecretStore(),
             claudeAccess: .ownKey,
             aiConsent: PreviewConsent(),
+            temperatureUnits: PreviewTemperatureUnit(),
             outfitGenerator: OutfitGenerator(),
             photoProcessor: ImagePipeline(),
             tagger: PreviewTaggingService(),

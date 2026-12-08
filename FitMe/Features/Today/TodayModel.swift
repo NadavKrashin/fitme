@@ -80,12 +80,15 @@ final class TodayModel {
     private let weatherService: any WeatherProviding
     private let outfitStylist: any OutfitStylist
     private let calendar: any CalendarReading
+    /// The scale the screen shows, read when it's needed: Settings can change it while Today is open.
+    let units: TemperatureUnitModel
 
     init(
         generator: OutfitGenerator,
         weatherService: any WeatherProviding,
         stylist: any OutfitStylist,
         calendar: any CalendarReading,
+        units: TemperatureUnitModel,
         anchor: Item? = nil,
         search: Search? = nil
     ) {
@@ -97,6 +100,7 @@ final class TodayModel {
         self.weatherService = weatherService
         outfitStylist = stylist
         self.calendar = calendar
+        self.units = units
     }
 
     func context(profile: StyleProfile? = nil, date: Date = .now) -> OutfitContext {
@@ -161,7 +165,8 @@ final class TodayModel {
 
     /// The cold note for the current suggestions, at the temperature the person is dressed for.
     func coldNote(profile: StyleProfile) -> String? {
-        Self.coldNote(for: suggestions, coolestC: context(profile: profile).dressingWeather.coolestC)
+        let coolestC = context(profile: profile).dressingWeather.coolestC
+        return Self.coldNote(for: suggestions, coolestC: coolestC, unit: units.unit)
     }
 
     /// What the stylist section shows: with every pick hidden by ✕, the offer to ask again.
@@ -179,19 +184,18 @@ final class TodayModel {
     }
 
     /// Said above the suggestions when even the warmest the closet has is too cold for the day.
-    static func coldNote(for suggestions: [ScoredOutfit], coolestC: Double) -> String? {
+    static func coldNote(for suggestions: [ScoredOutfit], coolestC: Double, unit: TemperatureUnit) -> String? {
         guard let first = suggestions.first, !first.isWarmEnough else { return nil }
-        return "Nothing in your closet is warm enough for \(Int(coolestC.rounded()))°. A winter coat would cover it; "
+        return "Nothing in your closet is warm enough for \(unit.format(coolestC)). A winter coat would cover it; "
             + "these are the warmest you have."
     }
 
     /// Under the temperature, when the user's setting changes what they're dressed for: "Dressed for 12° · you feel the
     /// cold".
-    static func feelNote(feelsLikeC: Double, feel: TemperatureFeel) -> String? {
+    static func feelNote(feelsLikeC: Double, feel: TemperatureFeel, unit: TemperatureUnit) -> String? {
         guard feel != .average else { return nil }
-        let dressedFor = Int((feelsLikeC + feel.offsetC).rounded())
         let why = feel.offsetC < 0 ? "you feel the cold" : "you run warm"
-        return "Dressed for \(dressedFor)° · \(why)"
+        return "Dressed for \(unit.format(feelsLikeC + feel.offsetC)) · \(why)"
     }
 
     /// Why there are no suggestions: what the closet is missing, or else that nothing suits the occasion and weather.
@@ -386,7 +390,7 @@ final class TodayModel {
             return
         }
         do {
-            let picks = try await outfitStylist.pick(from: candidates, context: context)
+            let picks = try await outfitStylist.pick(from: candidates, context: context, unit: units.unit)
             guard request == latestStylistRequest else { return }
             // A pick of clothes already suggested wears the extras that suggestion has now (the user may have
             // changed them), so the two cards for one outfit never disagree.

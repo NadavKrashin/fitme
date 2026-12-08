@@ -159,7 +159,11 @@ struct FakeStylist: OutfitStylist {
     /// Picks the engine's best candidate (also the first suggestion) instead of its last.
     var picksBest = false
 
-    func pick(from candidates: [ScoredOutfit], context _: OutfitContext) async throws -> [StylistPick] {
+    func pick(
+        from candidates: [ScoredOutfit],
+        context _: OutfitContext,
+        unit _: TemperatureUnit
+    ) async throws -> [StylistPick] {
         if let error {
             throw error
         }
@@ -265,8 +269,9 @@ final class FakeCamera: PhotoCapturing {
 @MainActor
 func makeTodayModel(
     weather: FakeWeather = .init(),
-    stylist: FakeStylist = .init(),
+    stylist: any OutfitStylist = FakeStylist(),
     calendar: FakeCalendar = .init(),
+    units: TemperatureUnitModel = fixedTemperatureUnit(.celsius),
     anchor: Item? = nil,
     search: TodayModel.Search? = nil
 ) -> TodayModel {
@@ -275,6 +280,7 @@ func makeTodayModel(
         weatherService: weather,
         stylist: stylist,
         calendar: calendar,
+        units: units,
         anchor: anchor,
         search: search
     )
@@ -381,7 +387,7 @@ struct FakeTripWeather: TripWeatherProviding {
 struct FakeCapsuleReviewer: CapsuleReviewing {
     var error: Error?
 
-    func review(_ details: TripDetails, closet _: [Item]) async throws -> CapsuleReview {
+    func review(_ details: TripDetails, closet _: [Item], unit _: TemperatureUnit) async throws -> CapsuleReview {
         if let error {
             throw error
         }

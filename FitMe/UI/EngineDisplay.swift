@@ -38,10 +38,12 @@ extension TemperatureFeel {
         }
     }
 
-    /// Settings' example at a familiar temperature: what the choice changes, in plain words.
-    var example: String {
-        let at = 15
-        let dressedFor = at + Int(offsetC)
+    /// Settings' example at a familiar temperature: what the choice changes, in plain words. Both temperatures are
+    /// converted from Celsius, so in Fahrenheit the second is what FitMe really dresses for (64°), not 59° plus a
+    /// converted offset.
+    func example(in unit: TemperatureUnit) -> String {
+        let at = 15.0
+        let dressedFor = at + offsetC
         let effect = switch self {
         case .runsVeryCold: ": a coat sooner, and an extra layer."
         case .runsCold: ": a layer more than most people."
@@ -49,7 +51,7 @@ extension TemperatureFeel {
         case .runsWarm: ": a layer less than most people."
         case .runsVeryWarm: ": tees and shorts sooner."
         }
-        return "At \(at)°, FitMe dresses you for \(dressedFor)°" + effect
+        return "At \(unit.format(at)), FitMe dresses you for \(unit.format(dressedFor))" + effect
     }
 
     /// For Claude, which picks among outfits already dressed for this.

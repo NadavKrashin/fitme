@@ -260,10 +260,10 @@ final class TripModel {
 
     // MARK: Stylist review
 
-    func askForReview(closet: [Item]) async {
+    func askForReview(closet: [Item], unit: TemperatureUnit) async {
         review = .loading
         do {
-            review = try await .reviewed(reviewer.review(details, closet: closet))
+            review = try await .reviewed(reviewer.review(details, closet: closet, unit: unit))
         } catch {
             review = .failed((error as? ClaudeError)?.userMessage ?? "The stylist couldn't answer. Try again.")
         }

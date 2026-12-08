@@ -84,7 +84,7 @@ struct TripUnderwayEdgeTests: TripUnderwayTesting {
         for now in [onDayTwo, TripFixtures.now] {
             fails.value = true
             let model = await model(save: save)
-            await model.askForReview(closet: closet)
+            await model.askForReview(closet: closet, unit: .celsius)
             guard case let .reviewed(review) = model.review, let change = review.changes.first else {
                 Issue.record("expected a suggestion")
                 return

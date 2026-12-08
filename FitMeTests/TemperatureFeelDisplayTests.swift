@@ -13,7 +13,7 @@ struct TemperatureFeelDisplayTests {
         (.runsVeryWarm, "At 15°, FitMe dresses you for 21°: tees and shorts sooner."),
     ])
     func eachChoiceExplainsItself(feel: TemperatureFeel, example: String) {
-        #expect(feel.example == example)
+        #expect(feel.example(in: .celsius) == example)
     }
 
     @Test func everyChoiceHasADistinctName() {
@@ -21,8 +21,10 @@ struct TemperatureFeelDisplayTests {
     }
 
     @Test func todaySaysWhatItDressesFor() {
-        #expect(TodayModel.feelNote(feelsLikeC: 15, feel: .runsCold) == "Dressed for 12° · you feel the cold")
-        #expect(TodayModel.feelNote(feelsLikeC: 15, feel: .runsVeryWarm) == "Dressed for 21° · you run warm")
-        #expect(TodayModel.feelNote(feelsLikeC: 15, feel: .average) == nil)
+        #expect(TodayModel
+            .feelNote(feelsLikeC: 15, feel: .runsCold, unit: .celsius) == "Dressed for 12° · you feel the cold")
+        #expect(TodayModel
+            .feelNote(feelsLikeC: 15, feel: .runsVeryWarm, unit: .celsius) == "Dressed for 21° · you run warm")
+        #expect(TodayModel.feelNote(feelsLikeC: 15, feel: .average, unit: .celsius) == nil)
     }
 }

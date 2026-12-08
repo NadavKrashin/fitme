@@ -40,9 +40,9 @@ struct TodayModelTests {
 
     /// Today's settings are one line until changed, so the first outfit is on screen when Today opens.
     @Test func theConditionsAreSummedUpInOneLine() {
-        #expect(TodayConditionsCard.summary(feelsLikeC: 18.4, isRainy: false, palette: .balanced)
+        #expect(TodayConditionsCard.summary(feelsLikeC: 18.4, isRainy: false, palette: .balanced, unit: .celsius)
             == "Dressing for 18° · mixed colors")
-        #expect(TodayConditionsCard.summary(feelsLikeC: -3, isRainy: true, palette: .neutral)
+        #expect(TodayConditionsCard.summary(feelsLikeC: -3, isRainy: true, palette: .neutral, unit: .celsius)
             == "Dressing for -3° · rain · neutral colors")
     }
 
@@ -54,9 +54,9 @@ struct TodayModelTests {
 
         let note = "Nothing in your closet is warm enough for -5°. A winter coat would cover it; "
             + "these are the warmest you have."
-        #expect(TodayModel.coldNote(for: [tooCold], coolestC: -4.6) == note)
-        #expect(TodayModel.coldNote(for: [warm], coolestC: -4.6) == nil)
-        #expect(TodayModel.coldNote(for: [], coolestC: -4.6) == nil)
+        #expect(TodayModel.coldNote(for: [tooCold], coolestC: -4.6, unit: .celsius) == note)
+        #expect(TodayModel.coldNote(for: [warm], coolestC: -4.6, unit: .celsius) == nil)
+        #expect(TodayModel.coldNote(for: [], coolestC: -4.6, unit: .celsius) == nil)
     }
 
     /// The cold note names the temperature the person is dressed for (Codex review, 2026-12-03: it named the

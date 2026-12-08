@@ -146,6 +146,7 @@ private struct TripRow: View {
 #Preview {
     TripsView()
         .environment(\.dependencies, .preview())
+        .environment(PreviewData.temperatureUnit)
         .modelContainer(PreviewData.container)
 }
 #endif

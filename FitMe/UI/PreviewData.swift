@@ -117,6 +117,8 @@ enum PreviewData {
         context: container.mainContext
     )
 
+    static let temperatureUnit = TemperatureUnitModel(store: PreviewTemperatureUnit(), locale: .current)
+
     /// Previews skip onboarding.
     static let onboardingDone = OnboardingModel(store: PreviewOnboarding(), hasClothes: true, hasAnsweredAI: true)
     static let chatModel = AppDependencies.preview().makeChatModel(
@@ -203,7 +205,11 @@ struct PreviewCalendar: CalendarReading {
 
 /// Picks the first candidate with a canned reason.
 struct PreviewStylist: OutfitStylist {
-    func pick(from candidates: [ScoredOutfit], context _: OutfitContext) async throws -> [StylistPick] {
+    func pick(
+        from candidates: [ScoredOutfit],
+        context _: OutfitContext,
+        unit _: TemperatureUnit
+    ) async throws -> [StylistPick] {
         candidates.prefix(1).map { StylistPick(outfit: $0, reason: "Calm neutrals with one warm accent.") }
     }
 }
@@ -247,7 +253,7 @@ struct PreviewTripWeather: PlaceSearching, TripWeatherProviding {
 }
 
 struct PreviewCapsuleReviewer: CapsuleReviewing {
-    func review(_ details: TripDetails, closet _: [Item]) async throws -> CapsuleReview {
+    func review(_ details: TripDetails, closet _: [Item], unit _: TemperatureUnit) async throws -> CapsuleReview {
         CapsuleReview(
             verdict: "A tight, neutral bag: every top works with both bottoms.",
             changes: details.packedItemIDs.prefix(1).map {
@@ -255,6 +261,15 @@ struct PreviewCapsuleReviewer: CapsuleReviewing {
             }
         )
     }
+}
+
+/// Previews show Celsius, whatever the Mac's region.
+struct PreviewTemperatureUnit: TemperatureUnitStoring {
+    func read() -> TemperatureUnit? {
+        .celsius
+    }
+
+    func write(_: TemperatureUnit) {}
 }
 
 /// Previews act as if the user already allowed Claude, the chat and studio photos.

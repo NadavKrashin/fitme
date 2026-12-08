@@ -4,6 +4,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(\.dependencies) private var dependencies
+    @Environment(TemperatureUnitModel.self) private var temperatureUnit
     @State private var model: TodayModel?
 
     var body: some View {
@@ -31,32 +32,7 @@ struct TodayView: View {
         }
         .task {
             if model == nil {
-                model = dependencies.makeTodayModel(anchor: nil)
-            }
-        }
-    }
-}
-
-/// Outfits built around one closet item, opened from its detail screen.
-struct OutfitsWithItemView: View {
-    @Environment(\.dependencies) private var dependencies
-    let item: Item
-    @State private var model: TodayModel?
-
-    var body: some View {
-        Group {
-            if let model {
-                OutfitPlanner(model: model)
-            } else {
-                ProgressView()
-            }
-        }
-        .navigationTitle("With \(item.name.lowercased())")
-        .navigationBarTitleDisplayMode(.inline)
-        .editorialCanvas()
-        .task {
-            if model == nil {
-                model = dependencies.makeTodayModel(anchor: item)
+                model = dependencies.makeTodayModel(anchor: nil, units: temperatureUnit)
             }
         }
     }
@@ -64,7 +40,7 @@ struct OutfitsWithItemView: View {
 
 /// Plans (weather, occasion), suggestions with reactions, and the optional stylist. Shared by Today and
 /// "Outfits with this item".
-private struct OutfitPlanner: View {
+struct OutfitPlanner: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(OnboardingModel.self) private var onboarding
     @Environment(AppNavigation.self) private var navigation
@@ -113,7 +89,7 @@ private struct OutfitPlanner: View {
                     // Nothing to dress yet, so nothing about the weather: just the way to add clothes.
                     StartClosetCard()
                 } else {
-                    WeatherCard(state: model.weather) { Task { await model.loadWeather() } }
+                    WeatherCard(state: model.weather, unit: model.units.unit) { Task { await model.loadWeather() } }
                     // Events to dress for come first. The invitation to connect the calendar waits below the
                     // suggestions: a new user should meet an outfit before another question.
                     if isToday, model.calendarHints != .notAsked {
@@ -442,6 +418,7 @@ private struct TripInProgressCard: View {
         .environment(PreviewData.onboardingDone)
         .environment(PreviewData.chatModel)
         .environment(AIConsentModel(store: PreviewConsent()))
+        .environment(PreviewData.temperatureUnit)
         .environment(AppNavigation())
         .modelContainer(PreviewData.container)
 }

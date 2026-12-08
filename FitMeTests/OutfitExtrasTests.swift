@@ -197,7 +197,7 @@ struct OutfitExtrasTests {
         let extra = try #require(candidates.first?.outfit.extras.first)
 
         // The stylist judges the clothes; its reason must still hold when the user changes the bag.
-        #expect(!ClaudeStylist.brief(candidates: candidates, context: OutfitContext(occasion: .casual))
+        #expect(!ClaudeStylist.brief(candidates: candidates, context: OutfitContext(occasion: .casual), unit: .celsius)
             .contains(extra.name))
     }
 

@@ -5,6 +5,7 @@ import SwiftUI
 /// The messages, oldest at the top, and the bar to write the next one.
 struct ChatConversation: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(TemperatureUnitModel.self) private var temperatureUnit
     @Bindable var model: ChatModel
     let weather: Weather?
     @Query private var records: [ItemRecord]
@@ -35,12 +36,14 @@ struct ChatConversation: View {
         )
     }
 
+    /// Built when a message is sent, so it carries the closet, taste and temperature scale as they are then.
     private var brief: ChatBrief {
         let profile = profiles.first?.profile ?? StyleProfile()
         return ChatBrief(
             closet: records.map(\.item),
             preferences: profile.preferences,
             temperatureFeel: profile.temperatureFeel,
+            temperatureUnit: temperatureUnit.unit,
             weather: weather,
             today: .now
         )

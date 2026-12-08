@@ -5,6 +5,7 @@ import SwiftUI
 struct WeatherCard: View {
     @Environment(\.openURL) private var openURL
     let state: TodayModel.WeatherState
+    let unit: TemperatureUnit
     let onRetry: () -> Void
 
     var body: some View {
@@ -15,10 +16,10 @@ struct WeatherCard: View {
                 .frame(width: 48, height: 48)
                 .background(Theme.sage, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(headline)
+                Text(Self.headline(for: state, unit: unit))
                     .font(Theme.title(17))
                     .foregroundStyle(Theme.ink)
-                Text(detail)
+                Text(Self.detail(for: state, unit: unit))
                     .font(.footnote)
                     .foregroundStyle(Theme.inkMuted)
                 // Under the text, not beside it: beside, the button wrapped and squeezed the text to four lines.
@@ -54,14 +55,15 @@ struct WeatherCard: View {
         }
     }
 
-    private var headline: String {
+    /// "1° now · feels -2°".
+    static func headline(for state: TodayModel.WeatherState, unit: TemperatureUnit) -> String {
         switch state {
         case let .loaded(forecast):
             // The air temperature leads, as in the Weather app; the feels-like, which outfits are dressed for, follows.
             if let air = forecast.airNowC {
-                "\(Int(air.rounded()))° now · feels \(Int(forecast.feelsLikeNowC.rounded()))°"
+                "\(unit.format(air)) now · feels \(unit.format(forecast.feelsLikeNowC))"
             } else {
-                "Feels \(Int(forecast.feelsLikeNowC.rounded()))° now"
+                "Feels \(unit.format(forecast.feelsLikeNowC)) now"
             }
         case .failed, .locationOff: "No weather"
         case .needsLocation: "Today's weather"
@@ -69,13 +71,13 @@ struct WeatherCard: View {
         }
     }
 
-    private var detail: String {
+    /// "Feels 12–19° rest of today · 40% chance of rain".
+    static func detail(for state: TodayModel.WeatherState, unit: TemperatureUnit) -> String {
         switch state {
         case let .loaded(forecast):
-            let low = Int(forecast.feelsLikeMinC.rounded())
-            let high = Int(forecast.feelsLikeMaxC.rounded())
+            let range = unit.formatRange(from: forecast.feelsLikeMinC, to: forecast.feelsLikeMaxC)
             let rain = Int((forecast.precipitationChance * 100).rounded())
-            return "Feels \(low)–\(high)° rest of today · \(rain)% chance of rain"
+            return "Feels \(range) rest of today · \(rain)% chance of rain"
         case let .failed(message): return message
         case .locationOff: return WeatherError.locationDenied.userMessage
         case .needsLocation: return "Set the temperature below, or let FitMe use your approximate location."

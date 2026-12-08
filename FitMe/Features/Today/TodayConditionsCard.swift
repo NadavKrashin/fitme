@@ -12,9 +12,14 @@ struct TodayConditionsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Self.summary(feelsLikeC: model.feelsLikeC, isRainy: model.isRainy, palette: model.palette))
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink)
+                Text(Self.summary(
+                    feelsLikeC: model.feelsLikeC,
+                    isRainy: model.isRainy,
+                    palette: model.palette,
+                    unit: model.units.unit
+                ))
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
                 Button(isOpen ? "Done" : "Change") {
                     withAnimation(.easeInOut(duration: 0.2)) { isOpen.toggle() }
@@ -31,17 +36,34 @@ struct TodayConditionsCard: View {
     }
 
     /// "Dressing for 18° · rain · mixed colors".
-    static func summary(feelsLikeC: Double, isRainy: Bool, palette: Palette) -> String {
-        "Dressing for \(Int(feelsLikeC))°" + (isRainy ? " · rain" : "") + " · \(palette.title.lowercased()) colors"
+    static func summary(feelsLikeC: Double, isRainy: Bool, palette: Palette, unit: TemperatureUnit) -> String {
+        "Dressing for \(unit.format(feelsLikeC))" + (isRainy ? " · rain" : "")
+            + " · \(palette.title.lowercased()) colors"
+    }
+
+    /// What VoiceOver says for the slider, which holds Celsius whatever is shown: "64 degrees Fahrenheit".
+    static func spokenTemperature(feelsLikeC: Double, unit: TemperatureUnit) -> String {
+        "\(unit.degrees(feelsLikeC)) degrees \(unit.name)"
+    }
+
+    /// The slider's value in the shown scale, so in Fahrenheit it moves one °F at a time (in Celsius steps, 68, 70,
+    /// 72, 73: 69 and 71 couldn't be set). The model keeps the exact Celsius; every display rounds it back to the °F
+    /// picked.
+    static func shownTemperature(of model: TodayModel, in unit: TemperatureUnit) -> Binding<Double> {
+        Binding(
+            get: { unit.value(model.feelsLikeC) },
+            set: { model.feelsLikeC = unit.celsius(forShown: $0) }
+        )
     }
 
     @ViewBuilder
     private var controls: some View {
+        let unit = model.units.unit
         HStack(alignment: .firstTextBaseline) {
             Text("Feels like")
                 .font(.subheadline)
                 .foregroundStyle(Theme.inkMuted)
-            Text("\(Int(model.feelsLikeC))°")
+            Text(unit.format(model.feelsLikeC))
                 .font(Theme.title(28))
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
@@ -54,10 +76,11 @@ struct TodayConditionsCard: View {
             .fixedSize()
             .tint(Theme.terracotta)
         }
-        Slider(value: $model.feelsLikeC, in: TodayModel.temperatureRange, step: 1)
+        Slider(value: Self.shownTemperature(of: model, in: unit), in: unit.range(TodayModel.temperatureRange), step: 1)
             .tint(Theme.terracotta)
             .accessibilityLabel("Feels-like temperature")
-        if let note = TodayModel.feelNote(feelsLikeC: model.feelsLikeC, feel: feel) {
+            .accessibilityValue(Self.spokenTemperature(feelsLikeC: model.feelsLikeC, unit: unit))
+        if let note = TodayModel.feelNote(feelsLikeC: model.feelsLikeC, feel: feel, unit: unit) {
             Label(note, systemImage: feel.symbol)
                 .font(.footnote)
                 .foregroundStyle(Theme.inkMuted)

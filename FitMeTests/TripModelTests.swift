@@ -135,7 +135,7 @@ struct TripModelTests {
 
     @Test func applyingASuggestionChangesTheBagAndClearsIt() async throws {
         let model = await model()
-        await model.askForReview(closet: closet)
+        await model.askForReview(closet: closet, unit: .celsius)
         guard case let .reviewed(review) = model.review else {
             Issue.record("expected a review")
             return
@@ -150,7 +150,7 @@ struct TripModelTests {
 
     @Test func reviewErrorsBecomeAMessage() async {
         let model = await model(reviewer: FakeCapsuleReviewer(error: ClaudeError.missingAPIKey))
-        await model.askForReview(closet: closet)
+        await model.askForReview(closet: closet, unit: .celsius)
         #expect(model.review == .failed(ClaudeError.missingAPIKey.userMessage))
     }
 

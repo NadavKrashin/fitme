@@ -149,6 +149,7 @@ private struct APIKeySection: View {
         .environment(\.dependencies, .preview())
         .environment(PreviewData.captureModel)
         .environment(AIConsentModel(store: PreviewConsent()))
+        .environment(PreviewData.temperatureUnit)
         .modelContainer(PreviewData.container)
 }
 #endif

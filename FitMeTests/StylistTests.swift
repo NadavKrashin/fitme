@@ -40,7 +40,7 @@ struct StylistTests {
         let options = try candidates(3)
         let context = OutfitContext(occasion: .date, weather: Weather(feelsLikeC: 9.4, precipitationChance: 0.8))
 
-        let brief = ClaudeStylist.brief(candidates: options, context: context)
+        let brief = ClaudeStylist.brief(candidates: options, context: context, unit: .celsius)
 
         #expect(brief.contains("Occasion: Date."))
         #expect(brief.contains("Feels like 9°C, rain likely."))
@@ -66,16 +66,16 @@ struct StylistTests {
     @Test func briefMentionsADayThatSwings() throws {
         let options = try candidates(2)
         let context = OutfitContext(occasion: .casual, weather: Weather(feelsLikeC: 21, dayRange: 12 ... 27))
-        let brief = ClaudeStylist.brief(candidates: options, context: context)
+        let brief = ClaudeStylist.brief(candidates: options, context: context, unit: .celsius)
         #expect(brief.contains("Feels 12–27°C over the rest of the day"), "\(brief)")
     }
 
     @Test func briefPassesOnHowTheUserFeelsTheCold() throws {
         let options = try candidates(2)
         let cold = OutfitContext(occasion: .casual, profile: StyleProfile(temperatureFeel: .runsCold))
-        let brief = ClaudeStylist.brief(candidates: options, context: cold)
+        let brief = ClaudeStylist.brief(candidates: options, context: cold, unit: .celsius)
         #expect(brief.contains("The user feels the cold: dress them as for about 3°C colder."), "\(brief)")
-        #expect(!ClaudeStylist.brief(candidates: options, context: OutfitContext(occasion: .casual))
+        #expect(!ClaudeStylist.brief(candidates: options, context: OutfitContext(occasion: .casual), unit: .celsius)
             .contains("feels the"))
     }
 
@@ -84,9 +84,12 @@ struct StylistTests {
         let neutral = OutfitContext(occasion: .casual, palette: .neutral)
         let colorful = OutfitContext(occasion: .casual, palette: .colorful)
 
-        #expect(ClaudeStylist.brief(candidates: options, context: neutral).contains("Color: keep it neutral."))
-        #expect(ClaudeStylist.brief(candidates: options, context: colorful).contains("Color: in the mood for color."))
-        #expect(!ClaudeStylist.brief(candidates: options, context: OutfitContext(occasion: .casual)).contains("Color:"))
+        #expect(ClaudeStylist.brief(candidates: options, context: neutral, unit: .celsius)
+            .contains("Color: keep it neutral."))
+        #expect(ClaudeStylist.brief(candidates: options, context: colorful, unit: .celsius)
+            .contains("Color: in the mood for color."))
+        #expect(!ClaudeStylist.brief(candidates: options, context: OutfitContext(occasion: .casual), unit: .celsius)
+            .contains("Color:"))
     }
 
     @Test func schemaOnlyAllowsTheGivenLabels() throws {
@@ -104,7 +107,7 @@ struct StylistTests {
             transport: transport
         ))
 
-        let picks = try await stylist.pick(from: options, context: OutfitContext(occasion: .casual))
+        let picks = try await stylist.pick(from: options, context: OutfitContext(occasion: .casual), unit: .celsius)
 
         #expect(picks == [StylistPick(outfit: options[1], reason: "Balanced.")])
     }

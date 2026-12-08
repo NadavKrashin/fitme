@@ -144,6 +144,7 @@ final class ChatModel {
             closet: Self.ordered(brief.closet),
             preferences: brief.preferences,
             temperatureFeel: brief.temperatureFeel,
+            temperatureUnit: brief.temperatureUnit,
             weather: brief.weather,
             today: brief.today
         )

@@ -7,8 +7,8 @@ import Testing
 struct ScreenshotStylistChatTests {
     private func brief() throws -> ChatBrief {
         try ChatBrief(
-            closet: DemoCloset.items(), preferences: StylePreferences(), temperatureFeel: .average, weather: nil,
-            today: .now
+            closet: DemoCloset.items(), preferences: StylePreferences(), temperatureFeel: .average,
+            temperatureUnit: .celsius, weather: nil, today: .now
         )
     }
 

@@ -12,6 +12,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - **An outfit says when its layer is cut looser than the jacket over it.** One line under the outfit on Today and on
   a trip's days: "The hoodie is cut looser than the coat over it." On a day colder than anything in your closet it
   adds "It's here for its warmth."
+- **Celsius or Fahrenheit.** Settings → Temperature has a new choice, "Show temperatures in". Until you pick, FitMe
+  follows your iPhone. Every temperature you read follows it: Today, the slider, trips, Insights, and what the
+  stylist writes.
 
 ## [0.9.4] - 2026-12-08
 

@@ -124,6 +124,7 @@ struct GapExamplesView: View {
 
 /// One example: the kind of day it's for, its flat-lay, and what's in it.
 struct GapExampleCard: View {
+    @Environment(TemperatureUnitModel.self) private var temperatureUnit
     let example: GapExample
     let image: (String) -> Data?
 
@@ -131,7 +132,7 @@ struct GapExampleCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Badge(text: example.context.occasion.title, tint: Theme.tint(for: example.context.occasion))
-                Text(Self.temperature(of: example))
+                Text(Self.temperature(of: example, unit: temperatureUnit.unit))
                     .font(.footnote)
                     .foregroundStyle(Theme.inkMuted)
             }
@@ -145,8 +146,8 @@ struct GapExampleCard: View {
     }
 
     /// "around 20°": examples are for a kind of day, not today's forecast.
-    static func temperature(of example: GapExample) -> String {
-        "around \(Int(example.context.weather.feelsLikeC.rounded()))°"
+    static func temperature(of example: GapExample, unit: TemperatureUnit) -> String {
+        "around \(unit.format(example.context.weather.feelsLikeC))"
     }
 }
 
@@ -155,6 +156,7 @@ struct GapExampleCard: View {
     if let gap = ClosetAnalyzer().analyze(Array(PreviewData.items.prefix(4))).gaps.first {
         GapExamplesView(gap: gap, closetImage: { _ in nil })
             .environment(\.dependencies, .preview())
+            .environment(PreviewData.temperatureUnit)
     }
 }
 #endif

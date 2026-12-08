@@ -47,7 +47,7 @@ struct StylistChatTests {
     ) -> ChatBrief {
         ChatBrief(
             closet: closet ?? self.closet, preferences: preferences, temperatureFeel: .average,
-            weather: weather, today: today
+            temperatureUnit: .celsius, weather: weather, today: today
         )
     }
 
@@ -213,6 +213,7 @@ struct StylistChatTests {
             closet: many,
             preferences: taste,
             temperatureFeel: .runsVeryCold,
+            temperatureUnit: .fahrenheit,
             weather: rainy,
             today: today
         )

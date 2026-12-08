@@ -29,7 +29,7 @@ struct ChatModelTests {
     private func brief(closet: [Item]? = nil, weather: Weather? = nil) -> ChatBrief {
         ChatBrief(
             closet: closet ?? self.closet, preferences: StylePreferences(), temperatureFeel: .average,
-            weather: weather, today: Date(timeIntervalSince1970: 1_790_000_000)
+            temperatureUnit: .celsius, weather: weather, today: Date(timeIntervalSince1970: 1_790_000_000)
         )
     }
 

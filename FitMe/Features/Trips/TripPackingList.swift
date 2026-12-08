@@ -202,6 +202,7 @@ private struct CheckRow<Label: View>: View {
 // MARK: Stylist review
 
 private struct CapsuleReviewCard: View {
+    @Environment(TemperatureUnitModel.self) private var temperatureUnit
     let model: TripModel
     let recordsByID: [String: ItemRecord]
 
@@ -217,7 +218,7 @@ private struct CapsuleReviewCard: View {
                     + "better outfit, or something you could leave at home.")
                     .font(.callout)
                     .foregroundStyle(Theme.inkMuted)
-                Button("Check my bag") { Task { await model.askForReview(closet: closet) } }
+                Button("Check my bag") { Task { await model.askForReview(closet: closet, unit: temperatureUnit.unit) } }
                     .buttonStyle(.pill(.accent))
             case .loading:
                 HStack(spacing: 10) {
@@ -235,7 +236,7 @@ private struct CapsuleReviewCard: View {
                 }
             case let .failed(message):
                 Text(message).font(.callout).foregroundStyle(Theme.terracotta)
-                Button("Try again") { Task { await model.askForReview(closet: closet) } }
+                Button("Try again") { Task { await model.askForReview(closet: closet, unit: temperatureUnit.unit) } }
                     .buttonStyle(.pill(.quiet))
             }
         }

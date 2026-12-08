@@ -8,6 +8,8 @@ struct ChatBrief: Sendable {
     let closet: [Item]
     let preferences: StylePreferences
     let temperatureFeel: TemperatureFeel
+    /// The scale the user reads; the weather given is in Celsius whatever it is.
+    let temperatureUnit: TemperatureUnit
     /// Nil when FitMe doesn't have it: the stylist then asks when it matters.
     let weather: Weather?
     let today: Date
@@ -82,8 +84,8 @@ struct ClaudeStylistChat: StylistChat {
     static let maxListed = 200
     /// The closet's lines, in UTF-16 units as the proxy counts them. The proxy takes 40,000 for the whole system
     /// prompt; the rest is room for the instructions (under 3,500), the date, weather and taste lines (under 600 with
-    /// every color and style stated) and the closet's heading and count, with headroom. Names are typed by the user,
-    /// so long ones fill this before `maxListed` does.
+    /// every color and style stated, 850 with the Fahrenheit note) and the closet's heading and count, with headroom.
+    /// Names are typed by the user, so long ones fill this before `maxListed` does.
     static let closetBudget = 34000
     static let maxOutfits = 3
     /// The text of the earlier exchanges and the new message together, under the proxy's 40,000 (UTF-16 units).
@@ -201,6 +203,9 @@ struct ClaudeStylistChat: StylistChat {
             lines.append(describe(weather))
         }
         lines += taste(brief.preferences, temperatureFeel: brief.temperatureFeel)
+        if let note = brief.temperatureUnit.stylistNote {
+            lines.append(note)
+        }
         lines.append("")
         if closet.pieces.isEmpty {
             lines.append("The closet is empty: FitMe has no pieces to suggest yet.")

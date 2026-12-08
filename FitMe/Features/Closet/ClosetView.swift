@@ -292,6 +292,7 @@ struct ClosetView: View {
         .environment(\.dependencies, .preview())
         .environment(PreviewData.captureModel)
         .environment(AppNavigation())
+        .environment(PreviewData.temperatureUnit)
         .modelContainer(PreviewData.container)
 }
 #endif

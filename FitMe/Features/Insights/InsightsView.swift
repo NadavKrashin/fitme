@@ -190,6 +190,7 @@ private struct ItemLinkRow: View {
         InsightsView()
     }
     .environment(\.dependencies, .preview())
+    .environment(PreviewData.temperatureUnit)
     .modelContainer(PreviewData.container)
 }
 #endif

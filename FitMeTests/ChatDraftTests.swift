@@ -18,8 +18,8 @@ struct ChatDraftTests {
 
     private func brief() -> ChatBrief {
         ChatBrief(
-            closet: [], preferences: StylePreferences(), temperatureFeel: .average, weather: nil,
-            today: Date(timeIntervalSince1970: 1_790_000_000)
+            closet: [], preferences: StylePreferences(), temperatureFeel: .average,
+            temperatureUnit: .celsius, weather: nil, today: Date(timeIntervalSince1970: 1_790_000_000)
         )
     }
 

@@ -20,7 +20,8 @@ struct CapsuleReview: Hashable, Sendable {
 }
 
 protocol CapsuleReviewing: Sendable {
-    func review(_ details: TripDetails, closet: [Item]) async throws -> CapsuleReview
+    /// `unit` is the scale the user reads, for any temperature in the verdict or a change.
+    func review(_ details: TripDetails, closet: [Item], unit: TemperatureUnit) async throws -> CapsuleReview
 }
 
 /// Asks Claude to look over the whole bag against the day plan: anything missing, redundant, or a weak day.
@@ -32,14 +33,14 @@ struct ClaudeCapsuleReviewer: CapsuleReviewing {
 
     let client: ClaudeClient
 
-    func review(_ details: TripDetails, closet: [Item]) async throws -> CapsuleReview {
+    func review(_ details: TripDetails, closet: [Item], unit: TemperatureUnit) async throws -> CapsuleReview {
         let labels = Labels(details: details, closet: closet)
         let json = try await client.structuredOutput(StructuredRequest(
             feature: .bag,
             model: ClaudeStylist.model,
             effort: ClaudeStylist.effort,
             system: Self.systemPrompt,
-            content: [.text(Self.brief(details, labels: labels))],
+            content: [.text(Self.brief(details, labels: labels, unit: unit))],
             schema: Self.schema(labels: labels)
         ))
         return try Self.decode(json, labels: labels)
@@ -82,14 +83,16 @@ struct ClaudeCapsuleReviewer: CapsuleReviewing {
     with no outfit or a weak one, so don't bring one for that.
     """
 
-    static func brief(_ details: TripDetails, labels: Labels) -> String {
+    static func brief(_ details: TripDetails, labels: Labels, unit: TemperatureUnit) -> String {
         let stops = details.stops.map { "\($0.place.name) (\($0.nights) night\($0.nights == 1 ? "" : "s"))" }
         var lines = [
             "Trip: " + stops.joined(separator: ", ") + ".",
             "Laundry: \(details.laundry.title.lowercased()). Luggage: \(details.luggage.title.lowercased()).",
-            "",
-            "Days:",
         ]
+        if let note = unit.stylistNote {
+            lines.append(note)
+        }
+        lines += ["", "Days:"]
         for (index, day) in details.days.enumerated() {
             let weather = day.weather
             let place = details.stop(forDay: index)?.place.name ?? ""
