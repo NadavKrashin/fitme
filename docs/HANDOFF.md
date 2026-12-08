@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-12-07._
+_Last updated: 2026-12-08._
 
 ## The session plans and reviews; Opus writes the code
 
@@ -1554,6 +1554,23 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
   - `refreshOffers` runs on the main actor, like every other mid-trip action.
   - The 3,500-token estimate is also counted when Claude refuses the judge call outright (401, 429); the image cap
     bounds it.
+
+## 0.9.4 released (2026-12-08)
+
+- Nadav tried FitMe β build 136 on his phone and said "release". `make release VERSION=0.9.4` pushed tag `v0.9.4`;
+  he approved, and **Release build 138 (0.9.4)** uploaded to FitForMe at 14:20 UTC, the first production build from
+  Xcode 27. It carries everything since 0.9.3: studio photos, the stylist chat, Check before you buy, changing the
+  bag during a trip, the face check on crops ([CHANGELOG.md](../CHANGELOG.md)).
+- **Before tagging:** `make lint test` and `make verify-release` passed here; the production proxy already matched
+  the code (nothing under `server/` changed since its deploy) and has `GOOGLE_API_KEY` set (name seen, not value).
+- **CI:** the tag's first run hung in the app tests and GitHub stopped it at the 45-minute limit; no log was kept.
+  `gh run rerun --failed` passed (app tests in 13 minutes). Main's run for the release commit passed its tests, and
+  its Deploy job "was not acquired by Runner", so there is no FitMe β build of the release commit itself.
+- That is the second unexplained app-test failure on the `xcode-27` runner in two days (a lost test process on
+  2026-12-07, a hang now), each on code that passed elsewhere. If it keeps happening: per-test time limits
+  (`-test-timeouts-enabled`) and keeping the unformatted log or the result bundle on failure would show which test.
+- **Not verified:** 0.9.4 on a phone from TestFlight; a real studio photo through the production proxy (this build
+  is the first that can make one); whether Apple's ITMS-90725 email stopped (Nadav's inbox).
 
 ## Next steps, in order
 
