@@ -1523,15 +1523,24 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
   `make verify-release`, run here on the final code. Codex's second review (of the fixes) found four things: two
   fixed (the runner's saved crops, a failed bag save before the trip), two left and listed below.
 - **CI moved to Xcode 27** the same evening, after Nadav sent Apple's "SDK version issue" email for build 131
-  ("I keep getting these"): both Mac jobs run on `xcode-27` instead of `macos-26`. GitHub made no run for that
-  push, so the pipeline was started by hand (run 47901130449): lint, tests, the Release demo-data check and the
-  runner build passed with Xcode 27.2.0 (27B52) on an iPhone 18 simulator. A hand-started run doesn't upload, and
-  build 132 went up from the old runner, so one more email for 132 is expected.
+  ("I keep getting these"): both Mac jobs run on `xcode-27` instead of `macos-26`, with Xcode 27.2.0 (27B52) on an
+  iPhone 18 simulator. Three runs on it so far:
+  - Started by hand, since GitHub was slow to make a run for the push (47901130449): lint, tests, the Release
+    demo-data check and the runner build passed. A hand-started run doesn't upload.
+  - The push's own run, 20 minutes late (47902958167): **failed in the app tests.** The test process ended in the
+    middle of `ImagePipelineTests.theStudioSourceIsThePieceOnABackgroundItCanBeCutOutOf()`, with no pass or fail
+    line for it; xcodebuild started a second test process, which passed everything else. The simulator was slow
+    in that run (testing took 21 minutes against 10, and it timed out connecting to the simulator early on). The
+    log, through xcbeautify, doesn't say why the process ended. The test passed 30 of 30 on this Mac's simulator
+    (`-test-iterations 30`) and in the other two CI runs.
+  - The next push (47905378861): passed, and **uploaded Staging build 135**, the first build from Xcode 27.
+  Build 132 went up from the old runner, so one more email for 132 is expected.
 - **CI:** the two docs pushes before this one failed with "the job was not acquired by Runner" (GitHub had no macOS
   runner free), not on the code.
 - **Not verified:**
-  - An upload from the `xcode-27` runner, and that Apple's ITMS-90725 email stops with it. The first push after
-    e7f8eac is the test.
+  - That Apple's ITMS-90725 email stops with build 135 and later: only Nadav's inbox shows it.
+  - Why the test process ended in CI run 47902958167 (above). If it happens again, CI should keep the test
+    result bundle or the unformatted log, so the reason can be read.
   - The runner's refusal of a saved crop with a face has never run (no runner tests; it needs a saved run folder).
   - The face check on a real iPhone, and on more of Nadav's worn photos. A tiny or turned-away face can pass.
   - A save that fails, on screen (tests cover it). The Settings switches starting the waiting photos, on screen.
