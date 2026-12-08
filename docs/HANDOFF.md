@@ -1615,12 +1615,14 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
   - CI on the three commits: the first two runs failed on GitHub's side ("The job was not acquired by Runner",
     no Mac runner was free), not on the code; the third, which carries all three changes, passed and uploaded
     FitMe β build 142.
-  - **Open from Codex's second look, not fixed yet:** in Fahrenheit the weather card can read one degree off the
-    line under it. A forecast of 18.4°C shows "feels 65°" on the card, but outfits are dressed for the rounded
-    18°C, which shows as "Dressing for 64°"; dragging the slider to 65° then isn't "the forecast", so the day's
-    range doesn't come back. Celsius is unaffected. A small fix for the builder that did the Fahrenheit work:
-    show the card's feels-like as the number the outfits are dressed for. Its other point, testing the real
-    SwiftUI slider, was set aside (the project has no view tests; the slider was looked at in the Simulator).
+  - **Fixed after Codex's second look:** in Fahrenheit the weather card could read one degree off the line under
+    it. A forecast of 18.4°C showed "feels 65°" over "Dressing for 64°" (outfits are dressed for the rounded
+    18°C), and picking the card's 65° on the slider lost the day's range. The card's feels-like now shows the
+    degree the outfits are dressed for. Codex didn't look at this fix again (a few lines, read here). Its other
+    point, testing the real SwiftUI slider, was set aside (the project has no view tests; the slider was looked
+    at in the Simulator).
+  - Left: a forecast colder than -10°C or hotter than 40°C is dressed for at that limit, but the card shows the
+    real number, in both scales (the builder noticed; it was so before).
   - **Not verified:** the default following the phone's own temperature setting (only regions are tested, with
     injected locales), and that iOS keeps the app running when that setting changes; VoiceOver on the °C/°F
     control and the slider's value; a real Claude answer in Fahrenheit (stylist, bag check, chat); the gap card,

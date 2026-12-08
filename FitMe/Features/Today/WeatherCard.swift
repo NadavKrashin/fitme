@@ -60,14 +60,14 @@ struct WeatherCard: View {
         switch state {
         case let .loaded(forecast):
             // The air temperature leads, as in the Weather app; the feels-like, which outfits are dressed for, follows.
-            if let air = forecast.airNowC {
-                "\(unit.format(air)) now · feels \(unit.format(forecast.feelsLikeNowC))"
-            } else {
-                "Feels \(unit.format(forecast.feelsLikeNowC)) now"
-            }
-        case .failed, .locationOff: "No weather"
-        case .needsLocation: "Today's weather"
-        case .idle, .loading: "Checking the weather…"
+            // That is the whole Celsius degree Today dresses for (`TodayModel.loadWeather`): 18.4°C converted unrounded
+            // read 65°F over "Dressing for 64°".
+            let feelsLike = unit.format(forecast.feelsLikeNowC.rounded())
+            guard let air = forecast.airNowC else { return "Feels \(feelsLike) now" }
+            return "\(unit.format(air)) now · feels \(feelsLike)"
+        case .failed, .locationOff: return "No weather"
+        case .needsLocation: return "Today's weather"
+        case .idle, .loading: return "Checking the weather…"
         }
     }
 

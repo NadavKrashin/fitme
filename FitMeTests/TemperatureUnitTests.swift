@@ -81,6 +81,31 @@ struct TemperatureUnitTests {
         #expect(model.context().weather.dayRange == 12 ... 24)
     }
 
+    /// The card and the line under it name the same degree: 18.4°C is 65°F, but outfits are dressed for 18°C, which is
+    /// 64°F (Codex, 2026-12-08: the card said "feels 65°" over "Dressing for 64°", and the card's 65° picked on the
+    /// slider lost the day's range).
+    @Test func inFahrenheitTheWeatherCardNamesTheDegreeTodayDressesFor() async {
+        let forecast = DayForecast(feelsLikeNowC: 18.4, feelsLikeMinC: 12, feelsLikeMaxC: 24, precipitationChance: 0)
+        let model = makeTodayModel(
+            weather: FakeWeather(result: .success(forecast)),
+            units: fixedTemperatureUnit(.fahrenheit)
+        )
+        await model.loadWeather()
+
+        #expect(WeatherCard.headline(for: model.weather, unit: .fahrenheit) == "Feels 64° now")
+        #expect(TodayConditionsCard.summary(
+            feelsLikeC: model.feelsLikeC, isRainy: false, palette: .balanced, unit: .fahrenheit
+        ) == "Dressing for 64° · mixed colors")
+        TodayConditionsCard.shownTemperature(of: model, in: .fahrenheit).wrappedValue = 64
+        #expect(model.context().weather.dayRange == 12 ... 24)
+
+        #expect(WeatherCard.headline(for: model.weather, unit: .celsius) == "Feels 18° now")
+        let withAir = DayForecast(
+            feelsLikeNowC: 18.4, feelsLikeMinC: 12, feelsLikeMaxC: 24, precipitationChance: 0, airNowC: 19.6
+        )
+        #expect(WeatherCard.headline(for: .loaded(withAir), unit: .fahrenheit) == "67° now · feels 64°")
+    }
+
     @Test func inCelsiusTheSliderStillSetsWholeDegrees() {
         let model = makeTodayModel(units: fixedTemperatureUnit(.celsius))
         model.feelsLikeC = 20
