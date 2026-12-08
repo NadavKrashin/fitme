@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-08
+
 - **Studio photos.** Take a photo of a piece wherever it lies, on the bed, in poor light, crumpled, and FitMe makes
   it look like a shop's product photo:
   - On your iPhone, every photo is cleaned first: the light and color are corrected, the piece you're adding is cut
