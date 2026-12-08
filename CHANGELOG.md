@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-08
+
 - **A fleece that's looser than the jacket over it counts against an outfit.** A relaxed fleece, hoodie or sweater
   under a regular jacket bunches, so an outfit that layers them the other way round is suggested ahead of one that's
   otherwise as good. It's still suggested when it's the only combination warm enough for the day, and it doesn't
