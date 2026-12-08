@@ -240,7 +240,7 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
 - [x] A line on an outfit whose layer is cut looser than its jacket (Today, trip days, "New in your bag")
 - [x] Celsius or Fahrenheit, chosen in Settings (follows the phone until picked)
 - [x] Several photos in one chat message (up to four)
-- [ ] The same closet in FitMe β as in FitForMe: an export file, shown in FitForMe only on TestFlight installs,
+- [x] The same closet in FitMe β as in FitForMe: an export file, shown in FitForMe only on TestFlight installs,
       and an import in FitMe β
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)

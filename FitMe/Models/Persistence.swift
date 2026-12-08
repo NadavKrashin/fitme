@@ -12,13 +12,21 @@ enum Persistence {
         ChatMessage.self,
     ]
 
-    /// The on-device closet store. Creates Application Support first: on a fresh install it doesn't exist yet,
-    /// and Core Data logs a burst of errors while working around that.
+    /// The on-device closet store.
     static func makeContainer() throws -> ModelContainer {
-        let directory = URL.applicationSupportDirectory
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let configuration = ModelConfiguration(url: directory.appending(path: "FitMe.store"))
-        return try ModelContainer(for: Schema(models), configurations: configuration)
+        try makeContainer(url: defaultStoreURL)
+    }
+
+    private static var defaultStoreURL: URL {
+        URL.applicationSupportDirectory.appending(path: "FitMe.store")
+    }
+
+    /// A store at `url`: the default one, or (FitMe β) a closet imported from a file. Creates its folder first: on a
+    /// fresh install Application Support doesn't exist yet, and Core Data logs a burst of errors while working around
+    /// that.
+    static func makeContainer(url: URL) throws -> ModelContainer {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return try ModelContainer(for: Schema(models), configurations: ModelConfiguration(url: url))
     }
 
     /// For tests and previews.

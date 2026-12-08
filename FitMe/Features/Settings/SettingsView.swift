@@ -4,7 +4,9 @@ struct SettingsView: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(AIConsentModel.self) private var consent
     @Environment(CaptureModel.self) private var capture
+    @Environment(\.modelContext) private var modelContext
     @State private var model: SettingsModel?
+    @State private var export: ClosetExportModel?
 
     var body: some View {
         NavigationStack {
@@ -31,6 +33,9 @@ struct SettingsView: View {
                                 .foregroundStyle(Theme.inkMuted)
                         }
                     }
+                    if let export, model?.showsExport == true {
+                        ClosetExportSection(model: export)
+                    }
                     #if STAGING
                     DemoClosetSection()
                     #endif
@@ -46,11 +51,16 @@ struct SettingsView: View {
             .editorialCanvas()
             .tint(Theme.terracotta)
             .navigationTitle("Settings")
+            .closetExportSheet(export)
         }
         .task {
             if model == nil {
-                model = SettingsModel(secrets: dependencies.secrets)
+                model = SettingsModel(secrets: dependencies.secrets, exportVisibility: dependencies.exportVisibility)
             }
+            if export == nil {
+                export = ClosetExportModel(container: modelContext.container)
+            }
+            await model?.loadExportVisibility()
         }
     }
 }

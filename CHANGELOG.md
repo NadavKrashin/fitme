@@ -18,6 +18,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - **Several photos in one chat message.** Attach up to four photos to a message to the stylist: the same outfit
   from the front and the side, or two outfits to choose between. Pick them together from your library, remove any
   one before sending, and tap a photo in the conversation to see it full screen and swipe to the others.
+- **For testers: move a closet to FitMe β.** On a TestFlight install, Settings has "Export closet", which makes one
+  file with the whole closet and its photos. FitMe β can import it (Settings → "Import a closet file"), replacing
+  its own closet the next time it's opened. Installs from the App Store don't show either.
 
 ## [0.9.4] - 2026-12-08
 

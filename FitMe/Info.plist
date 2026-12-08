@@ -4,6 +4,27 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>io.github.nadavkrashin.fitme.closet</string>
+			<key>UTTypeDescription</key>
+			<string>FitMe closet</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.archive</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>fitmecloset</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>FitMeProxyURL</key>
 	<string>$(FITME_PROXY_URL)</string>
 </dict>

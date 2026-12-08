@@ -5,7 +5,7 @@ import Testing
 struct SettingsModelTests {
     @Test func savesTrimmedKeyAndShowsOnlyAHint() throws {
         let secrets = InMemorySecretStore()
-        let model = SettingsModel(secrets: secrets)
+        let model = SettingsModel(secrets: secrets, exportVisibility: FixedExportVisibility(shows: false))
         model.apiKeyDraft = "  sk-ant-secret-1234\n"
 
         model.saveKey()
@@ -17,7 +17,7 @@ struct SettingsModelTests {
     }
 
     @Test func blankDraftCannotBeSaved() {
-        let model = SettingsModel(secrets: InMemorySecretStore())
+        let model = SettingsModel(secrets: InMemorySecretStore(), exportVisibility: FixedExportVisibility(shows: false))
         model.apiKeyDraft = "   "
         #expect(!model.canSave)
     }
@@ -25,7 +25,7 @@ struct SettingsModelTests {
     @Test func loadsAndRemovesExistingKey() throws {
         let secrets = InMemorySecretStore()
         try secrets.write("sk-ant-abcd", for: .claudeAPIKey)
-        let model = SettingsModel(secrets: secrets)
+        let model = SettingsModel(secrets: secrets, exportVisibility: FixedExportVisibility(shows: false))
         #expect(model.savedKeyHint == "••••abcd")
 
         model.removeKey()
@@ -35,7 +35,7 @@ struct SettingsModelTests {
     }
 
     @Test func surfacesStorageFailures() {
-        let model = SettingsModel(secrets: FailingSecretStore())
+        let model = SettingsModel(secrets: FailingSecretStore(), exportVisibility: FixedExportVisibility(shows: false))
         #expect(model.errorMessage != nil)
     }
 }

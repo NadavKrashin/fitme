@@ -82,7 +82,8 @@ A review:
     - Trips: plan, pack, edit the bag, trip mode, debrief.
     - Saved: outfits saved with ♥.
     - Closet: grid by category with item photos, the capture Inbox, item detail, and Insights.
-    - Settings: Claude API key in the Keychain, plus "Load demo closet" / "Clear closet" in staging.
+    - Settings: Claude API key in the Keychain, "Export closet" (FitMe β, and FitForMe on TestFlight), plus
+      "Load demo closet" / "Clear closet" / "Import a closet file" in staging.
   - Builds cleanly in Debug, Staging and Release.
   - `make verify-release` proves Release has no demo data. It was also checked against a Staging build, which it
     correctly rejects.
@@ -1621,6 +1622,8 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
     degree the outfits are dressed for. Codex didn't look at this fix again (a few lines, read here). Its other
     point, testing the real SwiftUI slider, was set aside (the project has no view tests; the slider was looked
     at in the Simulator).
+  - CI on that fix (run 48150902576): lint and tests passed; the deploy job was never picked up ("The job was
+    not acquired by Runner", GitHub's side), so no β build carried it by itself. The next push does.
   - Left: a forecast colder than -10°C or hotter than 40°C is dressed for at that limit, but the card shows the
     real number, in both scales (the builder noticed; it was so before).
   - **Not verified:** the default following the phone's own temperature setting (only regions are tested, with
@@ -1632,10 +1635,8 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
   two or more as a grid, and a tap opens them full screen with swiping. `ChatMessage.photo` is unchanged and
   `morePhotosData` holds the rest; `ChatModel.attachments` keeps a place per pick. Claude gets each photo after a
   "Photo N:" line.
-  - **The staging proxy is deployed** with the new limit (four images in a chat request, 2026-12-08).
-    **Production's is not:** it needs Nadav's go-ahead (`npm run deploy:production` in `server/claude-proxy`) and
-    must go out before a release that carries this. Until then a production build that sent two photos would be
-    told they can't be sent together, with no Retry. 0.9.4, which sends one, works with either proxy.
+  - **Both proxies are deployed** with the new limit, four images in a chat request (2026-12-08: staging by the
+    session, production on Nadav's "Deploy prod"). 0.9.4, which sends one photo, works as before.
   - Two rounds with the builder. Mine and Codex's review found: the photos weren't numbered in the request; one
     failed pick lost its own error (offline read as "couldn't use that photo"); the intro's photo button stayed
     live with four attached and dropped the pick; every Send read the photos of every old message; two tests
@@ -1652,10 +1653,58 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
     path, the "can't be sent together" message, VoiceOver, and whether adding thumbnails moves the list while
     reading older messages. `message.photos` unpacks up to about 2 MB each time a several-photo message is drawn;
     not profiled.
-- **Next** (the brief is written, `four-changes/brief-d.md` in the session's scratchpad, which a reboot can clear):
-  the closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
-  (`AppDistributor.current`, iOS 17.4+), and "Import a closet file" in FitMe β only. It needs a production
-  release to be usable, and a line in Notes for Review (guideline 2.3.1, hidden features).
+- **Done: the closet as a file** (reasons in [DECISIONS.md](DECISIONS.md)). "Export closet" in Settings makes
+  one `.fitmecloset` file with the whole store and its photos and opens the share sheet. FitMe β always shows it;
+  FitForMe only on a TestFlight install (`AppDistributor.current`, iOS 17.4 and later). "Import a closet file" in
+  FitMe β's demo section checks a file, asks, and replaces β's closet at the next cold launch. Code:
+  `FitMe/Services/ClosetFile/`, `FitMe/Features/Settings/ClosetExport*`, `FitMe/DemoData/ClosetImport*`, and
+  `AppEnvironment.makeContainer()`.
+  - **It needs a FitForMe release before Nadav can use it on his real closet**, since 0.9.4 has no export row.
+    Until then it only moves a closet between copies of FitMe β. At that release, paste the new paragraph in
+    [APP_STORE_LISTING.md](store/APP_STORE_LISTING.md) ("App Review notes") into App Store Connect: reviewers
+    must be told of a row that App Store installs don't show (guideline 2.3.1).
+  - Two rounds with the builder. Mine and Codex's review found, and the builder fixed: a confirmed import whose
+    files had gone would have opened an empty closet and deleted the old one; the same for an imported closet in
+    use; a kill between the two records could throw away the closet in use; an unreadable record deleted every
+    import; the size check added before comparing; no cap on the number of entries; a test helper that cleaned
+    up before it looked; the staging-or-production choice had no test.
+  - Checks here on the final code: `make lint test` (380 engine tests, 173 proxy, app tests) and
+    `make verify-release` passed ("no demo data, no closet import"). MarketplaceKit is weak-linked in the Release
+    binary (`otool`), so iOS 17.0 to 17.3 still launches.
+  - Seen in the Simulator (staging build, a normal launch, the demo closet): Export closet → the share sheet
+    with a 15.5 MB file → Save to Files; closing Save to Files without saving goes back to the share sheet, and
+    after saving the sheet closes and the app's temporary copy is gone. Then Clear closet → Import a closet
+    file → the question; a tap outside it drops the unpacked copy; a yes shows "Close FitMe β and open it again
+    to finish."; after reopening, the closet and its photos are back, the import before it is deleted and the
+    record points at the new one.
+  - **Not verified:**
+    - The row in FitForMe on a real TestFlight install, and its absence on an App Store install: the Simulator
+      never answers where the app came from. Tests cover the logic with the answer injected.
+    - Nadav's real closet: hundreds of photos, the time the export and the check take, peak memory, AirDrop.
+    - On screen: the progress bar (the demo closet exports too fast to see it), each failure message, the two
+      notes under the import row, "Cancel import", VoiceOver and large text.
+    - Screenshot mode after an import (it opens the default store by code; not run), and a file from a build
+      with a newer store (only a store made unreadable on purpose was tried).
+  - **Worth knowing:**
+    - The file holds everything in the store: pieces and photos, saved outfits, trips, what was worn and the
+      photos of him, Your style, and the stylist chat with its photos. It doesn't hold Celsius or Fahrenheit,
+      onboarding or the AI permissions. Inbox drafts are dropped at import.
+    - FitMe β's old closet is deleted in the launch that first opens the imported one. There's no way back
+      other than importing another file.
+    - Anyone on FitForMe's TestFlight (external testers were approved 2026-11-21) sees "Export closet" too. It
+      exports their own closet only.
+    - "Made by a newer FitMe" is decided from the version numbers in the file, and only when the store won't
+      open.
+    - An export killed half-way leaves its file in the temporary folder until the next export.
+  - Set aside from Codex's review: checking the store's photo references against the unpacked files; a size
+    limit on the picked file before it's copied; clearing leftovers at launch; taking the snapshot and the
+    launch cleanup off the main actor. Reasons are in DECISIONS.
+  - Codex looked at the fixes again (`codex-review-d2.log`): seven more points, none changed in code. Each needs
+    the disk to fail between two launches of FitMe β (a record that can't be deleted, a store cut to zero
+    bytes, a note that can't be written) or is about how tightly two tests pin a limit. They're listed in
+    DECISIONS under "Also left".
+  - The builder's and Codex's logs, the brief (`brief-d.md`) and the screenshots are in `four-changes/` in the
+    session's scratchpad, which a reboot can clear.
 
 ## Next steps, in order
 

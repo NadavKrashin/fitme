@@ -5,6 +5,54 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-08: The closet moves from FitForMe to FitMe β as a file
+
+- **Context:** Nadav: "I want to have the same closet in staging and prod so i can test better". He first chose
+  automatic, then: "changed my mind, I dont want it automatic". On an export row in production: "not sure i want
+  this", and then "Only me".
+- **A file, moved by hand.** "Export closet" in Settings makes one file and opens the share sheet (Save to Files,
+  AirDrop). "Import a closet file" in FitMe β's demo section replaces β's closet with it. Nothing syncs: each
+  import is a copy of that moment.
+- **Who sees Export.** FitMe β always. FitForMe only when it was installed from TestFlight
+  (`AppDistributor.current`, MarketplaceKit, iOS 17.4 and later); it stays hidden while the answer is on its way,
+  when the lookup fails, and before 17.4. An App Store install never shows it. "Only me" can only be as narrow as
+  where the app came from: anyone on FitForMe's TestFlight sees the row too, and exports their own closet, nothing
+  of his. MarketplaceKit is linked weakly, so iOS 17.0 to 17.3 still launches (checked with `otool` on the Release
+  binary).
+- **Import exists only in FitMe β.** Its code sits in `DemoData/` behind `STAGING`, and `make verify-release`
+  fails if a Release binary names `ClosetImport`: FitForMe can't have its store replaced from a file.
+- **What the file holds.** An Apple Archive of a copy of the SwiftData store, made with Core Data's own
+  `replacePersistentStore` (it carries the photos kept beside the database and what's still in the WAL), and a
+  manifest that lists every file with its size. So everything in the store goes: pieces and photos, saved
+  outfits, trips, what was worn and the photos of you, Your style, and the stylist chat with its photos. Not in
+  it: UserDefaults (Celsius or Fahrenheit, onboarding, the AI permissions) and the Keychain.
+- **Inbox drafts are dropped at import.** `CaptureModel.resumePending` sends waiting drafts to Claude (and
+  Google, for studio photos) at launch; an imported draft would be sent under FitMe β's permission, not the one
+  given where the photo was taken. A test opens an imported closet and checks nothing is sent.
+- **Checked before anything changes, applied at the next cold launch.** The file is unpacked into a folder of
+  its own (plain files and folders under `store/` only, no links, no path twice, names and sizes equal to the
+  manifest, at most 8 GB and 100,000 entries) and opened with this build's models. After the yes a record marks
+  it pending. The next launch opens it where it lies, then writes the record that selects it, then removes the
+  closet before it. A kill at any moment leaves the old closet or the new one, whole. The relaunch is there
+  because a SwiftData container can't be changed under the views that are reading it.
+- **When it goes wrong, the row says so.** An import that won't open keeps the old closet. An imported closet
+  whose files are gone opens an empty default store instead of making an empty one in its place without a word.
+  A record that can't be read opens the default store and deletes nothing, unless a confirmed import is
+  waiting: that one opens and replaces the rest, as was asked.
+- **Set aside** (Codex flagged each): checking the store's photo references against the unpacked files (the
+  manifest check covers any file FitMe wrote); a size limit on the picked file before it's copied; clearing a
+  killed export's file or a killed import's copy at launch (both are in the temporary folder; the next export
+  clears its own); taking the snapshot and the launch cleanup off the main actor (the copy is an APFS clone).
+- **Also left, from Codex's second look:** all need the disk to fail between two launches of FitMe β, and cost a
+  copy of a closet at most. A pending record that can't be deleted after its import was applied would show
+  "Cancel import" for the closet in use; a pending store cut to zero bytes would open as a new empty closet; a
+  note that can't be written is only logged; an unreadable record with nothing pending opens an empty closet
+  without a note. The size test can't reach a real overflow (Apple Archive refuses such sizes first) and the
+  entry test would miss a limit off by one or two.
+- **App Review** is told in the notes that TestFlight installs show one extra row (guideline 2.3.1).
+
+---
+
 ### 2026-12-08: A chat message carries up to four photos
 
 - **Context:** Nadav: "ability to add a few photos in the chat, not just one by one".
@@ -14,7 +62,7 @@ entries (supersede them instead).
   four; photos are still allowed only on the newest message, and a message is still one use of the allowance,
   however many photos it has.
 - **The proxy goes first.** An app that sends two photos to a proxy that takes one is refused, so staging's proxy
-  was deployed before the app change was pushed, and production's must be before a release carries it. If it
+  was deployed before the app change was pushed, and production's the same day, before any release carries it. If it
   happens anyway the message says the photos can't be sent together and offers no Retry.
 - **Stored beside the first photo, not instead of it.** `ChatMessage.photo` is unchanged and a second field holds
   the rest, so a conversation from 0.9.4 opens as it is and a one-photo message is stored exactly as before. An

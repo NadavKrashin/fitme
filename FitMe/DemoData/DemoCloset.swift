@@ -72,13 +72,14 @@ struct DemoClosetSection: View {
         Section {
             Button("Load demo closet") { run("load") { try DemoCloset.load(into: $0) } }
             Button("Clear closet", role: .destructive) { run("clear", DemoCloset.clear) }
+            ClosetImportRow()
             if let errorMessage {
                 Text(errorMessage).foregroundStyle(Theme.terracotta)
             }
         } header: {
             Text("Demo data")
         } footer: {
-            Text("Staging only. Loading replaces everything in this app's closet.")
+            Text("Staging only. Loading or importing replaces everything in this app's closet.")
         }
     }
 

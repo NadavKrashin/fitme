@@ -18,7 +18,7 @@ struct FitMeApp: App {
         Theme.applyNavigationBarAppearance()
         let container: ModelContainer
         do {
-            container = try Persistence.makeContainer()
+            container = try AppEnvironment.makeContainer()
         } catch {
             // Without its store the app can't show or save anything; crash with the cause rather than limp on.
             fatalError("Couldn't open the closet store: \(error)")

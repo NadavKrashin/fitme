@@ -87,3 +87,7 @@ Claude (Anthropic) is called through our own server, which holds the API key and
 allowance. Nothing is sent to Anthropic until the user allows it on the "Before you start" screen; this can be
 changed in Settings → AI. Location is asked for only when the user taps "Use my location", and the calendar only
 when they tap "Use my calendar"; both are optional.
+
+Builds installed from TestFlight show one extra row in Settings, "Export closet", which saves the user's own
+closet to a file through the share sheet. It is for our testing and is hidden in App Store installs; nothing
+else differs.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails if a production app bundle contains staging-only demo data.
+# Fails if a production app bundle contains staging-only demo data or closet import code.
 # Usage: scripts/verify-release.sh path/to/FitMe.app
 set -euo pipefail
 
@@ -18,4 +18,11 @@ if [[ "$matches" != "0" ]]; then
     echo "error: demo closet code found in Release binary ($matches references)" >&2
     exit 1
 fi
-echo "Release bundle is clean: no demo data."
+# Importing a closet file is FitMe β's only (DemoData/ClosetImport*): a Release binary must not be able to replace its
+# store.
+matches="$(strings "$binary" | grep -c 'ClosetImport' || true)"
+if [[ "$matches" != "0" ]]; then
+    echo "error: closet import code found in Release binary ($matches references)" >&2
+    exit 1
+fi
+echo "Release bundle is clean: no demo data, no closet import."

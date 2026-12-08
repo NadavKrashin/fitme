@@ -32,7 +32,7 @@ FitMe is a local-first iOS app with two layers:
 | `FitMe/Models/` | SwiftData `@Model` types: `ItemRecord` (closet item, photo and cutout), `CaptureDraft` (unreviewed photo), `StyleProfileRecord` (learned and stated taste), `SavedOutfit` (♥ outfits), and `Persistence` (store setup). |
 | `FitMe/Services/` | Side-effecting services behind protocols: `SecretStore` (Keychain), `Claude/ClaudeClient` (Messages API over an `HTTPTransport`, routed by `ClaudeAccess`: proxy, own key, or unavailable; `AppAttest`), `Tagging/ClaudeTaggingService`, `ImagePipeline` (Vision cutout, box crop, colors), `Weather/OpenMeteoWeatherService` + `CoreLocationLocator`, `Stylist/ClaudeStylist`. |
 | `FitMe/UI/` | Design system (`Theme` tokens, `Components`: cards, pills, toasts, `ChipButton`), shared views (`ItemThumbnail`, `OutfitCollage`/`OutfitCard`, `ItemEditorSections`), display helpers, `PreviewData` (Debug only). |
-| `FitMe/DemoData/` | Staging-only menswear demo closet (`DemoCloset.json`) and its product-photo cutouts (`Images/demo-<id>.png`). Excluded from Release. |
+| `FitMe/DemoData/` | Staging-only: the menswear demo closet (`DemoCloset.json`) with its product-photo cutouts (`Images/demo-<id>.png`), and the closet-file import (`ClosetImport*`). Excluded from Release. |
 | `FitMe/Resources/` | Asset catalog: app icons (prod and staging; light, dark and tinted), the logo and the accent color. |
 | `FitMeTests/` | App unit tests (Swift Testing), run in the Debug configuration. |
 | `Packages/FitEngine/` | The engine and its tests, plus a frozen fixture closet. |
@@ -74,6 +74,16 @@ this.
   orange), demo closet available.
 - **Release** is production: bundle ID `…fitme`. The demo closet resource is excluded and its code is compiled out;
   `scripts/verify-release.sh` enforces this.
+- **The closet as a file** (to test FitMe β on a real closet; reasons in [DECISIONS.md](DECISIONS.md)):
+  - Export, in every build (`Services/ClosetFile/`, `Features/Settings/ClosetExport*`): `ClosetSnapshot` copies
+    the open store with its photos, `ClosetArchiveWriter` packs it with a manifest into one `.fitmecloset` file
+    (an Apple Archive; the type is declared in `Info.plist`), and the share sheet hands it over.
+    `ClosetExportVisibility` decides whether Settings shows the row: always in FitMe β, in FitForMe only on a
+    TestFlight install.
+  - Import, FitMe β only (`DemoData/ClosetImport*`): `ClosetImportReader` unpacks and checks a file,
+    `ClosetImport` keeps each import in `Application Support/ClosetImports/<id>/` with small JSON records
+    (pending, active, outcome), and `AppEnvironment.makeContainer()` opens the selected store at launch.
+    `scripts/verify-release.sh` fails if a Release binary contains any of it.
 - See [RELEASE_PROCESS.md](RELEASE_PROCESS.md).
 
 ## Capture pipeline (Phase 1)

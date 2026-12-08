@@ -31,6 +31,8 @@ struct AppDependencies: Sendable {
     var calendar: any CalendarReading
     let camera: any PhotoCapturing
     let thumbnails: ThumbnailCache
+    /// Whether Settings offers "Export closet".
+    let exportVisibility: any ClosetExportVisibility
 
     static func live() -> AppDependencies {
         let secrets = KeychainSecretStore(service: Bundle.main.bundleIdentifier ?? "FitMe")
@@ -84,7 +86,8 @@ struct AppDependencies: Sendable {
             closetAnalyzer: ClosetAnalyzer(),
             calendar: EventKitCalendar(),
             camera: CameraService(),
-            thumbnails: ThumbnailCache()
+            thumbnails: ThumbnailCache(),
+            exportVisibility: AppEnvironment.current.closetExportVisibility()
         )
     }
 
@@ -153,7 +156,8 @@ struct AppDependencies: Sendable {
             closetAnalyzer: ClosetAnalyzer(),
             calendar: PreviewCalendar(),
             camera: PreviewCamera(),
-            thumbnails: ThumbnailCache()
+            thumbnails: ThumbnailCache(),
+            exportVisibility: FixedExportVisibility(shows: true)
         )
     }
     #endif

@@ -22,6 +22,20 @@ enum AppEnvironment: String, Sendable {
         }
     }
 
+    /// The closet store the app opens at launch. FitMe β opens the closet imported from a file once one is (see
+    /// `ClosetImport`), except in screenshot mode, which always uses the default store and fills it with the demo
+    /// closet. Release opens the default store, as it always has.
+    static func makeContainer() throws -> ModelContainer {
+        #if STAGING
+        if ScreenshotStage.isActive {
+            return try Persistence.makeContainer()
+        }
+        return try ClosetImport.live.openStore()
+        #else
+        return try Persistence.makeContainer()
+        #endif
+    }
+
     /// App Store screenshot mode (`-FitMeScreenshots`, Staging only; see `ScreenshotStage`): loads the demo closet
     /// and a packed sample trip, and returns services with steady weather and an empty calendar. Release builds
     /// return `dependencies` unchanged.
