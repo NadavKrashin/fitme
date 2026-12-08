@@ -5,6 +5,44 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-08: A mid layer looser than its jacket costs points in the order, not a rule
+
+- **Context:** Nadav saw a relaxed fleece suggested under a regular work jacket: "How does a fleece relaxed fit can
+  be under a work jacket regular fit". Nothing compared a layer's fit with the layer over it. He then narrowed it:
+  "a loose shirt can be under a normal fit jacket".
+- **What's judged:** only the mid layer against the outerwear (`OutfitScorer.layerFit`): no looser is 1, one cut
+  looser 0.5, two or more 0. A top is never judged, whatever is over it.
+- **Not a hard rule.** His own 5° outfit (tee, relaxed hoodie, regular work jacket) is the only warm combination in
+  that closet and is pinned in `RulesTests`. The too-cold fallbacks accept only outfits whose single violation is
+  `.tooCold`, so a rule would leave that day with nothing and Today suggesting a coat (Codex, on the plan).
+- **In the order only.** `ScoreWeights.layerFitPoints` (6; half for one cut) comes off `ranked`, never `total`, the
+  way stated taste moves the order. The first build scaled the blend by 3% or 6%; Codex's review showed that can
+  take the only warm outfit under the packer's cut-off (63 becomes 61.1, under 62) and leave a trip day uncovered.
+  With `total` untouched, thresholds and the match label can't move.
+- **Set aside where it could cost warmth or a bag.** Codex's later reviews kept finding paths from "the points
+  move a choice" to something worse than a loose layer:
+  - With nothing warm enough, the fallback keeps outfits within a warmth point of the warmest in rank order, so the
+    points could put a colder stack first. The too-cold fallback drops them
+    (`OutfitGenerator.withoutLayerPoints`), as it drops stated taste.
+  - In a carry-on, a coat chosen for one day's layer could use up the room of the only coat warm enough for another
+    day, or leave that day in a colder fallback. A second try without the points (round 3) still lost a day when
+    taste was stated too. So **the clothes in the bag are chosen without the points**: they are what was packed
+    before this change. The points only choose among the outfits the bag makes for a day, each already warm enough
+    and above the cut-off. Scarves, hats, bags and belts are chosen for the outfits worn, so they can follow.
+- **The size.** Measured on the fixture and demo closets, and on both with every mid layer a cut looser, over three
+  occasions and five temperatures: with no cost a loose stack came first in 30 of 60 contexts (mostly ties that fell
+  that way, and a regular layer under the slim leather jacket); at the first build's 3% it never did. The points
+  are about the same size and were not measured again.
+- **Known, left:** the generator's beam prunes mid layers before the jacket is added, so among several
+  near-identical loose hoodies a fitting one can be dropped before its jacket is scored (Codex). The tagger's `fit`
+  is a judgement from a photo, and `.regular` is also the default for older pieces.
+  In a trip, days in one laundry cycle share wear counts, so the stack chosen for one day can change which of the
+  warmest outfits a too-cold day gets (all within a warmth point of each other); any signal in the order does
+  that, stated taste included (Codex, fourth review).
+
+
+---
+
 ### 2026-12-07: A raw crop is sent only after a face check; staging's image cap is 50 a day
 
 - **Context:** Fable's review (with Codex) of the features Opus added, 1787f78..4117121. A worn piece is uploaded as

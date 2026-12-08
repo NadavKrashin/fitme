@@ -175,6 +175,19 @@ struct FitLeaningTests {
         #expect(taken(onAHike) < taken(liked))
         #expect(isClose(onAHike.ranked - onAHike.total, share + taken(onAHike)))
 
+        // A relaxed layer under a regular jacket costs its points in the order, and leaves the relief as it was.
+        let stacked = allLoose + [piece("layer", .midLayer, .relaxed), piece("jacket", .outerwear, .regular)]
+        let underAJacket = scored(stacked, relaxed)
+        #expect(underAJacket.layerFit == 0.5)
+        #expect(underAJacket.fit == liked.fit && underAJacket.kit == 1)
+        #expect(isClose(taken(underAJacket), taken(liked)))
+        let statedAndRelief = share * relaxed.fitSignal(stacked) + taken(underAJacket)
+        #expect(isClose(underAJacket.fitPoints, statedAndRelief))
+        #expect(isClose(
+            underAJacket.ranked - underAJacket.total,
+            statedAndRelief - ScoreWeights().layerFitPoints / 2
+        ))
+
         // Grey is avoided here: that costs its share, and the relief is still given in full on top.
         let avoidsGrey = StylePreferences(avoidedColors: [.grey], fit: .relaxed)
         let withoutLeaning = StylePreferences(avoidedColors: [.grey])

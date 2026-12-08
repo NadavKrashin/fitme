@@ -233,6 +233,15 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
       chose the hanger the same day)
 - [ ] Nadav looks at it on his own home screen (FitMe β), in light, dark and tinted
 
+## Four changes from Nadav (2026-12-08)
+
+- [x] A fleece looser than the jacket over it counts against an outfit in the order (a loose shirt under a
+      jacket is left alone; a trip's bag is chosen as before)
+- [ ] Celsius or Fahrenheit, chosen in Settings
+- [ ] Several photos in one chat message (up to four)
+- [ ] The same closet in FitMe β as in FitForMe: an export file, shown in FitForMe only on TestFlight installs,
+      and an import in FitMe β
+
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:

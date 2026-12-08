@@ -70,6 +70,16 @@ public enum Fit: String, Codable, CaseIterable, Sendable {
     public var isLoose: Bool {
         self == .relaxed || self == .oversized
     }
+
+    /// Cuts from slim (0) to oversized (3), so two pieces can be compared by how much looser one is.
+    var looseness: Int {
+        switch self {
+        case .slim: 0
+        case .regular: 1
+        case .relaxed: 2
+        case .oversized: 3
+        }
+    }
 }
 
 /// What the metal of a watch or a piece of jewelry looks like (not what it's made of): steel and white gold are

@@ -1,29 +1,5 @@
 import Foundation
 
-public struct ScoreWeights: Equatable, Sendable {
-    public var color = 0.28
-    public var pattern = 0.12
-    public var formality = 0.15
-    public var occasion = 0.12
-    public var weather = 0.18
-    public var shoes = 0.12
-    public var style = 0.10
-    public var fit = 0.06
-    public var statement = 0.06
-    public var novelty = 0.12
-    /// Most points your reactions can add to or take from the total. Added on top of the 0...100 blend, so an outfit
-    /// scores the same with no profile as with a profile that has no opinion about it. Not capped at 100: good
-    /// outfits all score in the high 90s, and a cap would leave a like almost no room to count. The app shows a word,
-    /// not the number (`MatchRating`).
-    public var learnedPoints = 8.0
-    /// Most points the taste you stated (`StylePreferences`) can move an outfit up or down the ranking
-    /// (`ScoreBreakdown.ranked`). It never changes `total`: what you said reorders outfits, but an outfit is as good a
-    /// match, and as fit to pack, as it was.
-    public var statedPoints = 6.0
-
-    public init() {}
-}
-
 /// Each component is 0...1; `total` is the weighted blend on a 0...100 scale, moved by what was learned (`affinity`,
 /// where 0.5 is neutral), so it can land a little outside 0...100.
 public struct ScoreBreakdown: Equatable, Sendable {
@@ -36,6 +12,9 @@ public struct ScoreBreakdown: Equatable, Sendable {
     public var style: Double
     /// Whether the outfit is the right kit for an activity (run, hike, beach); 1 elsewhere. Scales the whole total.
     public var kit: Double
+    /// How well the mid layer sits under the jacket over it: 1 when it is no looser (or either is missing), 0.5 one
+    /// cut looser, 0 two or more. Moves `ranked` only, by up to `ScoreWeights.layerFitPoints`.
+    public var layerFit: Double
     public var fit: Double
     public var statement: Double
     public var affinity: Double
@@ -43,7 +22,8 @@ public struct ScoreBreakdown: Equatable, Sendable {
     public var preference: Double
     public var novelty: Double
     public var total: Double
-    /// What outfits are ordered by: `total`, moved by the stated taste. Equal to `total` with nothing stated.
+    /// What outfits are ordered by: `total`, moved by the stated taste and by a mid layer looser than its jacket.
+    /// Equal to `total` with nothing stated and no loose layer.
     public var ranked: Double
     /// The points of `ranked` that come from the fit the user said they like (or dislike, when negative): its share
     /// of the stated taste, plus the silhouette it isn't marked down for. 0 with no leaning. For saying why an
@@ -77,6 +57,7 @@ public struct OutfitScorer: Sendable {
             shoes: Self.shoePairing(outfit, occasion: context.occasion),
             style: Self.styleCoherence(core),
             kit: Rules.kitFit(outfit, occasion: context.occasion),
+            layerFit: Self.layerFit(outfit),
             fit: Self.fitBalance(outfit),
             statement: Self.statementBudget(core),
             affinity: context.profile?.affinityScore(core, on: context.date) ?? 0.5,
@@ -105,7 +86,7 @@ public struct OutfitScorer: Sendable {
         let preferences = context.profile?.preferences
         let taken = (1 - b.fit) * w.fit / sum * 100 * (0.85 + 0.15 * b.kit)
         let relief = preferences?.likesSilhouette(of: outfit) == true ? max(0, min(taken, w.statedPoints - stated)) : 0
-        b.ranked = blend + (2 * heeded - 1) * w.learnedPoints + stated + relief
+        b.ranked = blend + (2 * heeded - 1) * w.learnedPoints + stated + relief - w.layerFitPoints * (1 - b.layerFit)
         b.fitPoints = StylePreferences.fitShare * (preferences?.fitSignal(core) ?? 0) * w.statedPoints + relief
         b.fitLeaning = preferences?.fit
         return b
@@ -334,6 +315,17 @@ public struct OutfitScorer: Sendable {
         case ...1.5: 0.85
         case ...2.5: 0.5
         default: 0.2
+        }
+    }
+
+    /// A mid layer looser than the jacket over it bunches under it: Nadav saw a relaxed fleece suggested under a
+    /// regular work jacket. Only the mid layer is judged; a loose shirt under a regular jacket is fine.
+    public static func layerFit(_ outfit: Outfit) -> Double {
+        guard let layer = outfit.midLayer, let jacket = outfit.outerwear else { return 1 }
+        return switch layer.fit.looseness - jacket.fit.looseness {
+        case ...0: 1
+        case 1: 0.5
+        default: 0
         }
     }
 

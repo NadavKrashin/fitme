@@ -1572,6 +1572,36 @@ Codex, built by the Opus builder, read line by line here, reviewed again by Code
 - **Not verified:** 0.9.4 on a phone from TestFlight; a real studio photo through the production proxy (this build
   is the first that can make one); whether Apple's ITMS-90725 email stopped (Nadav's inbox).
 
+## Four changes from Nadav (2026-12-08)
+
+He asked for four things after 0.9.4: Celsius or Fahrenheit, several photos in one chat message, the same closet
+in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work jacket regular fit".
+
+- **Done: a mid layer looser than its jacket costs points in the order** (engine only; reasons in
+  [DECISIONS.md](DECISIONS.md)). A fleece, hoodie or sweater cut looser than the outerwear over it loses 3 points
+  (one cut) or 6 (two or more) from `ranked`, never from the match. A top is never judged: "a loose shirt can be
+  under a normal fit jacket". Set aside in the too-cold fallback and when choosing the clothes for a bag; days are
+  dressed from the bag with it.
+  - Four rounds with the builder, each after a Codex review: a hard rule would have removed his own 5° outfit; a
+    scaled score could drop the only warm outfit under the packer's cut-off; the points could put a colder outfit
+    first in the fallback; and they could change a carry-on's one coat.
+  - Checks here on the final code: `make lint test` (380 engine tests, 166 proxy, app tests) and
+    `make verify-release` passed. With the fix switched off, the tests written for it fail (tried for rounds 3
+    and 4).
+  - **Not verified:** on Nadav's own closet; the size (6 points) was measured only for the first build's 3%, which
+    is about the same; nothing was looked at in the Simulator (no screen changed).
+- **Next, in this order** (briefs are written; one builder at a time):
+  1. A line on any outfit that has such a stack ("The hoodie is cut looser than the coat over it.", plus "It's here
+     for its warmth." on a day colder than the closet). Nadav asked for it in a side chat the same day. "The only
+     outfit warm enough" isn't said: it can't be known from what's on screen.
+  2. Celsius or Fahrenheit: a choice in Settings → Temperature, following the phone until chosen; the engine,
+     stored data and prompts stay in Celsius.
+  3. Up to four photos in a chat message. The proxy's limit (`limits.chat.images`) goes first: staging by the
+     session, **production on Nadav's go-ahead**, before an app build that sends more than one.
+  4. The closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
+     (`AppDistributor.current`, iOS 17.4+), and "Import a closet file" in FitMe β only. It needs a production
+     release to be usable, and a line in Notes for Review (guideline 2.3.1, hidden features).
+
 ## Next steps, in order
 
 0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy

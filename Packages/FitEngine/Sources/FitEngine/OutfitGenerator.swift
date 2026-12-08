@@ -29,7 +29,7 @@ public struct OutfitGenerator: Sendable {
             extra.map { Finishing.mayStillSuit($0, partial, context: context) } ?? true
         }
         let search = { (context: OutfitContext, acceptingCold: Bool, tasteGuidesSearch: Bool) in
-            build(
+            (acceptingCold ? withoutLayerPoints : self).build(
                 from: closet,
                 context: context,
                 mustInclude: clothing,
@@ -49,7 +49,7 @@ public struct OutfitGenerator: Sendable {
                 .sorted(by: Self.ranking(on: context.date))
         }
         // With nothing warm enough, the warmest come first whatever was stated: taste is set aside for the day, so
-        // it can't pick a colder outfit for its color.
+        // it can't pick a colder outfit for its color, and so are the layer points, for its cut.
         let offered = candidates.isEmpty
             ? Self.warmest(of: search(context.withoutStatedTaste, true, false)) : candidates
         return Self.diversified(offered, limit: limit)
@@ -59,8 +59,8 @@ public struct OutfitGenerator: Sendable {
     /// When nothing in the pool is warm enough for the day, the warmest outfits that are right in every other way,
     /// marked `isWarmEnough == false` so the app can say a coat is missing. While packing, only for days nothing in the
     /// closet dresses, or a bag would stop growing before it has something warm. `usable` filters before the warmest
-    /// are chosen, so a warmer outfit that can't be used doesn't hide the ones that can. Stated taste is set aside,
-    /// as on Today's cold days: it must not put a colder outfit first for its color or its cut.
+    /// are chosen, so a warmer outfit that can't be used doesn't hide the ones that can. Stated taste and the layer
+    /// points are set aside, as on Today's cold days: they must not put a colder outfit first for its color or its cut.
     func warmestFallback(
         from pool: [Item],
         context: OutfitContext,
@@ -69,7 +69,7 @@ public struct OutfitGenerator: Sendable {
         where usable: (Outfit) -> Bool = { _ in true }
     ) -> [ScoredOutfit] {
         Self.warmest(
-            of: build(
+            of: withoutLayerPoints.build(
                 from: pool,
                 context: context.withoutStatedTaste,
                 mustInclude: mustInclude,
@@ -78,6 +78,14 @@ public struct OutfitGenerator: Sendable {
             )
             .filter { usable($0.outfit) }
         )
+    }
+
+    /// The same search, ordered without the points a mid layer looser than its jacket costs
+    /// (`ScoreWeights.layerFitPoints`): for when the order must not cost warmth or a day's outfit.
+    var withoutLayerPoints: OutfitGenerator {
+        var plain = self
+        plain.scorer.weights.layerFitPoints = 0
+        return plain
     }
 
     /// The warmest of outfits that are all too cold for the day, marked as not warm enough.

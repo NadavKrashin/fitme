@@ -5,6 +5,11 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **A fleece that's looser than the jacket over it counts against an outfit.** A relaxed fleece, hoodie or sweater
+  under a regular jacket bunches, so an outfit that layers them the other way round is suggested ahead of one that's
+  otherwise as good. It's still suggested when it's the only combination warm enough for the day, and it doesn't
+  change what a trip packs. A loose shirt or tee under a jacket isn't affected.
+
 ## [0.9.4] - 2026-12-08
 
 - **Studio photos.** Take a photo of a piece wherever it lies, on the bed, in poor light, crumpled, and FitMe makes

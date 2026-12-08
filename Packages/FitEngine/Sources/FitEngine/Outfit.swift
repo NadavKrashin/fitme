@@ -94,7 +94,8 @@ public struct ScoredOutfit: Identifiable, Hashable, Sendable {
         breakdown.total
     }
 
-    /// What it's ordered by among other outfits: the score, moved by the taste the user stated.
+    /// What it's ordered by among other outfits: the score, moved by the taste the user stated and by a mid layer
+    /// looser than the jacket over it.
     public var rankScore: Double {
         breakdown.ranked
     }

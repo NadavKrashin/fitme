@@ -48,13 +48,17 @@ public struct PackingOptimizer: Sendable {
         // item limit; what isn't clothing joins the bag afterwards.
         let mustPack = brought.filter(\.category.isCore)
 
+        // The bag is chosen without the layer points and the days are dressed from it with them. A coat chosen for
+        // how one day's layer sits under it can use up the only coat warm enough for another day (a carry-on's one
+        // coat), and a day dressed too cold still counts as dressed, so no retry would notice.
+        let bagger = PackingOptimizer(generator: generator.withoutLayerPoints, options: options)
         // First aim for the rain gear the closet has; then plan with what made it into the bag (the limits may
         // keep some out) and keep packing for those days, so every slot still gets its own top.
-        var capsule = grow(mustPack, plan: base.requiringRainGear(from: closet), candidates: candidates)
+        var capsule = bagger.grow(mustPack, plan: base.requiringRainGear(from: closet), candidates: candidates)
         let wearable = base.requiringRainGear(from: capsule)
-        capsule = grow(capsule, plan: wearable, candidates: candidates)
-        capsule = pruned(capsule, plan: wearable)
-        capsule = withWarmestForTheCold(capsule, plan: wearable, candidates: candidates)
+        capsule = bagger.grow(capsule, plan: wearable, candidates: candidates)
+        capsule = bagger.pruned(capsule, plan: wearable)
+        capsule = bagger.withWarmestForTheCold(capsule, plan: wearable, candidates: candidates)
         var clothed = assemble(capsule: capsule, trip: trip, plan: wearable, closet: candidates)
         clothed.items += brought.filter { !$0.category.isCore }
         return finished(clothed, trip: trip, profile: profile, choosingFrom: closet.filter(\.category.isExtra))
