@@ -49,6 +49,9 @@ struct WearSoonCard: View {
                 .font(Theme.title(17))
                 .foregroundStyle(Theme.ink)
             OutfitPiecesCaption(outfit: outfit)
+            if let layerNote = StyleSummary.layerNote(for: outfit) {
+                LayerNoteLine(text: layerNote)
+            }
             HStack(spacing: 10) {
                 Button("Use this outfit") { model.useOffer(for: item, closet: closet) }
                     .buttonStyle(.pill(.primary))

@@ -5,6 +5,23 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-08: The loose-layer note says what's known, not why the outfit won
+
+- **Context:** Nadav, the same day: "can we add a note to the user when a fit cost is ignored when there are not
+  enough warm fits". He chose a note tied to the outfit: shown on any suggested or packed outfit whose mid layer is
+  looser than its jacket.
+- **One line, from the engine's own answer** (`StyleSummary.layerNote`, which asks `OutfitScorer.layerFit`): "The
+  hoodie is cut looser than the coat over it."
+- **A reason only where it's true.** "It's here for its warmth." is added only for an outfit from the too-cold
+  fallback, which picks by warmth. The draft he saw also had "the only outfit warm enough" for other days. It isn't
+  said: a better-fitting warm outfit can be outside the five on screen, lost to variety or hidden with ✕, and the
+  exact answer needs a second, unpruned search (Codex, on the plan). Not on trips either: an outfit there may be
+  one he swapped in.
+- **Where:** Today's cards (suggestions, a stylist's pick, "Outfits with this"), a trip's day card, "New in your
+  bag". Not the chat's cards, saved outfits, outfit detail, swap sheets or "Today you're wearing".
+
+---
+
 ### 2026-12-08: A mid layer looser than its jacket costs points in the order, not a rule
 
 - **Context:** Nadav saw a relaxed fleece suggested under a regular work jacket: "How does a fleece relaxed fit can

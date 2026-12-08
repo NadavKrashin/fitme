@@ -92,6 +92,8 @@ struct OutfitCard: View {
     var reason: String?
     /// What the user said that counted for this outfit ("Favored for its relaxed fit").
     var tasteNote: String?
+    /// A mid layer cut looser than the jacket over it (`StyleSummary.layerNote`).
+    var layerNote: String?
     var isSaved = false
     /// Today's wear of this outfit, when it's what the user is wearing: a photo of them in it can be kept with it.
     var wornToday: WearEntry?
@@ -142,6 +144,11 @@ struct OutfitCard: View {
                         .padding(.vertical, 5)
                         .background(Theme.butter, in: .capsule)
                 }
+            }
+
+            // Below the rating's column, so at large text sizes it wraps over the card's whole width.
+            if let layerNote {
+                LayerNoteLine(text: layerNote)
             }
 
             if let reason {
@@ -226,6 +233,24 @@ extension View {
         } message: {
             Text("The photo of you in this outfit is deleted with it.")
         }
+    }
+}
+
+/// A mid layer cut looser than the jacket over it, under an outfit's pieces. It informs rather than praises, so it
+/// doesn't wear a taste note's green checkmark.
+struct LayerNoteLine: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "info.circle")
+                .accessibilityHidden(true)
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.inkMuted)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -72,6 +72,18 @@ enum StyleSummary {
         return "Matches the \(leaning.title.lowercased()) fit you like"
     }
 
+    /// Under an outfit whose mid layer is cut looser than the jacket over it: the engine counts that against the
+    /// outfit, but still suggests it when it ranks well enough or is the warmest the closet has. Whether it's looser
+    /// is the engine's call (`OutfitScorer.layerFit`). The warmth reason is given only for an outfit from the
+    /// too-cold fallback, which picks by warmth; on any other day nothing on screen says why it was chosen.
+    static func layerNote(for outfit: Outfit, isWarmEnough: Bool = true) -> String? {
+        guard let layer = outfit.midLayer, let jacket = outfit.outerwear, OutfitScorer.layerFit(outfit) < 1 else {
+            return nil
+        }
+        let note = "The \(layer.name.lowercased()) is cut looser than the \(jacket.name.lowercased()) over it."
+        return isWarmEnough ? note : note + " It's here for its warmth."
+    }
+
     /// The clothes in the order the fit list shows them. A piece already listed (`keeping`) stays where it is, so
     /// a row doesn't move when its fit is changed; one no longer in the closet, or no longer clothing, drops out.
     /// New pieces follow: the ones tagged Regular first (nobody may have looked at them), tops and bottoms before

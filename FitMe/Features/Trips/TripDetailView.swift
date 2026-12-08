@@ -284,6 +284,10 @@ private struct TripOutfitCard: View {
                     .font(Theme.title(17))
                     .foregroundStyle(Theme.ink)
                 OutfitPiecesCaption(outfit: scored.outfit)
+                // Never the warmth reason here: the outfit may be one swapped in by hand, not picked for warmth.
+                if let layerNote = StyleSummary.layerNote(for: scored.outfit) {
+                    LayerNoteLine(text: layerNote)
+                }
                 if planned.repeatsAPiece {
                     Badge(text: "Repeats a top", tint: (Theme.butter, Theme.butterInk))
                 }

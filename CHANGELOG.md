@@ -9,6 +9,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
   under a regular jacket bunches, so an outfit that layers them the other way round is suggested ahead of one that's
   otherwise as good. It's still suggested when it's the only combination warm enough for the day, and it doesn't
   change what a trip packs. A loose shirt or tee under a jacket isn't affected.
+- **An outfit says when its layer is cut looser than the jacket over it.** One line under the outfit on Today and on
+  a trip's days: "The hoodie is cut looser than the coat over it." On a day colder than anything in your closet it
+  adds "It's here for its warmth."
 
 ## [0.9.4] - 2026-12-08
 

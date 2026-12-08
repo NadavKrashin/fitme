@@ -225,6 +225,7 @@ private struct OutfitPlanner: View {
             // Not on a stylist's pick: its line there is the stylist's reason.
             tasteNote: reason == nil
                 ? StyleSummary.fitNote(for: outfit.breakdown, leaning: profile.preferences.fit) : nil,
+            layerNote: StyleSummary.layerNote(for: outfit.outfit, isWarmEnough: outfit.isWarmEnough),
             isSaved: isSaved,
             wornToday: worn,
             onToggleSave: { model.toggleSaved(outfit, isSaved: isSaved, recorder: recorder) },

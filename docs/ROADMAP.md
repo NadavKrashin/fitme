@@ -237,6 +237,7 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
 
 - [x] A fleece looser than the jacket over it counts against an outfit in the order (a loose shirt under a
       jacket is left alone; a trip's bag is chosen as before)
+- [x] A line on an outfit whose layer is cut looser than its jacket (Today, trip days, "New in your bag")
 - [ ] Celsius or Fahrenheit, chosen in Settings
 - [ ] Several photos in one chat message (up to four)
 - [ ] The same closet in FitMe β as in FitForMe: an export file, shown in FitForMe only on TestFlight installs,

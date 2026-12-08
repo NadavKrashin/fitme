@@ -1590,15 +1590,25 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
     and 4).
   - **Not verified:** on Nadav's own closet; the size (6 points) was measured only for the first build's 3%, which
     is about the same; nothing was looked at in the Simulator (no screen changed).
+- **Done: a line on any outfit that has such a stack** (Nadav asked in a side chat the same day; reasons in
+  [DECISIONS.md](DECISIONS.md)). "The hoodie is cut looser than the coat over it.", plus "It's here for its
+  warmth." on Today when nothing in the closet is warm enough. On Today's cards, a trip's day card and "New in
+  your bag".
+  - Checks here: `make lint test` (380 engine, 166 proxy, app tests with the 5 new ones) and `make verify-release`
+    passed. Seen in the Simulator on a suggestion card ("Outfits with this") and on a trip's days, at the default
+    and a large text size, after setting the demo fleece to Oversized.
+  - **Not verified:** the warmth sentence on screen (the demo closet always has something warm enough; a test
+    covers it), "New in your bag", a stylist's pick carrying the line, and VoiceOver.
+  - Set aside from Codex's review: a Hebrew piece name that starts with a number is ordered wrongly inside the
+    English sentence (true of every sentence that names a piece; no name is isolated anywhere yet); the warmth
+    sentence also shows in "Outfits with this" (it's true there too); "Today you're wearing" has no line (it isn't
+    a suggestion).
 - **Next, in this order** (briefs are written; one builder at a time):
-  1. A line on any outfit that has such a stack ("The hoodie is cut looser than the coat over it.", plus "It's here
-     for its warmth." on a day colder than the closet). Nadav asked for it in a side chat the same day. "The only
-     outfit warm enough" isn't said: it can't be known from what's on screen.
-  2. Celsius or Fahrenheit: a choice in Settings → Temperature, following the phone until chosen; the engine,
+  1. Celsius or Fahrenheit: a choice in Settings → Temperature, following the phone until chosen; the engine,
      stored data and prompts stay in Celsius.
-  3. Up to four photos in a chat message. The proxy's limit (`limits.chat.images`) goes first: staging by the
+  2. Up to four photos in a chat message. The proxy's limit (`limits.chat.images`) goes first: staging by the
      session, **production on Nadav's go-ahead**, before an app build that sends more than one.
-  4. The closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
+  3. The closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
      (`AppDistributor.current`, iOS 17.4+), and "Import a closet file" in FitMe β only. It needs a production
      release to be usable, and a line in Notes for Review (guideline 2.3.1, hidden features).
 
