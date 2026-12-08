@@ -15,8 +15,8 @@ struct ScreenshotStylistChatTests {
     @Test func itsOutfitsAreDemoPiecesThatHoldTogether() async throws {
         let chat = ScreenshotStylistChat()
 
-        let asked = try await chat.reply(to: "Dinner?", photo: nil, history: [], brief: brief())
-        let photo = try await chat.reply(to: "", photo: Data([1]), history: [], brief: brief())
+        let asked = try await chat.reply(to: "Dinner?", photos: [], history: [], brief: brief())
+        let photo = try await chat.reply(to: "", photos: [Data([1])], history: [], brief: brief())
 
         // Every id is in the demo closet, and none was left out of its outfit.
         #expect(asked.outfits.map(\.outfit.allItems.count) == ScreenshotStylistChat.outfits.map(\.ids.count))
@@ -31,8 +31,8 @@ struct ScreenshotStylistChatTests {
     @Test func aHebrewMessageGetsHebrewWords() async throws {
         let chat = ScreenshotStylistChat()
 
-        let hebrew = try await chat.reply(to: "מה ללבוש לארוחת ערב?", photo: nil, history: [], brief: brief())
-        let english = try await chat.reply(to: "Dinner?", photo: nil, history: [], brief: brief())
+        let hebrew = try await chat.reply(to: "מה ללבוש לארוחת ערב?", photos: [], history: [], brief: brief())
+        let english = try await chat.reply(to: "Dinner?", photos: [], history: [], brief: brief())
 
         #expect(hebrew.text == "שתי אפשרויות לארוחת ערב רגועה: אחת קצת יותר מסודרת ואחת קלילה. כמה קר יהיה בערב?")
         #expect(hebrew.outfits.map(\.why) == [
@@ -43,7 +43,7 @@ struct ScreenshotStylistChatTests {
         #expect(hebrew.outfits.map(\.occasion) == english.outfits.map(\.occasion))
         #expect(english.text == "Two that work tonight: one dressed up a little, one easy.")
         // Right to left isn't Hebrew: Arabic gets the English answer.
-        let arabic = try await chat.reply(to: "ماذا ألبس الليلة؟", photo: nil, history: [], brief: brief())
+        let arabic = try await chat.reply(to: "ماذا ألبس الليلة؟", photos: [], history: [], brief: brief())
         #expect(arabic.text == english.text)
         #expect(arabic.outfits.map(\.why) == english.outfits.map(\.why))
         #expect(english.outfits.map(\.why) == ScreenshotStylistChat.outfits.map(\.why))

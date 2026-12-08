@@ -12,7 +12,7 @@ counts qualify.
 
 | Data type (Apple's name) | Collected because | Linked to the user? | Used for tracking? | Purpose |
 |---|---|---|---|---|
-| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); a photo the user attaches in the stylist chat, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo, and sent with that studio photo to Anthropic to check it's the same piece (only after they allow studio photos) | No | No | App Functionality |
+| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); photos the user attaches in the stylist chat, up to four with one message, all sent again when a failed message is retried, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo, and sent with that studio photo to Anthropic to check it's the same piece (only after they allow studio photos) | No | No | App Functionality |
 | Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat; a new piece's name and kind, sent to Google with its photo | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
 | Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |
@@ -23,7 +23,7 @@ diagnostics (crash reports reach the developer only through Apple, if the user s
 calendar data (read on the device only), and photos of the user in an outfit they wore (kept on the device with
 the wear; no request carries them).
 
-**The stylist chat (2026-12-04)** sends more than the other AI features: the user's own words, and a photo that may
+**The stylist chat (2026-12-04)** sends more than the other AI features: the user's own words, and photos that may
 show them. Both data types were already declared, so the answers above keep their rows; the reasons are extended.
 The chat has its own permission (`ChatConsentView`), asked before the first message, also from people who already
 allowed Claude.

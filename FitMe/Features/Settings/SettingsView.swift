@@ -75,7 +75,7 @@ private struct AIConsentSection: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Stylist chat")
-                    Text("What you write and any photo you attach go to Claude.")
+                    Text("What you write and any photos you attach go to Claude.")
                         .font(.footnote)
                         .foregroundStyle(Theme.inkMuted)
                 }

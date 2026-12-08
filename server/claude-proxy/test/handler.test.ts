@@ -228,6 +228,24 @@ describe("the proxy", () => {
     expect(response.headers.get("x-fitme-remaining")).toBe("2");
   });
 
+  it("serves four photos at the app's size limit in one chat message, as one use", async () => {
+    // The app sends at most four photos of 700,000 bytes each (ChatPhoto.maxBytes): 933,336 base64 characters
+    // apiece. With the longest system prompt and text the chat allows, the body must still fit under maxBodyBytes.
+    const photo = { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "/9j/" + "A".repeat(933_332) } };
+    const fourPhotos = JSON.stringify({
+      ...JSON.parse(body),
+      system: "s".repeat(40_000),
+      messages: [{ role: "user", content: [{ type: "text", text: "t".repeat(40_000) }, photo, photo, photo, photo] }],
+    });
+    expect(new TextEncoder().encode(fourPhotos).length).toBeLessThan(config().maxBodyBytes);
+
+    const staging = server(config({ unattestedAllowance: { tag: 9, stylist: 9, bag: 9, chat: 3 } }));
+    const response = await staging.fetch(messages({ "x-fitme-install-id": installId, "x-fitme-feature": "chat" }, fourPhotos));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-fitme-remaining")).toBe("2");
+    expect(staging.deps.callClaude).toHaveBeenCalledTimes(1);
+  });
+
   it("issues challenges that it accepts", async () => {
     const challenge = await makeChallenge("test secret");
     expect(challenge.length).toBeGreaterThan(40);

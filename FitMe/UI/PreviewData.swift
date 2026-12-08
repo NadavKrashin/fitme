@@ -216,7 +216,7 @@ struct PreviewStylist: OutfitStylist {
 
 /// Answers with canned words and one outfit from the closet it's given: its first top, bottom and shoes.
 struct PreviewStylistChat: StylistChat {
-    func reply(to _: String, photo: Data?, history _: [ChatExchange], brief: ChatBrief) async throws -> ChatReply {
+    func reply(to _: String, photos: [Data], history _: [ChatExchange], brief: ChatBrief) async throws -> ChatReply {
         let pieces = NumberedCloset(brief.closet).pieces
         let outfit = Outfit(items: [ItemCategory.top, .bottom, .shoes].compactMap { category in
             pieces.first { $0.category == category }
@@ -226,7 +226,7 @@ struct PreviewStylistChat: StylistChat {
             : []
         return ChatReply(
             text: "The navy and white work well together. For tonight, try this:",
-            photoDescription: photo == nil ? nil : "Navy crew tee, dark jeans, white sneakers",
+            photoDescription: photos.isEmpty ? nil : "Navy crew tee, dark jeans, white sneakers",
             outfits: outfits
         )
     }

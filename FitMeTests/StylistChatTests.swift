@@ -56,7 +56,7 @@ struct StylistChatTests {
     /// Sends one message through the real client and returns the request it made, as JSON.
     private func sent(
         _ message: String = "Something for dinner?",
-        photo: Data? = nil,
+        photos: [Data] = [],
         history: [ChatExchange] = [],
         brief: ChatBrief? = nil
     ) async throws -> (request: URLRequest, json: [String: Any]) {
@@ -65,7 +65,7 @@ struct StylistChatTests {
             access: OwnKeyAccess(apiKey: { "sk-test" }),
             transport: transport
         ))
-        _ = try await chat.reply(to: message, photo: photo, history: history, brief: brief ?? self.brief())
+        _ = try await chat.reply(to: message, photos: photos, history: history, brief: brief ?? self.brief())
         let request = try #require(await transport.requests.first)
         let body = try #require(request.httpBody)
         return try (request, #require(JSONSerialization.jsonObject(with: body) as? [String: Any]))
@@ -116,6 +116,7 @@ struct StylistChatTests {
     /// The prompt names the words a photo sent alone carries, from the same constant, so the two can't drift.
     @Test func thePromptKnowsThePhotoOnlyText() {
         #expect(ClaudeStylistChat.instructions.contains("\"\(ChatExchange.photoOnlyText)\""))
+        #expect(ClaudeStylistChat.instructions.contains("\"\(ChatExchange.photosOnlyText)\""))
     }
 
     @Test func anEmptyClosetIsSaid() async throws {
@@ -167,7 +168,7 @@ struct StylistChatTests {
 
     @Test func thePhotoGoesOnlyWithTheNewMessage() async throws {
         let history = [ChatExchange(user: "Hi", stylist: "Hello.")]
-        let sentMessages = try await messages(sent("How's this?", photo: Data([0xFF, 0xD8]), history: history).json)
+        let sentMessages = try await messages(sent("How's this?", photos: [Data([0xFF, 0xD8])], history: history).json)
 
         #expect(sentMessages.map { $0["role"] as? String } == ["user", "assistant", "user"])
         #expect(sentMessages.map(text) == ["Hi", "Hello.", "How's this?"])
@@ -178,9 +179,71 @@ struct StylistChatTests {
     }
 
     @Test func aPhotoAloneCarriesTheFixedText() async throws {
-        let last = try #require(try await messages(sent("  ", photo: Data([0xFF, 0xD8])).json).last)
+        let last = try #require(try await messages(sent("  ", photos: [Data([0xFF, 0xD8])]).json).last)
         #expect(types(last) == ["text", "image"])
         #expect(text(last) == ChatExchange.photoOnlyText)
+    }
+
+    /// Several photos each follow their number, as the prompt and the answer's "Photo 1: …" name them.
+    @Test func fourPhotosFollowTheTextEachAfterItsNumber() async throws {
+        let four = (1 ... 4).map { Data([0xFF, 0xD8, 0xFF, $0]) }
+        let last = try #require(try await messages(sent("Which is best?", photos: four).json).last)
+
+        #expect(types(last) == ["text", "text", "image", "text", "image", "text", "image", "text", "image"])
+        let blocks = last["content"] as? [[String: Any]] ?? []
+        #expect(blocks.compactMap { $0["text"] as? String }
+            == ["Which is best?", "Photo 1:", "Photo 2:", "Photo 3:", "Photo 4:"])
+        let sources = (last["content"] as? [[String: Any]] ?? []).compactMap { $0["source"] as? [String: Any] }
+        #expect(sources.compactMap { $0["data"] as? String } == four.map { $0.base64EncodedString() })
+    }
+
+    @Test func photosAloneCarryThePluralText() async throws {
+        let last = try #require(try await messages(sent("", photos: [Data([0xFF, 0xD8]), Data([0xFF, 0xD9])]).json)
+            .last)
+        #expect(text(last) == ChatExchange.photosOnlyText)
+        #expect(ChatExchange.photoOnlyText(photos: 1) == "What do you think of what I'm wearing?")
+        #expect(ChatExchange.photoOnlyText(photos: 2) == "What do you think of what I'm wearing in these photos?")
+    }
+
+    /// Four photos at the most `ChatPhoto` makes, with the longest system prompt and text the chat sends: the body
+    /// the client signs must fit under the proxy's cap (`maxBodyBytes`, 4,500,000 bytes), or the message could
+    /// never be sent.
+    @Test func fourPhotosAtTheirLargestFitUnderTheProxysBodyCap() async throws {
+        // Every byte value in turn, so the base64 holds its share of "/", which JSON writes as two characters.
+        let four = (0 ..< 4).map { photo in
+            Data([0xFF, 0xD8, 0xFF] + (3 ..< ChatPhoto.maxBytes).map { UInt8(truncatingIfNeeded: $0 &* 167 &+ photo) })
+        }
+        // Names in Hebrew: two bytes each in UTF-8 where the proxy counts one.
+        let name = String(repeating: "חולצה ", count: 15)
+        let many = (1 ... 200).map { Self.piece("\(name)\($0)", .top, "#1F2A44") }
+        let longest = ChatBrief(
+            closet: many,
+            preferences: StylePreferences(
+                lovedColors: Set(ColorFamily.allCases).filter { $0.rawValue < "m" },
+                avoidedColors: Set(ColorFamily.allCases).filter { $0.rawValue >= "m" },
+                styles: Set(StyleTag.allCases),
+                fit: .relaxed
+            ),
+            temperatureFeel: .runsVeryCold,
+            temperatureUnit: .fahrenheit,
+            weather: Weather(feelsLikeC: -12, precipitationChance: 0.9, dayRange: -15 ... -2),
+            today: today
+        )
+        let words = String(repeating: "ש", count: 2000)
+        // The longest message the chat lets be typed (`ChatModel.maxLength`), and ten exchanges that just fit the
+        // text budget beside it.
+        let exchange = ChatExchange(user: words, stylist: String(repeating: "ת", count: 1400))
+        let history = Array(repeating: exchange, count: ClaudeStylistChat.maxExchanges)
+
+        let (request, json) = try await sent(words, photos: four, history: history, brief: longest)
+        let body = try #require(request.httpBody)
+
+        // At the limits: every exchange kept, and the closet filling its budget.
+        #expect(try messages(json).count == 21)
+        #expect(try #require(json["system"] as? String).utf16.count > ClaudeStylistChat.closetBudget)
+        #expect(try types(#require(try messages(json).last))
+            == ["text", "text", "image", "text", "image", "text", "image", "text", "image"])
+        #expect(body.count < 4_500_000, "\(body.count) bytes")
     }
 
     @Test func historyOverTheBudgetLosesItsOldestExchanges() async throws {
@@ -238,7 +301,7 @@ struct StylistChatTests {
         ))
 
         await #expect(throws: StylistChatError.emptyMessage) {
-            try await chat.reply(to: " \n ", photo: nil, history: [], brief: brief())
+            try await chat.reply(to: " \n ", photos: [], history: [], brief: brief())
         }
         #expect(await transport.requests.isEmpty)
     }
@@ -252,7 +315,7 @@ struct StylistChatTests {
         let tooLong = String(repeating: "a", count: ClaudeStylistChat.textBudget + 1)
 
         await #expect(throws: StylistChatError.messageTooLong) {
-            try await chat.reply(to: tooLong, photo: nil, history: [], brief: brief())
+            try await chat.reply(to: tooLong, photos: [], history: [], brief: brief())
         }
         #expect(await transport.requests.isEmpty)
     }
@@ -375,7 +438,7 @@ extension StylistChatTests {
             transport: RecordingTransport(body: messagesResponse(text: answer))
         ))
 
-        let reply = try await chat.reply(to: "Work tomorrow?", photo: nil, history: [], brief: brief())
+        let reply = try await chat.reply(to: "Work tomorrow?", photos: [], history: [], brief: brief())
 
         #expect(reply.text == "The oxford.")
         #expect(reply.outfits.map(\.outfit) == [Outfit(items: [shirt, chinos, loafers])])

@@ -239,7 +239,7 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
       jacket is left alone; a trip's bag is chosen as before)
 - [x] A line on an outfit whose layer is cut looser than its jacket (Today, trip days, "New in your bag")
 - [x] Celsius or Fahrenheit, chosen in Settings (follows the phone until picked)
-- [ ] Several photos in one chat message (up to four)
+- [x] Several photos in one chat message (up to four)
 - [ ] The same closet in FitMe β as in FitForMe: an export file, shown in FitForMe only on TestFlight installs,
       and an import in FitMe β
 

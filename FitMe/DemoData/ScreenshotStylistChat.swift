@@ -45,11 +45,19 @@ struct ScreenshotStylistChat: StylistChat {
 
     func reply(
         to message: String,
-        photo: Data?,
+        photos: [Data],
         history _: [ChatExchange],
         brief: ChatBrief
     ) async throws -> ChatReply {
-        if photo != nil {
+        if photos.count > 1 {
+            return ChatReply(
+                text: "The first is the sharpest; the others are easy and work for the weekend.",
+                photoDescription: (1 ... photos.count).map { "Photo \($0): grey tee, dark jeans, white sneakers" }
+                    .joined(separator: "; "),
+                outfits: []
+            )
+        }
+        if !photos.isEmpty {
             return ChatReply(
                 text: "The fit is good and the colors are calm. To dress it up, swap the tee for a collared shirt.",
                 photoDescription: "Grey tee, dark jeans, white sneakers",

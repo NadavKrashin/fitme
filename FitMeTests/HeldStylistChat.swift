@@ -7,7 +7,7 @@ import os
 final class HeldStylistChat: StylistChat, Sendable {
     struct Call {
         let message: String
-        let photo: Data?
+        let photos: [Data]
         let history: [ChatExchange]
         let brief: ChatBrief
     }
@@ -66,10 +66,15 @@ final class HeldStylistChat: StylistChat, Sendable {
         callWaiters.forEach { $0.resume() }
     }
 
-    func reply(to message: String, photo: Data?, history: [ChatExchange], brief: ChatBrief) async throws -> ChatReply {
+    func reply(
+        to message: String,
+        photos: [Data],
+        history: [ChatExchange],
+        brief: ChatBrief
+    ) async throws -> ChatReply {
         await withCheckedContinuation { continuation in
             let (passes, reached) = state.withLockUnchecked { state in
-                state.calls.append(Call(message: message, photo: photo, history: history, brief: brief))
+                state.calls.append(Call(message: message, photos: photos, history: history, brief: brief))
                 if state.isHeld {
                     state.waiting.append(continuation)
                 }

@@ -140,7 +140,7 @@ struct ChatConversation: View {
             ForEach(Self.starters, id: \.self) { starter in
                 Button(starter) {
                     isWriting = false
-                    Task { await model.send(starter, photo: nil, brief: brief) }
+                    Task { await model.send(starter, photos: [], brief: brief) }
                 }
                 .buttonStyle(.pill(.quiet))
                 .disabled(!model.canSend)
@@ -148,7 +148,7 @@ struct ChatConversation: View {
             // The source dialog is anchored to the button that opens it.
             Button("Send a photo of what I'm wearing") { isChoosingStarterPhoto = true }
                 .buttonStyle(.pill(.quiet))
-                .disabled(!model.canSend)
+                .disabled(!model.canAttach)
                 .chatPhotoSource(isPresented: $isChoosingStarterPhoto, model: model)
         }
         .card()

@@ -14,6 +14,9 @@ final class ChatModel {
     static let maxLength = 2000
     /// The earlier exchanges sent with a message.
     static let historyLength = 10
+    /// The most photos one message carries: the proxy's limit for a chat request, which four photos at
+    /// `ChatPhoto.maxBytes` fit in.
+    static let maxPhotos = 4
 
     /// The conversation, oldest first.
     private(set) var messages: [ChatMessage] = []
@@ -23,21 +26,15 @@ final class ChatModel {
     /// What the user is writing. Kept here, not on the screen: it stays until the message is stored, and goes with
     /// the conversation on "New chat".
     var draft = ""
-    /// The photo ready to go with the next message.
-    private(set) var attachment: Data?
-    /// The attachment decoded once, for the composer to show: decoding it on every keystroke is slow.
-    private(set) var attachmentPreview: UIImage?
-    private(set) var isPreparingPhoto = false
+    /// The photos for the next message, in the order picked; some may still be preparing.
+    private(set) var attachments: [ChatAttachment] = []
 
     private let context: ModelContext
     private let stylist: any StylistChat
     private let consent: AIConsentModel
     private let now: () -> Date
-    /// Counts conversations: "New chat" raises it, so an answer or a photo that arrives for a cleared one is dropped.
+    /// Counts conversations: "New chat" raises it, so an answer that arrives for a cleared one is dropped.
     private var conversation = 0
-    /// Counts what was asked of the attachment: a photo still being prepared when another was chosen, or it was
-    /// removed, is dropped.
-    private var attachmentRequest = 0
     /// The request for the turn on its way, so "New chat" can stop it before a deleted message is sent.
     private var turnInFlight: Task<ChatReply, any Error>?
 
@@ -66,13 +63,27 @@ final class ChatModel {
         pending.map { _ in failure ?? .notSent }
     }
 
-    /// Not while a photo is being prepared: the message would go with the photo it replaces, or none.
+    /// Not while a photo is being prepared: the message would go without it.
     var canSend: Bool {
         consent.chatMaySend && !isWaiting && pending == nil && !isPreparingPhoto
     }
 
+    var isPreparingPhoto: Bool {
+        attachments.contains { $0.photo == nil }
+    }
+
+    /// How many more photos the next message can carry.
+    var photosLeft: Int {
+        Self.maxPhotos - attachments.count
+    }
+
+    /// Another photo can be picked, also while others are still preparing: each keeps the place it was picked in.
+    var canAttach: Bool {
+        consent.chatMaySend && !isWaiting && pending == nil && photosLeft > 0
+    }
+
     var hasDraftToSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || attachment != nil
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
     }
 
     /// Whether Retry is offered: there's a pending message, and sending it again can help.
@@ -82,21 +93,22 @@ final class ChatModel {
 
     // MARK: Sending
 
-    /// Sends what's written, with the attachment. Both are cleared once the message is stored, and only then: a
-    /// message that couldn't be stored is still there to send.
+    /// Sends what's written, with the photos attached. Both are cleared once the message is stored, and only then:
+    /// a message that couldn't be stored is still there to send.
     func sendDraft(brief: ChatBrief) async {
-        await send(draft, photo: attachment, brief: brief) {
+        await send(draft, photos: attachments.compactMap(\.photo), brief: brief) {
             draft = ""
-            removeAttachment()
+            attachments = []
         }
     }
 
-    /// Stores the user's message, then asks the stylist. `text` is trimmed and cut at `maxLength`; `photo` is one
-    /// prepared by `ChatPhoto`. `onStored` runs once the message is kept, before the stylist is asked.
-    func send(_ text: String, photo: Data?, brief: ChatBrief, onStored: () -> Void = {}) async {
+    /// Stores the user's message, then asks the stylist. `text` is trimmed and cut at `maxLength`; `photos` are
+    /// prepared by `ChatPhoto`, at most `maxPhotos`. `onStored` runs once the message is kept, before the stylist
+    /// is asked.
+    func send(_ text: String, photos: [Data], brief: ChatBrief, onStored: () -> Void = {}) async {
         let words = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxLength))
-        guard canSend, !words.isEmpty || photo != nil else { return }
-        let message = ChatMessage(order: nextOrder, author: .user, text: words, photo: photo, createdAt: now())
+        guard canSend, !words.isEmpty || !photos.isEmpty, photos.count <= Self.maxPhotos else { return }
+        let message = ChatMessage(order: nextOrder, author: .user, text: words, photos: photos, createdAt: now())
         context.insert(message)
         guard save() else { return }
         onStored()
@@ -119,7 +131,8 @@ final class ChatModel {
         reload()
     }
 
-    /// "New chat": deletes every message and its photo. An answer still on its way is dropped when it arrives.
+    /// "New chat": deletes every message and its photos, and the photos attached or still preparing. An answer
+    /// still on its way is dropped when it arrives.
     func clear() {
         turnInFlight?.cancel()
         turnInFlight = nil
@@ -127,7 +140,7 @@ final class ChatModel {
         isWaiting = false
         failure = nil
         draft = ""
-        removeAttachment()
+        attachments = []
         for message in messages {
             context.delete(message)
         }
@@ -148,8 +161,8 @@ final class ChatModel {
             weather: brief.weather,
             today: brief.today
         )
-        let (text, photo, stylist) = (message.text, message.photo, stylist)
-        let turn = Task { try await stylist.reply(to: text, photo: photo, history: history, brief: ordered) }
+        let (text, photos, stylist) = (message.text, message.photos, stylist)
+        let turn = Task { try await stylist.reply(to: text, photos: photos, history: history, brief: ordered) }
         turnInFlight = turn
         do {
             let reply = try await turn.value
@@ -170,7 +183,7 @@ final class ChatModel {
         isWaiting = false
     }
 
-    /// The answer, and the photo's description on the message it answers. If they can't be stored, the message is
+    /// The answer, and the photos' description on the message it answers. If they can't be stored, the message is
     /// left pending and says so: an answer that won't be there next time isn't shown.
     private func store(_ reply: ChatReply, to message: ChatMessage) {
         let answer = ChatMessage(order: nextOrder, author: .stylist, text: reply.text, createdAt: now())
@@ -181,33 +194,43 @@ final class ChatModel {
         reload()
     }
 
-    // MARK: The photo
+    // MARK: The photos
 
-    /// Prepares a photo to attach. One that is ready after another was chosen, the attachment was removed, or the
-    /// conversation was cleared, is dropped.
-    func attach(_ prepare: @escaping @MainActor () async throws -> Data) async {
-        attachmentRequest += 1
-        let request = attachmentRequest
-        isPreparingPhoto = true
+    /// Attaches the photos picked together, in the order picked. Each takes its place as soon as it's picked and
+    /// fills it when prepared, so a photo slow to arrive from iCloud keeps its place when a later one is ready
+    /// first. Those beyond `maxPhotos` are left out. One that can't be prepared gives its place back and the user
+    /// is told; one ready after it was removed, or the conversation was cleared, is dropped.
+    func attach(_ prepares: [@MainActor () async throws -> Data]) async {
+        let places = prepares.prefix(photosLeft).map { _ in ChatAttachment(id: UUID()) }
+        guard canAttach, !places.isEmpty else { return }
+        attachments += places
         failure = nil
-        do {
-            let photo = try await prepare()
-            guard request == attachmentRequest else { return }
-            attachment = photo
-            attachmentPreview = UIImage(data: photo)
-        } catch {
-            guard request == attachmentRequest else { return }
-            Logger.chat.error("Couldn't prepare a chat photo: \(String(describing: error))")
-            failure = ChatFailure(error)
+        await withTaskGroup { group in
+            for (place, prepare) in zip(places, prepares) {
+                group.addTask { await self.fill(place.id, with: prepare) }
+            }
         }
-        isPreparingPhoto = false
     }
 
-    func removeAttachment() {
-        attachmentRequest += 1
-        attachment = nil
-        attachmentPreview = nil
-        isPreparingPhoto = false
+    private func fill(_ id: UUID, with prepare: @MainActor () async throws -> Data) async {
+        do {
+            let photo = try await prepare()
+            guard let index = attachments.firstIndex(where: { $0.id == id }) else { return }
+            attachments[index].photo = photo
+            attachments[index].preview = UIImage(data: photo)
+        } catch {
+            guard attachments.contains(where: { $0.id == id }) else { return }
+            Logger.chat.error("Couldn't prepare a chat photo: \(String(describing: error))")
+            attachments.removeAll { $0.id == id }
+            // Said once for the photos picked together: the first failure in its own words (offline, say), a
+            // second one as several photos that couldn't be used.
+            failure = failure == nil ? ChatFailure(error) : .unusablePhotos
+        }
+    }
+
+    /// Removes one photo, ready or still preparing; the others keep their places.
+    func removeAttachment(_ id: UUID) {
+        attachments.removeAll { $0.id == id }
     }
 
     // MARK: What the stylist is told
@@ -220,24 +243,28 @@ final class ChatModel {
         }
     }
 
-    /// The completed exchanges before `message`, oldest first, the last `historyLength`, as text. A photo is sent
-    /// once: afterwards its message reads as the stylist's description of it.
+    /// The completed exchanges before `message`, oldest first, the last `historyLength`, as text. Photos are sent
+    /// once: afterwards their message reads as the stylist's description of them.
     static func history(before message: ChatMessage, in messages: [ChatMessage]) -> [ChatExchange] {
         let earlier = messages.filter { $0.order < message.order }
-        let exchanges = earlier.indices.dropLast().compactMap { index -> ChatExchange? in
+        let pairs = earlier.indices.dropLast().compactMap { index -> (ChatMessage, ChatMessage)? in
             let (user, answer) = (earlier[index], earlier[index + 1])
-            guard user.author == .user, answer.author == .stylist else { return nil }
-            return ChatExchange(user: said(by: user), stylist: said(by: answer))
+            return user.author == .user && answer.author == .stylist ? (user, answer) : nil
         }
-        return Array(exchanges.suffix(historyLength))
+        // Only the exchanges sent are read out: an older message's photos are files on disk, read to be counted.
+        return pairs.suffix(historyLength).map { user, answer in
+            ChatExchange(user: said(by: user), stylist: said(by: answer))
+        }
     }
 
     private static func said(by message: ChatMessage) -> String {
         switch message.author {
         case .user:
-            let text = message.text.isEmpty ? ChatExchange.photoOnlyText : message.text
-            guard message.photo != nil else { return text }
-            return text + "\n" + (message.photoDescription.map { "[Photo: \($0)]" } ?? "[Photo]")
+            let count = message.photos.count
+            let text = message.text.isEmpty ? ChatExchange.photoOnlyText(photos: count) : message.text
+            guard count > 0 else { return text }
+            let label = count > 1 ? "\(count) photos" : "Photo"
+            return text + "\n" + (message.photoDescription.map { "[\(label): \($0)]" } ?? "[\(label)]")
         case .stylist:
             let outfits = message.outfits.map { outfit in
                 let occasion = outfit.occasionValue?.title ?? outfit.occasion
@@ -291,4 +318,13 @@ final class ChatModel {
             return false
         }
     }
+}
+
+/// A photo for the next message: its place is kept from when it's picked, and it's filled once prepared.
+struct ChatAttachment: Identifiable {
+    let id: UUID
+    /// The JPEG to send; nil while it's being prepared.
+    var photo: Data?
+    /// The photo decoded once, for the composer to show: decoding it on every keystroke is slow.
+    var preview: UIImage?
 }

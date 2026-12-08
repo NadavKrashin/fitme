@@ -70,17 +70,25 @@ describe("chat validation", () => {
   }
   const tenExchanges = Array.from({ length: 10 }, () => exchange).flat();
 
+  const fullPhoto = { ...photo, source: { ...photo.source, data: "/9j/" + "A".repeat(1_000_000 - 4) } };
   it.each([
     ["one message", chat([user(text)])],
     ["earlier exchanges", chat([...exchange, ...exchange, user(text)])],
     ["ten earlier exchanges", chat([...tenExchanges, user(text)])],
     ["a photo in the last message", chat([...exchange, user(text, photo)])],
+    ["four photos in the last message", chat([...exchange, user(text, photo, photo, photo, photo)])],
+    ["four photos at the size limit", chat([user(text, fullPhoto, fullPhoto, fullPhoto, fullPhoto)])],
+    [
+      "four photos, each after its number",
+      chat([user(text, ...[1, 2, 3, 4].flatMap((n) => [{ type: "text", text: `Photo ${n}:` }, photo]))]),
+    ],
     ["low effort", chat([user(text)], { output_config: { effort: "low", format: { type: "json_schema", schema: {} } } })],
   ] as const)("accepts %s", (_, body) => {
     expect(validateRequest(body, "chat", models)).toEqual({ ok: true, body });
   });
 
-  const bigPhoto = { ...photo, source: { ...photo.source, data: "A".repeat(1_000_001) } };
+  const bigPhoto = { ...photo, source: { ...photo.source, data: "/9j/" + "A".repeat(1_000_001 - 4) } };
+  const notJPEG = { ...photo, source: { ...photo.source, data: "iVBORw0KGgo=" } };
   it.each([
     ["an even number of messages", chat(exchange)],
     ["two user messages in a row", chat([user(text), user(text), user(text)])],
@@ -89,8 +97,11 @@ describe("chat validation", () => {
     ["no messages", chat([])],
     ["a photo in the assistant's turn", chat([user(text), stylist(said, photo), user(text)])],
     ["a photo in an earlier message", chat([user(text, photo), stylist(said), user(text)])],
-    ["two photos", chat([user(text, photo, photo)])],
+    ["a photo in an earlier message, with four in the last", chat([user(text, photo), stylist(said), user(text, photo, photo, photo, photo)])],
+    ["five photos", chat([user(text, photo, photo, photo, photo, photo)])],
     ["an oversized photo", chat([user(text, bigPhoto)])],
+    ["an oversized fourth photo", chat([user(text, photo, photo, photo, bigPhoto)])],
+    ["a fourth photo that isn't a JPEG", chat([user(text, photo, photo, photo, notJPEG)])],
     ["more than 21 messages", chat([...tenExchanges, ...exchange, user(text)])],
     ["max_tokens 4,001", chat([user(text)], { max_tokens: 4001 })],
     ["high effort", chat([user(text)], { output_config: { effort: "high", format: { type: "json_schema", schema: {} } } })],

@@ -1609,21 +1609,51 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
   - Checks here on the final code: `make lint test` (380 engine, 166 proxy, app tests) and `make verify-release`
     passed. Seen in the Simulator in °F, before the slider fix: the Settings row and its example, Today's weather
     card, summary and slider panel, a trip's day headers, and the chat opening.
-  - Codex reviewed the main change; its findings on the slider's steps and on following the phone were fixed.
-    **Codex's second look at those two fixes didn't run** (its usage limit, 2026-12-08), and the one-°F slider
-    wasn't looked at in the Simulator after the fix (tests cover it). Do both next session.
-  - **The session stopped here on its own usage limit.** Briefs for the next two are in the session's scratchpad
-    (`four-changes/brief-c.md`, `brief-d.md`), which a reboot can clear; their content is summarized below.
+  - Codex reviewed the main change; its findings on the slider's steps and on following the phone were fixed, and
+    it looked at those two fixes again afterwards. The slider was then seen in the Simulator moving one °F at a
+    time (64° to 66° on a short drag).
+  - CI on the three commits: the first two runs failed on GitHub's side ("The job was not acquired by Runner",
+    no Mac runner was free), not on the code; the third, which carries all three changes, passed and uploaded
+    FitMe β build 142.
+  - **Open from Codex's second look, not fixed yet:** in Fahrenheit the weather card can read one degree off the
+    line under it. A forecast of 18.4°C shows "feels 65°" on the card, but outfits are dressed for the rounded
+    18°C, which shows as "Dressing for 64°"; dragging the slider to 65° then isn't "the forecast", so the day's
+    range doesn't come back. Celsius is unaffected. A small fix for the builder that did the Fahrenheit work:
+    show the card's feels-like as the number the outfits are dressed for. Its other point, testing the real
+    SwiftUI slider, was set aside (the project has no view tests; the slider was looked at in the Simulator).
   - **Not verified:** the default following the phone's own temperature setting (only regions are tested, with
     injected locales), and that iOS keeps the app running when that setting changes; VoiceOver on the °C/°F
     control and the slider's value; a real Claude answer in Fahrenheit (stylist, bag check, chat); the gap card,
     trip wizard and bag check screens in °F on screen (their strings are tested).
-- **Next, in this order** (briefs are written; one builder at a time):
-  1. Up to four photos in a chat message. The proxy's limit (`limits.chat.images`) goes first: staging by the
-     session, **production on Nadav's go-ahead**, before an app build that sends more than one.
-  2. The closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
-     (`AppDistributor.current`, iOS 17.4+), and "Import a closet file" in FitMe β only. It needs a production
-     release to be usable, and a line in Notes for Review (guideline 2.3.1, hidden features).
+- **Done: up to four photos in one chat message** (reasons in [DECISIONS.md](DECISIONS.md)). Pick several from
+  the library at once, in the order tapped; each has its own remove button in the composer; a sent message shows
+  two or more as a grid, and a tap opens them full screen with swiping. `ChatMessage.photo` is unchanged and
+  `morePhotosData` holds the rest; `ChatModel.attachments` keeps a place per pick. Claude gets each photo after a
+  "Photo N:" line.
+  - **The staging proxy is deployed** with the new limit (four images in a chat request, 2026-12-08).
+    **Production's is not:** it needs Nadav's go-ahead (`npm run deploy:production` in `server/claude-proxy`) and
+    must go out before a release that carries this. Until then a production build that sent two photos would be
+    told they can't be sent together, with no Retry. 0.9.4, which sends one, works with either proxy.
+  - Two rounds with the builder. Mine and Codex's review found: the photos weren't numbered in the request; one
+    failed pick lost its own error (offline read as "couldn't use that photo"); the intro's photo button stayed
+    live with four attached and dropped the pick; every Send read the photos of every old message; two tests
+    leaned on task order or on a photo stored inline. All fixed.
+  - Checks here on the final code: `make lint test` (380 engine tests, 173 proxy, app tests) and
+    `make verify-release` passed. The largest request the chat can send with four photos measures 3,918,804
+    bytes against the proxy's 4,500,000. Seen in the Simulator's demo mode: the picker ("Select up to 4 photos",
+    numbered picks), three and four thumbnails in pick order, a sent grid of three and of four, the full-screen
+    view and swiping (the builder), the consent card's new wording.
+  - **Not verified:** a real message with several photos through the staging proxy to Claude (the Simulator
+    install hasn't allowed the chat, and that consent is Nadav's to give): the first four-photo message on
+    FitMe β is the check, both that the proxy takes it and that the answer speaks of "photo 2" sensibly. Also not
+    seen: a photo slow to arrive from iCloud (the spinner, calling it off), a failed pick's message, the camera
+    path, the "can't be sent together" message, VoiceOver, and whether adding thumbnails moves the list while
+    reading older messages. `message.photos` unpacks up to about 2 MB each time a several-photo message is drawn;
+    not profiled.
+- **Next** (the brief is written, `four-changes/brief-d.md` in the session's scratchpad, which a reboot can clear):
+  the closet as a file: "Export closet" in Settings, shown in FitForMe only on TestFlight installs
+  (`AppDistributor.current`, iOS 17.4+), and "Import a closet file" in FitMe β only. It needs a production
+  release to be usable, and a line in Notes for Review (guideline 2.3.1, hidden features).
 
 ## Next steps, in order
 

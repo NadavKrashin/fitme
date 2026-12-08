@@ -30,8 +30,8 @@ struct ChatConsentView: View {
                 )
                 ConsentPoint(
                     symbol: "camera",
-                    title: "A photo, when you attach one",
-                    detail: "sent with that message, not with later ones. It may show you."
+                    title: "Photos, when you attach them",
+                    detail: "sent with that message, not with later ones. They may show you."
                 )
                 Text("The conversation is kept on this iPhone. New chat deletes it.")
                     .font(.subheadline)

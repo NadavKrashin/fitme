@@ -1,5 +1,6 @@
 import FitEngine
 import Foundation
+import os
 import SwiftData
 
 /// Who wrote a chat message.
@@ -58,25 +59,56 @@ final class ChatMessage {
     /// Raw `ChatAuthor` value; a string so it can be filtered on (SwiftData can't predicate on enums).
     var authorRaw: String
     var text: String
-    /// The photo the user attached (JPEG, prepared by `ChatPhoto`). Stored outside the database file.
+    /// The first photo the user attached (JPEG, prepared by `ChatPhoto`). Stored outside the database file. A
+    /// message from before several photos could be sent has only this one.
     @Attribute(.externalStorage) var photo: Data?
-    /// On the user's message with a photo: the stylist's one line on the clothes in it, which stands in for the
-    /// photo in later turns, so it is sent only once.
+    /// The photos after the first, in the order attached: `[Data]` as a binary property list; nil with one photo or
+    /// none, so a message with one photo is stored as it always was.
+    @Attribute(.externalStorage) private var morePhotosData: Data?
+    /// On the user's message with photos: the stylist's line on the clothes in them, one clause per photo when
+    /// there are several, which stands in for the photos in later turns, so they are sent only once.
     var photoDescription: String?
     /// `[StoredChatOutfit]` as JSON; nil when the stylist showed none.
     private var outfitsData: Data?
 
-    init(order: Int, author: ChatAuthor, text: String, photo: Data? = nil, createdAt: Date = .now) {
+    init(order: Int, author: ChatAuthor, text: String, photos: [Data] = [], createdAt: Date = .now) {
         messageID = UUID()
         self.order = order
         authorRaw = author.rawValue
         self.text = text
-        self.photo = photo
+        photo = photos.first
+        morePhotosData = Self.encoded(Array(photos.dropFirst()))
         self.createdAt = createdAt
     }
 
     var author: ChatAuthor {
         ChatAuthor(rawValue: authorRaw) ?? .user
+    }
+
+    /// Every photo attached, in the order attached.
+    var photos: [Data] {
+        guard let photo else { return [] }
+        guard let morePhotosData else { return [photo] }
+        do {
+            return try [photo] + PropertyListDecoder().decode([Data].self, from: morePhotosData)
+        } catch {
+            // Written by this type only, so this isn't expected; the first photo is still there to show and send.
+            Logger.chat.error("Couldn't read a message's other photos: \(String(describing: error))")
+            return [photo]
+        }
+    }
+
+    private static func encoded(_ photos: [Data]) -> Data? {
+        guard !photos.isEmpty else { return nil }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        do {
+            return try encoder.encode(photos)
+        } catch {
+            // An array of Data always encodes as a property list; logged rather than dropped silently all the same.
+            Logger.chat.error("Couldn't store a message's other photos: \(String(describing: error))")
+            return nil
+        }
     }
 
     var outfits: [StoredChatOutfit] {

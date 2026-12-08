@@ -23,6 +23,12 @@ struct ChatExchange: Sendable {
     /// What a message with only a photo says. A user turn needs text, for the proxy and for the model; the history
     /// should send the same words for that message later.
     static let photoOnlyText = "What do you think of what I'm wearing?"
+    /// The same for a message with only several photos.
+    static let photosOnlyText = "What do you think of what I'm wearing in these photos?"
+
+    static func photoOnlyText(photos: Int) -> String {
+        photos > 1 ? photosOnlyText : photoOnlyText
+    }
 
     /// Counted as the proxy counts it, in UTF-16 units: an emoji is two.
     var length: Int {
@@ -39,7 +45,8 @@ struct ChatOutfit: Hashable, Sendable {
 
 struct ChatReply: Sendable {
     let text: String
-    /// The stylist's one line on the clothes in the photo just sent; nil when there was none or it said nothing.
+    /// The stylist's line on the clothes in the photos just sent, one clause per photo when there were several; nil
+    /// when there were none or it said nothing.
     let photoDescription: String?
     let outfits: [ChatOutfit]
 }
@@ -47,7 +54,7 @@ struct ChatReply: Sendable {
 enum StylistChatError: Error, Equatable {
     /// The new message alone is over what a request may carry; the caller caps what can be typed.
     case messageTooLong
-    /// No words and no photo: there is nothing to answer.
+    /// No words and no photos: there is nothing to answer.
     case emptyMessage
     /// The answer came back but couldn't be used, and why: what the screen says is the same either way, the log
     /// tells them apart.
@@ -70,8 +77,9 @@ enum UnreadableAnswer: Equatable {
 }
 
 protocol StylistChat: Sendable {
-    /// `history` is the earlier exchanges, oldest first; `photo` a JPEG prepared by `ChatPhoto`.
-    func reply(to message: String, photo: Data?, history: [ChatExchange], brief: ChatBrief) async throws -> ChatReply
+    /// `history` is the earlier exchanges, oldest first; `photos` JPEGs prepared by `ChatPhoto`, in the order
+    /// attached, at most `ChatModel.maxPhotos`.
+    func reply(to message: String, photos: [Data], history: [ChatExchange], brief: ChatBrief) async throws -> ChatReply
 }
 
 /// A conversation with a stylist that knows the closet. Unlike the stylist's picks, Claude composes the outfits
@@ -83,7 +91,7 @@ struct ClaudeStylistChat: StylistChat {
     /// Most pieces listed, however short their lines.
     static let maxListed = 200
     /// The closet's lines, in UTF-16 units as the proxy counts them. The proxy takes 40,000 for the whole system
-    /// prompt; the rest is room for the instructions (under 3,500), the date, weather and taste lines (under 600 with
+    /// prompt; the rest is room for the instructions (under 4,000), the date, weather and taste lines (under 600 with
     /// every color and style stated, 850 with the Fahrenheit note) and the closet's heading and count, with headroom.
     /// Names are typed by the user, so long ones fill this before `maxListed` does.
     static let closetBudget = 34000
@@ -95,39 +103,51 @@ struct ClaudeStylistChat: StylistChat {
 
     let client: ClaudeClient
 
-    func reply(to message: String, photo: Data?, history: [ChatExchange], brief: ChatBrief) async throws -> ChatReply {
+    func reply(
+        to message: String,
+        photos: [Data],
+        history: [ChatExchange],
+        brief: ChatBrief
+    ) async throws -> ChatReply {
         let closet = NumberedCloset(brief.closet)
         let json = try await client.structuredOutput(Self.request(
             message: message,
-            photo: photo,
+            photos: photos,
             history: history,
             brief: brief,
             closet: closet
         ))
-        return try Self.decode(json, closet: closet, photoSent: photo != nil)
+        return try Self.decode(json, closet: closet, photoSent: !photos.isEmpty)
     }
 
     static func request(
         message: String,
-        photo: Data?,
+        photos: [Data],
         history: [ChatExchange],
         brief: ChatBrief,
         closet: NumberedCloset
     ) throws -> StructuredRequest {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty || photo != nil else { throw StylistChatError.emptyMessage }
-        let words = text.isEmpty ? ChatExchange.photoOnlyText : text
+        guard !text.isEmpty || !photos.isEmpty else { throw StylistChatError.emptyMessage }
+        let words = text.isEmpty ? ChatExchange.photoOnlyText(photos: photos.count) : text
         guard words.utf16.count <= textBudget else { throw StylistChatError.messageTooLong }
         return StructuredRequest(
             feature: .chat,
             model: ClaudeStylist.model,
             effort: ClaudeStylist.effort,
             system: system(brief: brief, closet: closet),
-            content: [.text(words)] + (photo.map { [.jpeg($0)] } ?? []),
+            content: [.text(words)] + photoBlocks(photos),
             schema: schema,
             maxTokens: maxTokens,
             history: messages(for: fitting(history, after: words.utf16.count))
         )
+    }
+
+    /// One photo goes as it always has, alone after the text. Several each follow their number, so "Photo 2" in
+    /// the answer and "the second one" from the user point at the same image.
+    private static func photoBlocks(_ photos: [Data]) -> [ContentBlock] {
+        guard photos.count > 1 else { return photos.map { .jpeg($0) } }
+        return photos.enumerated().flatMap { index, photo in [.text("Photo \(index + 1):"), .jpeg(photo)] }
     }
 
     /// The most recent exchanges whose text fits the budget beside the new message: the oldest go first.
@@ -181,15 +201,20 @@ struct ClaudeStylistChat: StylistChat {
     hidden under a jacket or a coat: if your advice depends on it, ask. The photo may be of someone else, like a \
     partner or a friend: then it is their outfit you talk about. Suggest changes from the closet first; if the \
     closet lacks something, say so in words. A photo sent without words arrives with the text \
-    "\(ChatExchange.photoOnlyText)": FitMe wrote that, not the user, so it says nothing about their language.
+    "\(ChatExchange.photoOnlyText)", several with "\(ChatExchange.photosOnlyText)": FitMe wrote that, not \
+    the user, so it says nothing about their language.
+
+    A message may carry up to four photos, each after its number ("Photo 1:"), in the order sent: the same \
+    outfit from different sides, or different outfits to compare. If you can't tell which, ask.
 
     Your answer:
     - reply: your message to the user, two or three sentences. Each outfit you suggest is shown as a card with its \
     pieces and your line of why, so don't list an outfit's pieces here and don't walk through the outfits one by \
     one: say what they are for and the one thing worth knowing, or ask the one question you need answered.
     - photo: when the user's latest message has a photo, one neutral line naming the clothes you see in it (e.g. \
-    "Light blue oxford shirt, beige chinos, white sneakers"). Otherwise an empty string. If you're asking which \
-    person to look at, leave it empty until you know whose outfit to describe.
+    "Light blue oxford shirt, beige chinos, white sneakers"). With several photos, one short clause per photo, in \
+    order: "Photo 1: …; Photo 2: …". Otherwise an empty string. If you're asking which person to look at, leave \
+    it empty until you know whose outfit to describe.
     - outfits: only outfits made of the numbered closet pieces below, at most \(maxOutfits), each with the \
     occasion it is for and one short line of why it works, a dozen words at most, in the same language as reply. \
     Leave it empty unless the user asked what to wear, asked for an outfit or asked for other outfits: an opinion \

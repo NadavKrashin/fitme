@@ -1,3 +1,4 @@
+import FitEngine
 import Foundation
 import Testing
 @testable import FitMe
@@ -72,9 +73,54 @@ struct ChatFailureTests {
         #expect(ChatFailure(ClaudeError.consentNeeded).message == "Claude is off. Turn it on in Settings to chat.")
     }
 
+    /// The proxy's answers for photos it will never take together (`validate.ts`, `handler.ts`): sending the same
+    /// message again can't help, so Retry isn't offered, and the words say what to do instead.
+    @Test(arguments: [
+        ClaudeError.api(status: 413, type: "request_too_large", message: "The request is too large."),
+        ClaudeError.api(
+            status: 400,
+            type: "invalid_request_error",
+            message: "Not allowed: too many images for chat."
+        ),
+        ClaudeError.api(
+            status: 400,
+            type: "invalid_request_error",
+            message: "Not allowed: content must be text or a base64 JPEG."
+        ),
+    ])
+    func photosTheProxyWontTakeAreNotRetried(error: ClaudeError) {
+        let failure = ChatFailure(error)
+        #expect(failure == .photosTooLarge)
+        #expect(failure.message == "Those photos are too large to send together. Remove this message and send fewer.")
+        #expect(!failure.canRetry)
+    }
+
+    @MainActor
+    @Test func aPendingMessageWithPhotosTooLargeOffersNoRetry() async throws {
+        let container = try Persistence.makeInMemoryContainer()
+        let stylist = HeldStylistChat(answers: [
+            .failure(.api(status: 413, type: "request_too_large", message: "The request is too large.")),
+        ])
+        let model = ChatModel(
+            context: container.mainContext,
+            stylist: stylist,
+            consent: AIConsentModel(store: ConsentBox(.allowed, chat: .allowed))
+        )
+        let brief = ChatBrief(
+            closet: [], preferences: StylePreferences(), temperatureFeel: .average,
+            temperatureUnit: .celsius, weather: nil, today: Date(timeIntervalSince1970: 1_790_000_000)
+        )
+        await model.send("Which?", photos: [Data([1]), Data([2])], brief: brief)
+
+        #expect(model.pendingFailure == .photosTooLarge)
+        #expect(!model.canRetry)
+        await model.retry(brief: brief)
+        #expect(stylist.calls.count == 1)
+    }
+
     /// Retry is offered only when sending the same message again can help.
     @Test(arguments: [
-        (ChatFailure.declined, false), (.tooLong, false),
+        (ChatFailure.declined, false), (.tooLong, false), (.photosTooLarge, false), (.unusablePhotos, true),
         (.allowanceUsed, true), (.unverified, true), (.missingKey, true), (.unavailable, true), (.claudeOff, true),
         (.unusablePhoto, true), (.busy, true), (.offline, true), (.unreadable, true), (.atCapacity, true), (
             .paused,

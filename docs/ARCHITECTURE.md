@@ -207,10 +207,12 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
   A trip's card finds the wear its plan logged with `TripWearReader` (`PlannedOutfit.wearID`). Nothing sends the
   photo anywhere.
 - **Stylist chat** ([CHAT_PLAN.md](CHAT_PLAN.md)): `Features/Chat`. One `ChatModel` for the app session (made by
-  `FitMeApp`, read from the environment) owns the conversation: `ChatMessage` records (SwiftData; photo in external
-  storage; outfits as JSON), one message at a time, retry, and New chat. `StylistChat` (`ClaudeStylistChat`) sends
+  `FitMeApp`, read from the environment) owns the conversation: `ChatMessage` records (SwiftData; up to four photos
+  in external storage, the first in `photo` and the rest in one blob, read through `photos`; outfits as JSON), one
+  message at a time, retry, and New chat. `StylistChat` (`ClaudeStylistChat`) sends
   one structured request per message: the closet numbered in the system prompt (`NumberedCloset`), up to 10 earlier
-  exchanges as text, the new message and its photo; it decodes the reply into outfits that pass
+  exchanges as text, the new message and its photos (only the newest message carries any; with several, each
+  follows a "Photo N:" line); it decodes the reply into outfits that pass
   `Rules.compositionViolations`. The chat has its own permission (`AIConsentModel.chatMaySend`). The proxy's `chat`
   feature validates the shape (`validate.ts`).
 - **Outfit detail:** `OutfitDetailView` (a sheet from any outfit card in Today, Saved, Worn or a trip day) lists the

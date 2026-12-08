@@ -56,12 +56,13 @@ struct ChatModelTests {
         ])
         let model = model(stylist)
 
-        await model.send("  Dinner tonight?  ", photo: Data([1]), brief: brief())
+        await model.send("  Dinner tonight?  ", photos: [Data([1])], brief: brief())
 
         let messages = try stored()
         #expect(messages.map(\.author) == [.user, .stylist])
         #expect(messages.map(\.text) == ["Dinner tonight?", "Try this."])
         #expect(messages[0].photo == Data([1]))
+        #expect(messages[0].photos == [Data([1])])
         #expect(messages[0].photoDescription == "Navy tee, jeans")
         #expect(messages[1].outfits == [StoredChatOutfit(
             itemIDs: ["s", "c", "l"], names: ["White oxford", "Beige chinos", "Brown loafers"],
@@ -70,19 +71,19 @@ struct ChatModelTests {
         #expect(model.messages.map(\.text) == ["Dinner tonight?", "Try this."])
         #expect(model.pending == nil)
         #expect(stylist.calls.first?.message == "Dinner tonight?")
-        #expect(stylist.calls.first?.photo == Data([1]))
+        #expect(stylist.calls.first?.photos == [Data([1])])
     }
 
     @Test func theServiceGetsTheClosetInAStableOrderAndTheWeatherOnlyWhenKnown() async throws {
         let stylist = HeldStylistChat()
         let model = model(stylist)
-        await model.send("Hi", photo: nil, brief: brief())
+        await model.send("Hi", photos: [], brief: brief())
         let call = try #require(stylist.calls.first)
         #expect(call.brief.closet.map(\.id) == ["b", "t", "s", "c", "l"])
         #expect(call.brief.weather == nil)
 
         let rainy = Weather(feelsLikeC: 9, precipitationChance: 0.8)
-        await model.send("And now?", photo: nil, brief: brief(closet: closet.reversed(), weather: rainy))
+        await model.send("And now?", photos: [], brief: brief(closet: closet.reversed(), weather: rainy))
         #expect(stylist.calls.last?.brief.closet.map(\.id) == ["b", "t", "s", "c", "l"])
         #expect(stylist.calls.last?.brief.weather == rainy)
     }
@@ -94,13 +95,13 @@ struct ChatModelTests {
             .success(ChatReply(text: "Sure.", photoDescription: nil, outfits: [])),
         ])
         let model = model(stylist)
-        await model.send("", photo: Data([1]), brief: brief())
-        await model.send("And this?", photo: Data([2]), brief: brief())
+        await model.send("", photos: [Data([1])], brief: brief())
+        await model.send("And this?", photos: [Data([2])], brief: brief())
 
         // A piece renamed since: the history says what the stylist showed then.
         var renamed = closet
         renamed[4].name = "Crisp white shirt"
-        await model.send("With a hat?", photo: nil, brief: brief(closet: renamed))
+        await model.send("With a hat?", photos: [], brief: brief(closet: renamed))
 
         let history = try #require(stylist.calls.last?.history)
         #expect(history.map(\.user) == [
@@ -110,6 +111,27 @@ struct ChatModelTests {
         #expect(history.map(\.stylist) == [
             "Nice.\nOutfit (Date): White oxford, Beige chinos, Brown loafers. Easy and sharp.",
             "Fine.",
+        ])
+    }
+
+    /// Several photos are described one clause each, and later turns say how many there were, so "the second one"
+    /// still means something once the photos are no longer sent.
+    @Test func severalPhotosReadInTheHistoryAsTheirDescription() async throws {
+        let described = "Photo 1: navy blazer, grey trousers; Photo 2: green bomber, jeans"
+        let stylist = HeldStylistChat(answers: [
+            .success(ChatReply(text: "The first.", photoDescription: described, outfits: [])),
+            .success(ChatReply(text: "Fine.", photoDescription: nil, outfits: [])),
+        ])
+        let model = model(stylist)
+        await model.send("", photos: [Data([1]), Data([2])], brief: brief())
+        await model.send("Which?", photos: [Data([3]), Data([4]), Data([5])], brief: brief())
+        await model.send("And the second one?", photos: [], brief: brief())
+
+        #expect(try stored().first?.photoDescription == described)
+        let history = try #require(stylist.calls.last?.history)
+        #expect(history.map(\.user) == [
+            ChatExchange.photosOnlyText + "\n[2 photos: \(described)]",
+            "Which?\n[3 photos]",
         ])
     }
 
@@ -142,7 +164,7 @@ struct ChatModelTests {
         let stylist = HeldStylistChat()
         let model = model(stylist, consent: ConsentBox(claude, chat: chat))
 
-        await model.send("Hi", photo: nil, brief: brief())
+        await model.send("Hi", photos: [], brief: brief())
 
         #expect(!model.canSend)
         #expect(stylist.calls.isEmpty)
@@ -152,7 +174,7 @@ struct ChatModelTests {
     @Test func aSecondMessageWaitsForTheFirstsAnswer() async throws {
         let stylist = HeldStylistChat(held: true)
         let model = model(stylist)
-        let first = Task { await model.send("First", photo: nil, brief: brief()) }
+        let first = Task { await model.send("First", photos: [], brief: brief()) }
         await stylist.waitForCall()
 
         #expect(model.isWaiting)
@@ -160,7 +182,7 @@ struct ChatModelTests {
         #expect(!model.canSend)
         // Until the second send has returned, or reached the stylist if it wasn't refused: either way the test goes
         // on, so a regression fails instead of waiting at the gate.
-        let second = Task { await model.send("Second", photo: nil, brief: brief()) }
+        let second = Task { await model.send("Second", photos: [], brief: brief()) }
         let (settled, settle) = AsyncStream<Void>.makeStream()
         Task {
             await second.value
@@ -183,7 +205,7 @@ struct ChatModelTests {
 
     @Test func aLongMessageIsCut() async throws {
         let stylist = HeldStylistChat()
-        await model(stylist).send(String(repeating: "a", count: 2500), photo: nil, brief: brief())
+        await model(stylist).send(String(repeating: "a", count: 2500), photos: [], brief: brief())
         #expect(stylist.calls.first?.message.count == ChatModel.maxLength)
         #expect(try stored().first?.text.count == ChatModel.maxLength)
     }
@@ -197,7 +219,7 @@ struct ChatModelTests {
         ])
         let model = model(stylist)
 
-        await model.send("Dinner?", photo: nil, brief: brief())
+        await model.send("Dinner?", photos: [], brief: brief())
         #expect(model.pending?.text == "Dinner?")
         #expect(model.pendingFailure == .busy)
         #expect(!model.canSend)
@@ -211,7 +233,7 @@ struct ChatModelTests {
 
     @Test func aFailedMessageCanBeRemoved() async throws {
         let model = model(HeldStylistChat(answers: [.failure(.refusal(category: nil))]))
-        await model.send("Dinner?", photo: nil, brief: brief())
+        await model.send("Dinner?", photos: [], brief: brief())
         #expect(model.pendingFailure == .declined)
         // The stylist would decline it again.
         #expect(!model.canRetry)
@@ -242,7 +264,7 @@ struct ChatModelTests {
     @Test func anAnswerForAClearedConversationIsDropped() async throws {
         let stylist = HeldStylistChat(held: true)
         let model = model(stylist)
-        let sending = Task { await model.send("Hi", photo: nil, brief: brief()) }
+        let sending = Task { await model.send("Hi", photos: [], brief: brief()) }
         await stylist.waitForCall()
 
         model.clear()
@@ -260,7 +282,7 @@ struct ChatModelTests {
     @Test func aNewChatCancelsTheTurnInFlight() async throws {
         let stylist = HeldStylistChat(held: true)
         let model = model(stylist)
-        let sending = Task { await model.send("Hi", photo: Data([1]), brief: brief()) }
+        let sending = Task { await model.send("Hi", photos: [Data([1])], brief: brief()) }
         await stylist.waitForCall()
 
         model.clear()

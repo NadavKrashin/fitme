@@ -47,11 +47,12 @@ export const limits: Record<ClaudeFeature, FeatureLimits> = {
   tag: { ...singleTurn, images: 1 },
   stylist: { ...singleTurn, images: 0 },
   bag: { ...singleTurn, images: 0 },
-  // The stylist chat: up to 10 earlier exchanges and the new message, the closet in the system prompt, and one
-  // photo of what the user is wearing (1024 pixels on its long edge, about 750 KB).
+  // The stylist chat: up to 10 earlier exchanges and the new message, the closet in the system prompt, and up to
+  // four photos with the new message (the same outfit from several sides, or outfits to compare), each 1024 pixels
+  // on its long edge, about 750 KB. Four at that size, the closet and the text still fit under `maxBodyBytes`.
   chat: {
     messages: 21,
-    images: 1,
+    images: 4,
     maxTokens: 4_000,
     systemChars: 40_000,
     textChars: 40_000,

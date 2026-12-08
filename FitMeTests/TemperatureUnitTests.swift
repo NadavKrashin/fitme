@@ -272,9 +272,9 @@ struct TemperatureUnitTests {
             )
         }
 
-        await model.send("Dinner?", photo: nil, brief: brief())
+        await model.send("Dinner?", photos: [], brief: brief())
         units.choose(.fahrenheit)
-        await model.send("And at 68°?", photo: nil, brief: brief())
+        await model.send("And at 68°?", photos: [], brief: brief())
 
         #expect(stylist.calls.map(\.brief.temperatureUnit) == [.celsius, .fahrenheit])
     }

@@ -19,6 +19,10 @@ enum ChatFailure: Equatable {
     case offline
     case tooLong
     case unusablePhoto
+    /// More than one of the photos picked together couldn't be used.
+    case unusablePhotos
+    /// The proxy won't take the message's photos together (too many, or too large), however often it's sent.
+    case photosTooLarge
     /// The app closed while the message waited for its answer.
     case notSent
     /// The answer, or the message, couldn't be stored.
@@ -27,6 +31,7 @@ enum ChatFailure: Equatable {
 
     init(_ error: any Error) {
         switch error {
+        case let error as ClaudeError where Self.photosRefused(error): self = .photosTooLarge
         case let error as ClaudeError: self = Self.from(error)
         case is URLError: self = .offline
         case StylistChatError.messageTooLong: self = .tooLong
@@ -54,11 +59,26 @@ enum ChatFailure: Equatable {
         }
     }
 
-    /// Whether sending the same message again can help. Only a refusal and a message too long need different words;
-    /// everything else can pass later without changing one (the 1st arrives, a key is added, Claude is turned on).
+    /// The proxy's answers for a chat request it will never take because of its photos (`handler.ts`,
+    /// `validate.ts`): a body over its cap (413), more photos than it allows, or one over its size. A message the app
+    /// built can't otherwise be any of these.
+    private static func photosRefused(_ error: ClaudeError) -> Bool {
+        guard case let .api(status, _, message) = error else { return false }
+        if status == 413 {
+            return true
+        }
+        guard status == 400, let message else { return false }
+        return ["too many images", "content must be text or a base64 JPEG"].contains {
+            message.localizedCaseInsensitiveContains($0)
+        }
+    }
+
+    /// Whether sending the same message again can help. Only a refusal, a message too long and photos too large
+    /// need a different message; everything else can pass later without changing one (the 1st arrives, a key is
+    /// added, Claude is turned on).
     var canRetry: Bool {
         switch self {
-        case .declined, .tooLong: false
+        case .declined, .tooLong, .photosTooLarge: false
         default: true
         }
     }
@@ -79,6 +99,8 @@ enum ChatFailure: Equatable {
         case .offline: "Couldn't reach the stylist. Check your connection, then try again."
         case .tooLong: "That message is too long. Shorten it and send again."
         case .unusablePhoto: "Couldn't use that photo. Try another one."
+        case .unusablePhotos: "Couldn't use some of the photos you picked. Try others."
+        case .photosTooLarge: "Those photos are too large to send together. Remove this message and send fewer."
         case .notSent: "This message wasn't sent."
         case .notSaved: "Couldn't save the conversation. Your iPhone may be out of space."
         case .other: "Something went wrong. Try again."

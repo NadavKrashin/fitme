@@ -29,10 +29,12 @@ private struct PhotoSource: ViewModifier {
     @Binding var isPresented: Bool
     let title: String
     let message: String
-    let onPick: (PickedPhoto) -> Void
+    /// Nil picks one photo from the library; a number lets the library pick up to that many at once. The camera
+    /// takes one either way.
+    let libraryLimit: Int?
+    let onPick: ([PickedPhoto]) -> Void
     @State private var isTakingPhoto = false
     @State private var isPickingPhoto = false
-    @State private var picked: PhotosPickerItem?
 
     func body(content: Content) -> some View {
         content
@@ -44,19 +46,54 @@ private struct PhotoSource: ViewModifier {
             } message: {
                 Text(message)
             }
-            .photosPicker(isPresented: $isPickingPhoto, selection: $picked, matching: .images)
+            .modifier(LibraryPicker(isPresented: $isPickingPhoto, limit: libraryLimit) {
+                onPick($0.map(PickedPhoto.library))
+            })
             .fullScreenCover(isPresented: $isTakingPhoto) {
                 CameraPicker(
-                    onPhoto: { onPick(.shot($0)) },
+                    onPhoto: { onPick([.shot($0)]) },
                     onFinish: { isTakingPhoto = false }
                 )
                 .ignoresSafeArea()
             }
-            .onChange(of: picked) {
-                guard let item = picked else { return }
-                picked = nil
-                onPick(.library(item))
-            }
+    }
+}
+
+/// The library picker: for one photo, or for several in the order they were tapped. Which one is fixed for a
+/// caller (`limit` nil or not), so the view it's attached to keeps its identity when the number left changes.
+private struct LibraryPicker: ViewModifier {
+    @Binding var isPresented: Bool
+    let limit: Int?
+    let onPick: ([PhotosPickerItem]) -> Void
+    @State private var picked: PhotosPickerItem?
+    @State private var pickedSeveral: [PhotosPickerItem] = []
+
+    func body(content: Content) -> some View {
+        if let limit {
+            content
+                // At least one: a limit of 0 would let the picker take any number.
+                .photosPicker(
+                    isPresented: $isPresented,
+                    selection: $pickedSeveral,
+                    maxSelectionCount: max(1, limit),
+                    selectionBehavior: .ordered,
+                    matching: .images
+                )
+                .onChange(of: pickedSeveral) {
+                    guard !pickedSeveral.isEmpty else { return }
+                    let items = pickedSeveral
+                    pickedSeveral = []
+                    onPick(items)
+                }
+        } else {
+            content
+                .photosPicker(isPresented: $isPresented, selection: $picked, matching: .images)
+                .onChange(of: picked) {
+                    guard let item = picked else { return }
+                    picked = nil
+                    onPick([item])
+                }
+        }
     }
 }
 
@@ -67,6 +104,29 @@ extension View {
         message: String,
         onPick: @escaping (PickedPhoto) -> Void
     ) -> some View {
-        modifier(PhotoSource(isPresented: isPresented, title: title, message: message, onPick: onPick))
+        modifier(PhotoSource(
+            isPresented: isPresented,
+            title: title,
+            message: message,
+            libraryLimit: nil,
+            onPick: { $0.forEach(onPick) }
+        ))
+    }
+
+    /// The same, picking up to `limit` photos from the library at once, handed back in the order they were tapped.
+    func photoSource(
+        isPresented: Binding<Bool>,
+        title: String,
+        message: String,
+        upTo limit: Int,
+        onPick: @escaping ([PickedPhoto]) -> Void
+    ) -> some View {
+        modifier(PhotoSource(
+            isPresented: isPresented,
+            title: title,
+            message: message,
+            libraryLimit: limit,
+            onPick: onPick
+        ))
     }
 }

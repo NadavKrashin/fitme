@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// One message: the user's as a bubble on the trailing side, with its photo; the stylist's as text on the leading
+/// One message: the user's as a bubble on the trailing side, with its photos; the stylist's as text on the leading
 /// side, followed by the outfits it showed.
 struct ChatMessageRow<OutfitCard: View>: View {
     @Environment(\.dependencies) private var dependencies
     let message: ChatMessage
     @ViewBuilder let outfitCard: (StoredChatOutfit) -> OutfitCard
-    @State private var isViewingPhoto = false
+    /// The photo tapped, by its place in the message, shown full screen.
+    @State private var viewing: PhotoIndex?
 
     /// The photo as shown in the bubble; the full-screen view uses it as sent (`ChatPhoto.maxPixels`).
     private let bubblePixels = 600
+    /// Each of several photos, in a grid two across.
+    private let tileSide: CGFloat = 108
 
     var body: some View {
         switch message.author {
@@ -19,9 +22,10 @@ struct ChatMessageRow<OutfitCard: View>: View {
     }
 
     private var userBubble: some View {
-        VStack(alignment: .trailing, spacing: 8) {
-            if let photo = picture(maxPixels: bubblePixels) {
-                Button { isViewingPhoto = true } label: {
+        let photos = message.photos
+        return VStack(alignment: .trailing, spacing: 8) {
+            if photos.count == 1, let photo = picture(photos[0], at: 0, maxPixels: bubblePixels) {
+                Button { viewing = PhotoIndex(value: 0) } label: {
                     // Clipped as fitted, then framed: clipping the frame would cut the corners unevenly.
                     Image(uiImage: photo)
                         .resizable()
@@ -32,6 +36,8 @@ struct ChatMessageRow<OutfitCard: View>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Your photo")
                 .accessibilityHint("Shows it full screen")
+            } else if photos.count > 1 {
+                photoGrid(photos)
             }
             if !message.text.isEmpty {
                 // Only the words follow their direction: the bubble stays on the trailing side.
@@ -45,11 +51,46 @@ struct ChatMessageRow<OutfitCard: View>: View {
         }
         .padding(.leading, 48)
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .fullScreenCover(isPresented: $isViewingPhoto) {
-            if let photo = picture(maxPixels: ChatPhoto.maxPixels) {
-                PhotoViewer(picture: photo, caption: "Your photo")
+        .fullScreenCover(item: $viewing) { index in
+            let pictures = photos.enumerated().compactMap { picture($1, at: $0, maxPixels: ChatPhoto.maxPixels) }
+            if !pictures.isEmpty {
+                PhotoViewer(pictures: pictures, showing: min(index.value, pictures.count - 1), caption: "Your photo")
             }
         }
+    }
+
+    /// Several photos as square tiles, two across, in the order sent; each opens full screen where it was tapped.
+    private func photoGrid(_ photos: [Data]) -> some View {
+        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+            ForEach(Array(stride(from: 0, to: photos.count, by: 2)), id: \.self) { start in
+                GridRow {
+                    ForEach(start ..< min(start + 2, photos.count), id: \.self) { index in
+                        tile(photos[index], at: index, of: photos.count)
+                    }
+                }
+            }
+        }
+        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private func tile(_ photo: Data, at index: Int, of count: Int) -> some View {
+        Button { viewing = PhotoIndex(value: index) } label: {
+            Group {
+                if let picture = picture(photo, at: index, maxPixels: bubblePixels) {
+                    Image(uiImage: picture)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Theme.card
+                }
+            }
+            .frame(width: tileSide, height: tileSide)
+            .clipped()
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Your photo \(index + 1) of \(count)")
+        .accessibilityHint("Shows it full screen")
     }
 
     private var stylistReply: some View {
@@ -68,14 +109,23 @@ struct ChatMessageRow<OutfitCard: View>: View {
         .padding(.trailing, 24)
     }
 
-    /// Decoded once and kept: a message is drawn again on every scroll.
-    private func picture(maxPixels: Int) -> UIImage? {
-        guard let photo = message.photo else { return nil }
-        return dependencies.thumbnails.image(
-            for: "chat-\(message.messageID.uuidString)",
+    /// Decoded once and kept: a message is drawn again on every scroll. Keyed by the photo's place too, or every
+    /// photo of a message would show as its first.
+    private func picture(_ photo: Data, at index: Int, maxPixels: Int) -> UIImage? {
+        dependencies.thumbnails.image(
+            for: "chat-\(message.messageID.uuidString)-\(index)",
             data: photo,
             maxPixels: maxPixels
         )
+    }
+}
+
+/// Which of a message's photos is shown full screen.
+private struct PhotoIndex: Identifiable {
+    let value: Int
+
+    var id: Int {
+        value
     }
 }
 

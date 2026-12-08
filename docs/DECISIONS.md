@@ -5,6 +5,31 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-08: A chat message carries up to four photos
+
+- **Context:** Nadav: "ability to add a few photos in the chat, not just one by one".
+- **Four, because four fit.** Each photo is at most 700,000 bytes (`ChatPhoto`), and four of them with the longest
+  closet, history and message the chat sends make a request of about 3.9 MB, under the proxy's 4.5 MB cap (a test
+  builds that request through the real client). The proxy's own limit for a chat request went from one image to
+  four; photos are still allowed only on the newest message, and a message is still one use of the allowance,
+  however many photos it has.
+- **The proxy goes first.** An app that sends two photos to a proxy that takes one is refused, so staging's proxy
+  was deployed before the app change was pushed, and production's must be before a release carries it. If it
+  happens anyway the message says the photos can't be sent together and offers no Retry.
+- **Stored beside the first photo, not instead of it.** `ChatMessage.photo` is unchanged and a second field holds
+  the rest, so a conversation from 0.9.4 opens as it is and a one-photo message is stored exactly as before. An
+  older build opening a newer store wasn't tried: the App Store and TestFlight only move forward.
+- **Order is the order picked.** A place is taken for each photo as soon as it's picked and filled when it's
+  ready, so a photo slow to arrive from iCloud doesn't end up last. Claude gets each photo after a "Photo N:" line
+  and describes them one clause each; that description stands in for the photos in later turns, as before.
+- **One photo is what it was:** the same request, the same stored message, the same bubble. Only the words that
+  now say "photos" changed (the source dialog, the consent card, Settings, the privacy page).
+- **Left as it is** (Codex flagged each): the pick reaches the model one main-actor turn after the picker closes;
+  a damaged second field would send only the first photo on Retry; a stored photo that can't be decoded shifts
+  which photo the full-screen view opens. None can happen with photos the app itself prepared and stored.
+
+---
+
 ### 2026-12-08: Fahrenheit is a display setting; everything underneath stays Celsius
 
 - **Context:** Nadav: "ability to change metric from Celsius to feranhite in settings".

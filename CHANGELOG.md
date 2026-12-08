@@ -15,6 +15,9 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - **Celsius or Fahrenheit.** Settings → Temperature has a new choice, "Show temperatures in". Until you pick, FitMe
   follows your iPhone. Every temperature you read follows it: Today, the slider, trips, Insights, and what the
   stylist writes.
+- **Several photos in one chat message.** Attach up to four photos to a message to the stylist: the same outfit
+  from the front and the side, or two outfits to choose between. Pick them together from your library, remove any
+  one before sending, and tap a photo in the conversation to see it full screen and swipe to the others.
 
 ## [0.9.4] - 2026-12-08
 
