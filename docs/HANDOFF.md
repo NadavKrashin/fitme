@@ -1801,8 +1801,46 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **The store page** ([store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md)) now says men's and women's, has
   `womenswear` in the keywords (100 of 100 characters) and walks the reviewer through the new question. It is
   for the next release, not 0.9.5.
-- **Waiting on Nadav:** which version to release and submit now that this is in (nothing was cut), and whether
-  to spend image credits on photos for the ten women's staples.
+- **Waiting on Nadav:** whether to spend image credits on photos for the ten women's staples.
+
+## Women's clothes on real photos, and 0.9.6 (2026-12-09)
+
+- **0.9.6 cut.** Asked whether to release with women's closets, Nadav said "Release 0.9.6".
+  `make release VERSION=0.9.6` pushed tag `v0.9.6`. Run 153's checks passed (lint, engine, app, proxy), and its
+  Deploy job is **waiting for his approval** in GitHub Actions. Once approved it is Release build 153 (0.9.6) for
+  FitForMe, going by the run number. No proxy change since 0.9.5, so nothing to deploy there.
+  - The tag was pushed before the `main` run of the women's commit had finished; that run (151) passed later.
+  - **0.9.6 is now the version to submit**, with the listing as it stands in
+    [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md). The version record in App Store Connect must be
+    numbered 0.9.6.
+- **A flaky test in CI:** run 150 (a docs-only commit) failed on
+  `ChatPhotoTests.aCameraShotIsSentUprightSmallAndUnderTheCap`; runs 149 and 151 passed it, and it passes here.
+  The log shows the suite passing in one test process and the failure listed at the end, with no expectation
+  printed. Not looked into further. If a release run fails on it, rerun with `gh run rerun <id> --failed`.
+- **Real photos.** Nadav: "generate real womens clothes and verify on them that everything works". Twenty
+  generated everyday photos (beds, hangers, floors, a mirror selfie in a cocktail dress; about 15 image credits)
+  went through `make ingestion-run ARGS="--live"` on the staging proxy, with the new tagging prompt. Photos and
+  output are in the session scratchpad only.
+  - **Tagging:** 19 of 20 on the first try; the ballet flats got `status 500` after 10 s and were tagged on a
+    second run. Kinds, subcategories ("midi skirt", "wrap dress", "sheath dress", "pumps", "ballet flats") and
+    the warmth and formality of the women's pieces came out as the prompt asks: pumps and flats warmth 2, sandals,
+    mini skirt and sundress 1, sheath dress and silk blouse formality 4. Two names were off (a black blazer
+    "Navy", a black tank "Navy ribbed camisole"); colors are measured from pixels.
+  - **Studio photos:** 14 of 20 accepted (the worn dress came out as the dress alone); 5 `tooClose` (the piece
+    reaches the frame edge) and the sneakers `judgedDifferent`. The same as for any closet.
+  - **Engine, on those tags with Women's chosen** (a scratch script on `FitEngine`, not in the repo): outfits for
+    all 20 of casual, smart casual, work, date and formal at 5°, 15°, 25° and in rain; formal at 25° is the dress
+    with pumps, or the blouse with trousers and pumps, no jacket; a five-day trip with a formal dinner and a rainy
+    day packed 15 of 20 and left nothing undressed; the shop check called a second black midi skirt "one like it"
+    and didn't take the black trousers for it.
+  - **Seen and left:** a camisole with the midi skirt ranks first for work at 25°, and a wrap dress with white
+    sneakers is offered for work; a dress is offered bare-legged at 5°; "Best next buy" was a white oxford shirt,
+    brown loafers and dark jeans (the staples shared with men's closets).
+  - **Still not verified:** these photos added inside the app (needs "Allow AI" in the Simulator's test app,
+    which is Nadav's to give; he was asked), and a live answer from the stylist or the chat with the womenswear
+    prompt.
+  - **Worth doing next:** keep this tagged closet as an engine fixture (the tags are in the scratchpad's
+    `women/items.json`), so the real-tag case is tested and not only the hand-written one.
 
 ## Next steps, in order
 

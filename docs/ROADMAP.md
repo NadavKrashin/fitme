@@ -251,7 +251,8 @@ Nadav: "Support women first", before the App Store submission.
 - [x] Dress codes by wardrobe: formal without a jacket, skirts at work, skirt vs. trousers in "one like it"
 - [x] Women's staples in Insights and Check before you buy (no photos yet)
 - [x] Stylist, chat, tagging and Find online follow the choice
-- [ ] A real woman's closet: photos tagged by Claude, a week of Today, a packed trip
+- [x] Twenty generated photos through real tagging and studio photos, then the engine (2026-12-09)
+- [ ] A real woman's closet in the app: a week of Today, a packed trip
 - [ ] Tights and bare legs in the cold
 - [ ] Photos for the ten women's staples (image credits: ask Nadav)
 - [ ] A women's demo closet and store screenshots

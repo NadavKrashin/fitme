@@ -3,8 +3,8 @@
 What to paste into App Store Connect → FitForMe → the version being submitted and App Information. Lengths are checked by
 `scripts/check-listing.py` (Apple's limits in brackets). Privacy answers are in [../APP_PRIVACY.md](../APP_PRIVACY.md).
 
-**This text is for the release after 0.9.5.** It says FitForMe styles men's and women's clothes, and the review
-notes walk through the Men's / Women's / Both question; build 146 (0.9.5) has neither.
+**This text is for 0.9.6 and later.** It says FitForMe styles men's and women's clothes, and the review notes
+walk through the Men's / Women's / Both question; build 146 (0.9.5) has neither.
 
 ## App Information
 

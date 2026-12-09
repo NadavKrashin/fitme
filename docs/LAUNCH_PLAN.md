@@ -74,7 +74,8 @@ per user. Written 2026-11-14; tick items off as they land and log choices in [DE
   - 2026-12-09: Nadav chose to submit 0.9.5 (build 146) as the first public version, without the M5 beta. 1.0.0
     is a later release.
   - 2026-12-09, later: he asked for women's closets before submitting ("Support women first"). That work is on
-    `main` and not in build 146, so the version to submit is the next release, which he hasn't asked for yet.
+    `main` and not in build 146, so the version to submit is the next release: 0.9.6, cut the same day
+    ("Release 0.9.6"); its deploy waits for his approval.
 
 ## Only Nadav can do these
 
