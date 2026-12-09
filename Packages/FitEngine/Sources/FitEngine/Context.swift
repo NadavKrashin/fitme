@@ -176,12 +176,18 @@ public struct OutfitContext: Sendable {
 
     private static let exertionC = 6.0
 
+    /// Whose clothes the day is dressed by: the dress codes and shoe rules that differ between menswear and
+    /// womenswear read it.
+    public var wardrobe: Wardrobe {
+        Wardrobe(chosen: profile?.preferences.wardrobe)
+    }
+
     /// The same day with nothing stated on Your style: what a search for outfits uses when taste must not decide
-    /// which outfits it finds, only their order.
+    /// which outfits it finds, only their order. The wardrobe chosen there stays: it isn't taste.
     var withoutStatedTaste: OutfitContext {
-        guard profile?.preferences.isEmpty == false else { return self }
+        guard let preferences = profile?.preferences, !preferences.isEmpty else { return self }
         var plain = self
-        plain.profile?.preferences = StylePreferences()
+        plain.profile?.preferences = preferences.withoutStatedTaste
         return plain
     }
 }

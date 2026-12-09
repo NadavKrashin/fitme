@@ -1,9 +1,10 @@
 import FitEngine
 import SwiftUI
 
-/// The taste someone states themselves: colors they love or avoid, the styles they lean to, and how they like their
-/// clothes to fit. Three questions, each with one control: a palette, a row that opens a list, and a three-way
-/// choice. It was a wall of thirty-one chips with counts on them, which read as buttons to work through.
+/// Whose clothes FitMe styles, then the taste someone states themselves: colors they love or avoid, the styles they
+/// lean to, and how they like their clothes to fit. Each question has one control: a three-way choice, a palette, a
+/// row that opens a list, and another three-way choice. It was a wall of thirty-one chips with counts on them, which
+/// read as buttons to work through.
 struct StylePreferencesEditor: View {
     @Binding var preferences: StylePreferences
     /// The colors the closet's clothes come in; empty before there's a closet. With one, the palette shows these
@@ -24,12 +25,39 @@ struct StylePreferencesEditor: View {
         // Read once: the binding fetches what is stored each time it is asked.
         let current = preferences
         return VStack(alignment: .leading, spacing: 24) {
+            clothes
             colors(current)
             styles(current)
             fit
         }
         .sheet(isPresented: $isChoosingStyles) {
             StyleChoicesView(preferences: $preferences)
+        }
+    }
+
+    // MARK: Clothes
+
+    /// None of the three is chosen until the person picks one; until then FitMe styles as it always did, for men.
+    private var clothes: some View {
+        group("Clothes") {
+            if textSize.isAccessibilitySize {
+                clothesPicker.pickerStyle(.menu).tint(Theme.terracotta)
+            } else {
+                clothesPicker.pickerStyle(.segmented)
+            }
+            note("FitMe styles outfits and suggests staples for these.")
+        }
+    }
+
+    private var clothesPicker: some View {
+        Picker("Clothes FitMe styles", selection: $preferences.wardrobe) {
+            // A menu shows its selection's text, so it needs one for no choice yet; three segments show none.
+            if textSize.isAccessibilitySize, preferences.wardrobe == nil {
+                Text("Choose").tag(Wardrobe?.none)
+            }
+            ForEach(Wardrobe.allCases, id: \.self) { wardrobe in
+                Text(wardrobe.title).tag(Wardrobe?.some(wardrobe))
+            }
         }
     }
 

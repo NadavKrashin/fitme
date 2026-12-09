@@ -3,6 +3,9 @@
 What to paste into App Store Connect → FitForMe → the version being submitted and App Information. Lengths are checked by
 `scripts/check-listing.py` (Apple's limits in brackets). Privacy answers are in [../APP_PRIVACY.md](../APP_PRIVACY.md).
 
+**This text is for the release after 0.9.5.** It says FitForMe styles men's and women's clothes, and the review
+notes walk through the Men's / Women's / Both question; build 146 (0.9.5) has neither.
+
 ## App Information
 
 - **Name** [30]: FitForMe
@@ -42,8 +45,9 @@ count too. Already bought it online? Find the product page and use the shop's ow
 
 DRESS FOR THE DAY
 Today shows outfits for the weather where you are, from a cool morning to a warm afternoon, and for the occasion:
-work, a date, a run, the beach. Colors are paired the way stylists pair them, shoes suit the trousers, and
-yesterday's shirt steps back for a few days. Want something calmer or bolder? Set the mood to Neutral or
+work, a date, a run, the beach. Colors are paired the way stylists pair them, shoes suit what they're worn with, and
+yesterday's shirt steps back for a few days. Say whether your clothes are men's, women's or both, and the dress
+codes follow. Want something calmer or bolder? Set the mood to Neutral or
 Colorful. Tap any outfit to see every piece and swap one.
 
 ASK THE STYLIST
@@ -70,7 +74,7 @@ stylist and the shop check use Claude, an AI by Anthropic, and studio photos are
 Google. Photos and descriptions of your clothes go to them only after you allow it, and FitForMe works without
 any of it: you can tag clothes yourself.
 
-**Keywords** [100]: closet,wardrobe,outfit,packing,travel,stylist,clothes,capsule,weather,menswear,ootd,style
+**Keywords** [100]: closet,wardrobe,outfit,packing,travel,stylist,clothes,capsule,weather,menswear,womenswear,ootd,style
 
 **Support URL:** https://nadavkrashin.github.io/fitme/support.html
 **Marketing URL:** https://nadavkrashin.github.io/fitme/
@@ -98,8 +102,10 @@ Order:
 
 FitForMe needs no account and has no sign-in.
 
-To try it: on first launch, tap Get started, then Allow (or Not now) for Claude, then Take photos or Choose from
-library and add a few clothing photos (any shirt, trousers and shoes will do). The first time photos are added, a
+To try it: on first launch, tap Get started, then Allow AI (or Continue without AI) for Claude, then Use my
+location (or Not now). On "What do you like to wear?" choose Men's, Women's or Both, which Continue waits for.
+Then Take photos or Choose from library and add a few clothing photos (a shirt, trousers and shoes will do, or a
+dress and shoes). The first time photos are added, a
 second screen asks about studio photos: Allow studio photos, or Not now. With Claude allowed, each photo is tagged
 automatically; with it off, you tag by hand. Suggestions appear on Today once the closet has a top, a bottom and
 shoes. Trips → Plan a trip packs a bag for any city and dates.

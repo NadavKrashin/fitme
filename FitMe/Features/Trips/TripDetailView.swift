@@ -44,6 +44,7 @@ private struct TripDetailContent: View {
     @Environment(TemperatureUnitModel.self) private var temperatureUnit
     @Bindable var model: TripModel
     @Query private var records: [ItemRecord]
+    @Query private var profiles: [StyleProfileRecord]
     @State private var tab = Tab.days
     @State private var swapping: SwapTarget?
     @State private var isEditing = false
@@ -57,7 +58,7 @@ private struct TripDetailContent: View {
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
-                TripHeadline(details: details)
+                TripHeadline(details: details, itemsByID: itemsByID)
                 if details.phase() == .ongoing, let today = details.dayIndex() {
                     todaySection(day: today, itemsByID: itemsByID, recordsByID: recordsByID)
                     newInYourBag(today: today, recordsByID: recordsByID)
@@ -141,6 +142,7 @@ private struct TripDetailContent: View {
                     details: model.details,
                     itemsByID: itemsByID,
                     recordsByID: recordsByID,
+                    wardrobe: wardrobe,
                     canWear: true,
                     onSwap: { swapping = SwapTarget(index: index) },
                     onWear: { model.wear(index, itemsByID: itemsByID) }
@@ -173,12 +175,18 @@ private struct TripDetailContent: View {
                     details: model.details,
                     itemsByID: itemsByID,
                     recordsByID: recordsByID,
+                    wardrobe: wardrobe,
                     canWear: isPast,
                     onSwap: { swapping = SwapTarget(index: index) },
                     onWear: { model.wear(index, itemsByID: itemsByID, on: model.details.wearDate(forDay: day)) }
                 )
             }
         }
+    }
+
+    /// Whose dress codes the cards rate the outfits by.
+    private var wardrobe: Wardrobe? {
+        profiles.first?.profile.preferences.wardrobe
     }
 
     private func outfitIndices(onDay day: Int) -> [Int] {
@@ -200,9 +208,9 @@ private struct TripDetailContent: View {
 
 private struct TripHeadline: View {
     let details: TripDetails
+    let itemsByID: [String: Item]
 
     var body: some View {
-        let repeats = details.outfits.count(where: \.repeatsAPiece)
         let tooCold = details.outfits.count(where: \.isTooCold)
         VStack(alignment: .leading, spacing: 10) {
             Text("\(details.dateRange) · \(details.dayCountText)")
@@ -235,14 +243,10 @@ private struct TripHeadline: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.terracotta)
             }
-            if repeats > 0 {
-                Label(
-                    "\(repeats) outfit\(repeats == 1 ? "" : "s") repeat\(repeats == 1 ? "s" : "") a top before it's "
-                        + "washed. Add a top, or plan laundry.",
-                    systemImage: "arrow.uturn.backward"
-                )
-                .font(.subheadline)
-                .foregroundStyle(Theme.butterInk)
+            if let repeats = TripPlanner.repeatsNote(for: details.outfits, itemsByID: itemsByID) {
+                Label(repeats, systemImage: "arrow.uturn.backward")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.butterInk)
             }
             HStack(spacing: 6) {
                 Badge(text: details.luggage.title)
@@ -261,6 +265,8 @@ private struct TripOutfitCard: View {
     let details: TripDetails
     let itemsByID: [String: Item]
     let recordsByID: [String: ItemRecord]
+    /// Whose dress codes the outfit is rated by.
+    let wardrobe: Wardrobe?
     let canWear: Bool
     let onSwap: () -> Void
     let onWear: () -> Void
@@ -269,7 +275,12 @@ private struct TripOutfitCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Badge(text: planned.occasion.title, tint: Theme.tint(for: planned.occasion))
-            if let scored = TripPlanner.scored(planned, in: details, itemsByID: itemsByID) {
+            if let scored = TripPlanner.scored(
+                planned,
+                in: details,
+                itemsByID: itemsByID,
+                profile: .wardrobeOnly(wardrobe)
+            ) {
                 TripWearReader(planned: planned, outfitID: scored.outfit.id) { wear in
                     // Worn: this wear's own photo, which the control below adds or removes. Not worn yet: the
                     // latest photo kept of the outfit, from whenever it was worn before.
@@ -290,7 +301,10 @@ private struct TripOutfitCard: View {
                     LayerNoteLine(text: layerNote)
                 }
                 if planned.repeatsAPiece {
-                    Badge(text: "Repeats a top", tint: (Theme.butter, Theme.butterInk))
+                    Badge(
+                        text: "Repeats a \(TripPlanner.repeatedPiece(in: planned, itemsByID: itemsByID))",
+                        tint: (Theme.butter, Theme.butterInk)
+                    )
                 }
                 HStack(spacing: 10) {
                     // What was worn stays as it was: its wear, and any photo of it, are logged under it.

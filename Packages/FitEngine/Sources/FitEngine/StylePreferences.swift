@@ -31,6 +31,10 @@ public struct StylePreferences: Codable, Equatable, Sendable {
     public private(set) var styles: Set<StyleTag>
     /// Fitted, relaxed, or nil for no preference. Any of the three can follow any other, so it is set directly.
     public var fit: FitLeaning?
+    /// Men's, women's or both; nil until the person chooses (`Wardrobe(chosen:)` says what that styles). Kept here
+    /// because it is theirs, like their taste, but it isn't taste: `isEmpty` and `score` leave it out, and
+    /// `withoutStatedTaste` keeps it.
+    public var wardrobe: Wardrobe?
 
     /// Holds what `set` and `toggle` hold, also for preferences built or decoded whole: a color given as both loved
     /// and avoided is loved (what its chip shows), and styles beyond `maxStyles` are dropped, last in `styleChoices`
@@ -39,9 +43,11 @@ public struct StylePreferences: Codable, Equatable, Sendable {
         lovedColors: Set<ColorFamily> = [],
         avoidedColors: Set<ColorFamily> = [],
         styles: Set<StyleTag> = [],
-        fit: FitLeaning? = nil
+        fit: FitLeaning? = nil,
+        wardrobe: Wardrobe? = nil
     ) {
         self.fit = fit
+        self.wardrobe = wardrobe
         self.lovedColors = lovedColors
         self.avoidedColors = avoidedColors.subtracting(lovedColors)
         self.styles = Set(Self.styleChoices.filter(styles.contains).prefix(Self.maxStyles))
@@ -54,7 +60,8 @@ public struct StylePreferences: Codable, Equatable, Sendable {
             lovedColors: c.decodeIfPresent(Set<ColorFamily>.self, forKey: .lovedColors) ?? [],
             avoidedColors: c.decodeIfPresent(Set<ColorFamily>.self, forKey: .avoidedColors) ?? [],
             styles: c.decodeIfPresent(Set<StyleTag>.self, forKey: .styles) ?? [],
-            fit: c.decodeIfPresent(FitLeaning.self, forKey: .fit)
+            fit: c.decodeIfPresent(FitLeaning.self, forKey: .fit),
+            wardrobe: c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe)
         )
     }
 
@@ -74,6 +81,12 @@ public struct StylePreferences: Codable, Equatable, Sendable {
 
     public var isEmpty: Bool {
         lovedColors.isEmpty && avoidedColors.isEmpty && styles.isEmpty && fit == nil
+    }
+
+    /// The same person with no taste stated: what a search uses when taste must not decide which outfits it finds.
+    /// The wardrobe stays, since it decides the dress codes those outfits are judged by.
+    public var withoutStatedTaste: StylePreferences {
+        StylePreferences(wardrobe: wardrobe)
     }
 
     public func opinion(of color: ColorFamily) -> ColorOpinion {

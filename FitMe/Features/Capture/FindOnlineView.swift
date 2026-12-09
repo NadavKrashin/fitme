@@ -1,3 +1,4 @@
+import FitEngine
 import SwiftData
 import SwiftUI
 
@@ -16,9 +17,19 @@ struct FindOnlineView: View {
     @State private var query: ProductQuery
     @State private var path: [Step] = []
 
-    init(brand: String?, itemDescription: String, apply: @escaping @MainActor (URL, ProductPage) async throws -> Void) {
+    init(
+        brand: String?,
+        itemDescription: String,
+        wardrobe: Wardrobe?,
+        apply: @escaping @MainActor (URL, ProductPage) async throws -> Void
+    ) {
         self.apply = apply
-        _query = State(initialValue: ProductQuery(brand: brand ?? "", itemDescription: itemDescription))
+        _query = State(initialValue: Self.query(brand: brand, itemDescription: itemDescription, wardrobe: wardrobe))
+    }
+
+    /// What the search starts from: what's known about the piece, and whose clothes it is.
+    static func query(brand: String?, itemDescription: String, wardrobe: Wardrobe?) -> ProductQuery {
+        ProductQuery(brand: brand ?? "", itemDescription: itemDescription, wardrobe: wardrobe)
     }
 
     var body: some View {
@@ -129,7 +140,7 @@ struct FindOnlineView: View {
 
 #if DEBUG
 #Preview {
-    FindOnlineView(brand: nil, itemDescription: "Navy t-shirt") { _, _ in }
+    FindOnlineView(brand: nil, itemDescription: "Navy t-shirt", wardrobe: nil) { _, _ in }
         .modelContainer(PreviewData.container)
 }
 #endif

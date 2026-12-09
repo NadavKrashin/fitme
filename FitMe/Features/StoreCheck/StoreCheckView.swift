@@ -15,6 +15,7 @@ struct StoreCheckView: View {
     @Environment(AppNavigation.self) private var navigation
     @Query private var records: [ItemRecord]
     @Query(sort: \TripRecord.startDate) private var trips: [TripRecord]
+    @Query private var profiles: [StyleProfileRecord]
     /// The trip it was opened from.
     var trip: TripModel?
     @State private var model: StoreCheckModel?
@@ -43,9 +44,12 @@ struct StoreCheckView: View {
             if model == nil {
                 let model = dependencies.makeStoreCheckModel(context: modelContext)
                 model.tripBag = tripBag
+                model.wardrobe = wardrobe
                 self.model = model
             }
         }
+        // Each check reads it when it starts, so Check another judges by the choice made since.
+        .onChange(of: wardrobe) { model?.wardrobe = wardrobe }
         // Closed with the button or by swiping down: what's on its way is dropped.
         .onDisappear { model?.cancel() }
         .photosPicker(isPresented: $isPickingPhoto, selection: $picked, matching: .images)
@@ -62,6 +66,11 @@ struct StoreCheckView: View {
 
     private var closet: [Item] {
         records.map(\.item)
+    }
+
+    /// Whose clothes the closet holds, as chosen on Your style.
+    private var wardrobe: Wardrobe? {
+        profiles.first?.profile.preferences.wardrobe
     }
 
     /// The trip it was opened from, or else the trip on now, as Today finds it.

@@ -5,6 +5,33 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-09: Whose clothes: men's, women's or both
+
+- **Context:** Nadav asked "will the app work for women also?" before submitting to the App Store, then said
+  "Support women first". The engine's dress codes, the staples in Insights, the prompts and Find online's search
+  were all written for menswear.
+- **One stored choice, `StylePreferences.wardrobe`** (`Wardrobe`: menswear, womenswear, both; nil until chosen).
+  Not a tag on each piece: the rules that differ are about the outfit (does formal need a jacket), and asking
+  per piece would be a tagging question nobody can answer for a white tee.
+- **Nil behaves as menswear everywhere,** so the closets that exist get exactly what they got. A before/after
+  snapshot of the menswear fixture (outfits, Insights, shop checks, packing) was identical, and the menswear
+  prompts are pinned byte for byte by tests.
+- **It isn't taste.** `isEmpty`, the taste score and "Forget what FitMe learned" ignore it, and the two places
+  that drop stated taste (`OutfitContext.withoutStatedTaste`, the packer's second pass) keep it. Codex's plan
+  review found both would otherwise have turned a women's closet back into a men's.
+- **What changes with womenswear or both:**
+  - Formal needs a tailored jacket only for menswear, and only menswear lets a blazer into a hot formal day's
+    search. Non-black shoes at formal are marked down only for menswear.
+  - A skirt isn't shorts at work, and a skirt and trousers of one color aren't "one like it".
+  - Insights and Check before you buy use `GapCatalog.womenswear` (both: the two lists together).
+  - The stylist prompts name womenswear guidance; Find online searches "women's", or no department for both.
+- **A first run must choose** (Continue waits on the style step); colors, styles and fit stay optional. People
+  already past the first run see it unset in Your style and are never interrupted.
+- **"Both" takes the looser rule** wherever the two differ: FitMe can't tell whose piece is whose.
+- **Left for later, on purpose:** tights (a dress is still offered bare-legged at 5°), more than one piece of
+  jewelry, belts on dresses, a women's demo closet and screenshots, photos for the ten new staples (they cost
+  image credits; ask Nadav), and work's dress code, which lets a tank top and sandals through for everyone.
+
 ### 2026-12-09: The stylist chat on the store page and in the age rating
 
 - **Context:** Nadav: "I think we are ready to deploy to the app store right?", then "Yes, update them" about a

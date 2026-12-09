@@ -87,7 +87,7 @@ struct OutfitPlanner: View {
                 }
                 if closet.isEmpty {
                     // Nothing to dress yet, so nothing about the weather: just the way to add clothes.
-                    StartClosetCard()
+                    StartClosetCard(wardrobe: Wardrobe(chosen: profile.preferences.wardrobe))
                 } else {
                     WeatherCard(state: model.weather, unit: model.units.unit) { Task { await model.loadWeather() } }
                     // Events to dress for come first. The invitation to connect the calendar waits below the

@@ -185,6 +185,31 @@ extension FitLeaning {
     }
 }
 
+extension Wardrobe {
+    /// The choice as Your style offers it.
+    var title: String {
+        switch self {
+        case .menswear: "Men's"
+        case .womenswear: "Women's"
+        case .both: "Both"
+        }
+    }
+
+    /// The choice in a sentence: "women's clothes".
+    var clothes: String {
+        switch self {
+        case .menswear: "men's clothes"
+        case .womenswear: "women's clothes"
+        case .both: "men's and women's clothes"
+        }
+    }
+
+    /// With women's clothes a first outfit needs only a dress and shoes, said after "a top, bottoms and shoes".
+    var dressAndShoes: String? {
+        self == .menswear ? nil : "A dress and shoes are enough too."
+    }
+}
+
 extension MetalTone {
     var title: String {
         switch self {

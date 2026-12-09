@@ -243,6 +243,20 @@ Every screen checked by Claude in the Simulator and by Codex from screenshots an
 - [x] The same closet in FitMe β as in FitForMe: an export file, shown in FitForMe only on TestFlight installs,
       and an import in FitMe β
 
+## Women's closets (2026-12-09)
+
+Nadav: "Support women first", before the App Store submission.
+
+- [x] Men's, Women's or Both: asked on a first run, kept in Your style, nil until chosen (behaves as men's)
+- [x] Dress codes by wardrobe: formal without a jacket, skirts at work, skirt vs. trousers in "one like it"
+- [x] Women's staples in Insights and Check before you buy (no photos yet)
+- [x] Stylist, chat, tagging and Find online follow the choice
+- [ ] A real woman's closet: photos tagged by Claude, a week of Today, a packed trip
+- [ ] Tights and bare legs in the cold
+- [ ] Photos for the ten women's staples (image credits: ask Nadav)
+- [ ] A women's demo closet and store screenshots
+- [ ] More than one piece of jewelry, belts on dresses
+
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:

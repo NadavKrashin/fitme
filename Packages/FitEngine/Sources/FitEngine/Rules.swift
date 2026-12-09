@@ -38,8 +38,9 @@ public enum Rules {
         let legs = weather.legsC
         switch item.category {
         case .midLayer:
-            // Formal wears its tailored jacket in any weather.
-            return context.occasion == .formal || (weather.allowsLayers && weather.coolestC < 22)
+            // Menswear formal wears its tailored jacket in any weather. Where the dress code doesn't ask for one, a
+            // blazer on a hot day would only take a candidate's place and be rejected as a layer too many.
+            return requiresJacket(context) || (weather.allowsLayers && weather.coolestC < 22)
         case .outerwear:
             if weather.coolestC >= 22 {
                 return weather.isRainy && item.waterResistant && item.warmth <= 2
@@ -105,7 +106,7 @@ public enum Rules {
             }
         }
 
-        result += dressCodeViolations(of: outfit, occasion: context.occasion, partial: partial)
+        result += dressCodeViolations(of: outfit, context: context, partial: partial)
         if !partial {
             result += weatherViolations(of: outfit, context: context)
         }
@@ -181,7 +182,7 @@ public enum Rules {
             || tooWarmWhenCool {
             result.append(.tooWarm)
         }
-        let jacket = dressCodeJacket(in: outfit, occasion: context.occasion)
+        let jacket = dressCodeJacket(in: outfit, context: context)
         if hasUnneededLayer(Outfit(items: outfit.items.filter { $0 != jacket }), weather: weather) {
             result.append(.unneededLayer)
         }
@@ -194,10 +195,10 @@ public enum Rules {
         return Outfit(items: outfit.items.filter { $0.category != .midLayer && $0.category != .outerwear })
     }
 
-    /// Upper-body warmth as worn, judged against the heat: a formal event's tailored jacket doesn't count, since the
-    /// dress code asks for it whatever the weather.
+    /// Upper-body warmth as worn, judged against the heat: a menswear formal event's tailored jacket doesn't count,
+    /// since the dress code asks for it whatever the weather.
     static func dressedWarmth(of outfit: Outfit, context: OutfitContext) -> Int {
-        upperWarmth(of: outfit) - (dressCodeJacket(in: outfit, occasion: context.occasion)?.warmth ?? 0)
+        upperWarmth(of: outfit) - (dressCodeJacket(in: outfit, context: context)?.warmth ?? 0)
     }
 
     /// What the closet lacks before it can make any outfit at all: shoes, and a top and a bottom unless there's a

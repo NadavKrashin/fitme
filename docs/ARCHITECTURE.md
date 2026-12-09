@@ -199,6 +199,10 @@ DraftReviewView ─► FindOnlineView (brand, item, style number, notes, or a pa
 - **Your style:** `Features/Style/` (`StyleView`, `StylePreferencesEditor`, `PieceFitsView`, and `StyleSummary`
   for the parts worked out apart from the screen). Opened from Settings only (`YourStyleSection`, whose footer is
   `StyleSummary.line`); a new user sets it in onboarding.
+  - Whose clothes FitMe styles is `StylePreferences.wardrobe` (`Wardrobe`: menswear, womenswear, both; nil until
+    chosen, and nil behaves as menswear). It isn't taste: the rules read it as `OutfitContext.wardrobe` (formal's
+    jacket, skirts at work), `ClosetAnalyzer` and `GapCatalog.staples(for:)` pick the staples by it, and the
+    stylist prompts and Find online follow it. Dropping stated taste keeps it.
   - Stated taste is `StylePreferences` inside `StyleProfile`: colors loved and avoided, styles, and a fit leaning
     (fitted or relaxed). It changes `ScoreBreakdown.ranked`, which every ordering reads
     (`ScoredOutfit.rankScore`), and never `total`, which ratings and thresholds read.

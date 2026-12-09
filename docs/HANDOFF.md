@@ -1749,9 +1749,60 @@ listing, review notes and screenshots were from mid-November. He said "Yes, upda
     0.9.5". So **0.9.5 (build 146) is the first version to go to App Review**, and he submits it himself in App
     Store Connect. The version record there must be numbered 0.9.5 for build 146 to be selectable. Not known
     here: whether he has submitted, or what the review said.
+    **Changed the same day:** he then said "Support women first" (next section). Women's closets are on `main`
+    and not in build 146, so the version to submit is the next release, which he hasn't asked for yet.
   - The external beta (launch plan M5: 10 to 20 people for two weeks, to measure cost per user) never ran, so
     the per-device allowance and the daily spending cap are still guesses.
   - 0.9.5 hasn't been tried on a phone.
+
+## Women's closets (2026-12-09)
+
+Nadav asked "will the app work for women also?" (it was tuned for menswear), then said "Support women first".
+Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
+
+- **What's built:**
+  - **The question:** "Clothes: Men's / Women's / Both", first in `StylePreferencesEditor`, so it is on the first
+    run's style step and in Settings → Your style. A first run can't continue without it; an existing user sees
+    it unset and is never asked. Stored as `StylePreferences.wardrobe`; nil behaves as men's.
+  - **Engine:** formal needs a jacket only for men's; a skirt is fine at work and isn't "one like" a pair of
+    trousers; Insights and Check before you buy use the staples for the choice (`GapCatalog.staples(for:)`, ten
+    new women's staples).
+  - **App:** the stylist, the chat and tagging prompts, Find online's department, Your style's line in Settings,
+    "A dress and shoes are enough too." where a first outfit is described, and a trip's "Repeats a dress".
+- **How it was made:** planned with Codex (it found that both places that drop stated taste would have dropped
+  the choice too), built by the Opus builder, reviewed line by line here and by Codex. Eight findings went back,
+  one a real bug Codex found: on a hot formal day blazers filled the search for a women's closet before being
+  rejected, which could leave no outfit. All fixed, the two behavior fixes test-first.
+- **Run here after the fixes:** `make lint test` (engine 407 tests, proxy 173, app tests) and
+  `make verify-release`, all passing.
+- **Seen in the Simulator (iPhone 18 Pro Max, a fresh install):** the first run's style step with nothing
+  chosen, its note "Choose Men's, Women's or Both to continue." and a Continue that does nothing until a choice;
+  the dress sentence on "Add your first clothes" and on Today's empty card; "women's clothes" under Your style in
+  Settings; Insights on the demo closet with Women's chosen (black midi skirt, black ballet flats, navy wrap
+  dress first) and a staple's outfits page without the line about the picture.
+- **Not verified:**
+  - **No real woman's closet has been through it.** The engine was judged on a 27-piece test closet written
+    here (`WomensCloset.swift`): every occasion got outfits in cold, mild, hot and rainy weather.
+  - **Claude tagging real photos of dresses, skirts, flats and heels** with the new prompt wasn't run. The
+    engine bars warmth-1 shoes under 20° and in rain, so flats and pumps tagged 1 instead of 2 would vanish
+    from most days: the first thing to look at if a woman's closet gets few outfits.
+  - The stylist and the chat with the womenswear prompts: not called.
+  - Not seen on screen: the picker as a menu at accessibility text sizes, Find online's search for a women's
+    closet (unit-tested), the trip badge "Repeats a dress", Insights refreshing after the choice changes in
+    Settings, Check before you buy.
+- **Known rough edges, left on purpose:**
+  - No tights: a dress is offered bare-legged at 5°.
+  - The women's staples have no photo, so a skirt shows the trousers glyph on a color tile. Photos cost image
+    credits: ask Nadav before generating them.
+  - Work's dress code lets a tank top with strappy sandals through at 25° (the same loose rule men's closets
+    get).
+  - The demo closet and the store screenshots are menswear.
+  - "Repeats a dress" is also said for a jumpsuit, and when a jacket is what repeats.
+- **The store page** ([store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md)) now says men's and women's, has
+  `womenswear` in the keywords (100 of 100 characters) and walks the reviewer through the new question. It is
+  for the next release, not 0.9.5.
+- **Waiting on Nadav:** which version to release and submit now that this is in (nothing was cut), and whether
+  to spend image credits on photos for the ten women's staples.
 
 ## Next steps, in order
 

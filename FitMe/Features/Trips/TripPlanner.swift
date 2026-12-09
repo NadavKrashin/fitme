@@ -149,6 +149,24 @@ extension TripPlanner {
         }
         return updated
     }
+
+    /// What a repeated outfit wears again, in the trip's words: the dress of an outfit built on one, otherwise its
+    /// top.
+    static func repeatedPiece(in planned: PlannedOutfit, itemsByID: [String: Item]) -> String {
+        planned.itemIDs.contains { itemsByID[$0]?.category == .onePiece } ? "dress" : "top"
+    }
+
+    /// The trip's line about outfits that repeat a piece before the wash, or nil when none do.
+    static func repeatsNote(for outfits: [PlannedOutfit], itemsByID: [String: Item]) -> String? {
+        let repeating = outfits.filter(\.repeatsAPiece)
+        guard !repeating.isEmpty else { return nil }
+        // "a top", "a dress", or "a top or a dress".
+        let piece = Set(repeating.map { repeatedPiece(in: $0, itemsByID: itemsByID) }).sorted(by: >)
+            .joined(separator: " or a ")
+        let count = repeating.count
+        return "\(count) outfit\(count == 1 ? "" : "s") repeat\(count == 1 ? "s" : "") a \(piece) before it's washed. "
+            + "Add a \(piece), or plan laundry."
+    }
 }
 
 extension Essentials {

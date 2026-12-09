@@ -111,9 +111,10 @@ struct OnboardingView: View {
         }
     }
 
-    /// Each tap is saved as it's made (as on Your style), so leaving this step keeps what was chosen.
+    /// Each tap is saved as it's made (as on Your style), so leaving this step keeps what was chosen. Whose clothes
+    /// FitMe styles must be chosen to go on; the taste below it can be left for later.
     private var style: some View {
-        let preferences = profiles.first?.profile.preferences ?? StylePreferences()
+        let canContinue = Self.canLeaveStyleStep(wardrobe)
         return page(
             mark: .symbol("paintpalette"),
             title: "What do you like to wear?",
@@ -122,17 +123,39 @@ struct OnboardingView: View {
         ) {
             StylePreferencesEditor(preferences: FeedbackRecorder(context: modelContext).statedTaste)
         } actions: {
-            Button(preferences.isEmpty ? "Skip for now" : "Continue") { onboarding.advance() }
-                .buttonStyle(.pill(preferences.isEmpty ? .quiet : .primary))
+            if !canContinue {
+                Text(Self.chooseClothesNote)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkMuted)
+                    .multilineTextAlignment(.center)
+            }
+            Button("Continue") { onboarding.advance() }
+                .buttonStyle(.pill(.primary))
+                .disabled(!canContinue)
+                .accessibilityHint(canContinue ? "" : Self.chooseClothesNote)
         }
+    }
+
+    /// What the style step asks before it lets the person on.
+    static let chooseClothesNote = "Choose Men's, Women's or Both to continue."
+
+    /// The style step goes on once whose clothes FitMe styles is chosen; colors, styles and fit stay optional.
+    static func canLeaveStyleStep(_ wardrobe: Wardrobe?) -> Bool {
+        wardrobe != nil
+    }
+
+    /// Nil until it's chosen on the style step.
+    private var wardrobe: Wardrobe? {
+        profiles.first?.profile.preferences.wardrobe
     }
 
     private var closet: some View {
         page(
             mark: .symbol("camera"),
             title: "Add your first clothes",
-            message: "Three photos are enough for a first outfit: a top, bottoms and shoes. Take them now or choose "
-                + "photos you already have. "
+            message: "Three photos are enough for a first outfit: a top, bottoms and shoes. "
+                + (Wardrobe(chosen: wardrobe).dressAndShoes.map { $0 + " " } ?? "")
+                + "Take them now or choose photos you already have. "
                 + (consent.isAllowed
                     ? "FitMe removes the background and fills in the details for you to check. "
                     : "FitMe removes the background, and you fill in the details. ")

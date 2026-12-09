@@ -8,6 +8,7 @@ import SwiftUI
 struct InsightsView: View {
     @Environment(\.dependencies) private var dependencies
     @Query(sort: \ItemRecord.name) private var records: [ItemRecord]
+    @Query private var profiles: [StyleProfileRecord]
     @State private var model: InsightsModel?
     /// The suggested piece whose example outfits are showing.
     @State private var openGap: GapSuggestion?
@@ -46,11 +47,21 @@ struct InsightsView: View {
         .sheet(item: $openGap) { gap in
             GapExamplesView(gap: gap, closetImage: { recordsByID[$0]?.cutout })
         }
-        .task(id: records.map(\.itemID)) {
+        .task(id: AnalysisKey(itemIDs: records.map(\.itemID), wardrobe: wardrobe)) {
             let model = model ?? dependencies.makeInsightsModel()
             self.model = model
-            await model.analyze(records.map(\.item))
+            await model.analyze(records.map(\.item), wardrobe: wardrobe)
         }
+    }
+
+    private var wardrobe: Wardrobe? {
+        profiles.first?.profile.preferences.wardrobe
+    }
+
+    /// What the insights are worked out from: the closet's pieces and whose clothes they are.
+    private struct AnalysisKey: Equatable {
+        let itemIDs: [String]
+        let wardrobe: Wardrobe?
     }
 
     // MARK: Closet

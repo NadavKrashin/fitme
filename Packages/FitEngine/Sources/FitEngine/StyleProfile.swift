@@ -102,6 +102,12 @@ public struct StyleProfile: Codable, Equatable, Sendable {
         )
     }
 
+    /// A profile that knows only whose clothes these are: for judging outfits by the wardrobe's dress codes, with
+    /// no taste, learning or temperature setting. It scores as no profile at all does, apart from those rules.
+    public static func wardrobeOnly(_ wardrobe: Wardrobe?) -> StyleProfile {
+        StyleProfile(preferences: StylePreferences(wardrobe: wardrobe))
+    }
+
     /// Whether FitMe has learned anything yet. The temperature setting isn't learned, so it doesn't count.
     public var isEmpty: Bool {
         pairAffinity.isEmpty && colorAffinity.isEmpty && rejectedOutfitIDs.isEmpty

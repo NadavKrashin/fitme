@@ -88,19 +88,27 @@ struct GapExamplesView: View {
     /// Cutout photo for a closet item id.
     let closetImage: (String) -> Data?
 
+    /// What the screen says about the piece. A staple without a bundled photo (the women's ones) shows a plain
+    /// swatch, so there's no picture to explain.
+    static func note(hasPhoto: Bool) -> String {
+        "You don't own this yet. "
+            + (hasPhoto ? "The picture shows the kind of piece, not a product to buy. " : "")
+            + "Everything else in these outfits is from your closet."
+    }
+
     /// The closet's photo, or the staple's own for the piece that isn't owned.
     private func image(_ itemID: String) -> Data? {
         closetImage(itemID) ?? StaplePhotos.cutout(for: itemID)
     }
 
     var body: some View {
+        let photo = StaplePhotos.cutout(for: gap.item.id)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(alignment: .top, spacing: 14) {
-                        ItemThumbnail(item: gap.item, image: StaplePhotos.cutout(for: gap.item.id), size: 72)
-                        Text("You don't own this yet. The picture shows the kind of piece, not a product to buy. "
-                            + "Everything else in these outfits is from your closet.")
+                        ItemThumbnail(item: gap.item, image: photo, size: 72)
+                        Text(Self.note(hasPhoto: photo != nil))
                             .font(.callout)
                             .foregroundStyle(Theme.inkMuted)
                     }

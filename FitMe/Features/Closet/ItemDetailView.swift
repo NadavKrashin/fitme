@@ -18,6 +18,7 @@ struct ItemDetailView: View {
     @State private var isDeleted = false
     @State private var isFindingOnline = false
     @State private var toast: Toast?
+    @Query private var profiles: [StyleProfileRecord]
 
     init(record: ItemRecord) {
         self.record = record
@@ -70,7 +71,12 @@ struct ItemDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toast(toast) { toast = nil }
         .sheet(isPresented: $isFindingOnline) {
-            FindOnlineView(brand: record.brand, itemDescription: item.name, apply: useProductPhoto)
+            FindOnlineView(
+                brand: record.brand,
+                itemDescription: item.name,
+                wardrobe: profiles.first?.profile.preferences.wardrobe,
+                apply: useProductPhoto
+            )
         }
         .onDisappear {
             // `Item ==` compares ids only, so save unconditionally rather than diffing.

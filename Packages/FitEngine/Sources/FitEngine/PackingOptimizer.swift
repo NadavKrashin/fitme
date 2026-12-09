@@ -32,7 +32,7 @@ public struct PackingOptimizer: Sendable {
         // the trainers for another day needed. It must never cost a day its outfit, so when the bag leaves a day
         // undressed, the bag packed with nothing stated stands if it dresses more.
         guard var plain = profile, !plain.preferences.isEmpty, !stated.uncovered.isEmpty else { return stated }
-        plain.preferences = StylePreferences()
+        plain.preferences = plain.preferences.withoutStatedTaste
         let neutral = packed(closet: closet, trip: trip, profile: plain)
         return neutral.uncovered.count < stated.uncovered.count ? neutral : stated
     }

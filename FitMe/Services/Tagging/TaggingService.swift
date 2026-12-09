@@ -204,14 +204,18 @@ struct ClaudeTaggingService: TaggingService {
     beanies, sun hats, fedoras), scarf, belt, watch (wristwatches, smartwatches, fitness trackers), jewelry \
     (necklaces, chains, bracelets, rings, earrings, cufflinks, brooches), accessory (anything else: sunglasses, \
     gloves, ties).
-    - subcategory: one or two lowercase words ("t-shirt", "chinos", "loafers").
+    - subcategory: one or two lowercase words ("t-shirt", "chinos", "loafers", "midi skirt").
     - pattern: solid, textured (visible knit or weave, single color), stripe, check, floral, graphic (print, \
     logo, artwork), print (other repeating print), or other.
     - formality: 1 gym or lounge, 2 casual, 3 smart casual, 4 dressy or business, 5 black tie.
-    - warmth: 1 very light (t-shirt, polo, tank, linen or short-sleeve shirt, shorts, sandals), 2 light (oxford or \
-    other long-sleeve shirt, chinos, light trousers, sneakers, loafers, cardigan, blazer, denim jacket, rain shell), \
-    3 medium (sweater, hoodie, fleece, jeans, wool trousers, leather jacket, field jacket, trench), \
+    - warmth: 1 very light (t-shirt, polo, tank, linen or short-sleeve shirt, shorts, a mini or light summer \
+    skirt, sundress, sandals, strappy heels), 2 light (oxford or other long-sleeve shirt, blouse, \
+    chinos, light trousers, a midi or longer skirt, most dresses, sneakers, loafers, flats, pumps, closed heels, \
+    cardigan, blazer, denim jacket, rain shell), 3 medium (sweater, hoodie, fleece, jeans, wool trousers, knit \
+    dress, wool skirt, leather jacket, field jacket, trench), \
     4 warm (heavy knit, boots, lined or quilted jacket), 5 very warm (wool coat, puffer, parka).
+    For a dress, a blouse or women's shoes: formality is 2 for a sundress, 3 for a day dress or ballet flats, 4 for \
+    a cocktail dress, a silk blouse or heeled pumps, 5 for an evening gown.
     For a bag, hat, scarf or belt: warmth is 1 for a cap, sun hat, silk or cotton scarf, and any bag or belt; 3 to 5 \
     for a beanie or other knitted or lined hat and a wool or cashmere scarf. Formality is 1 for a gym bag or sports \
     cap, 2 for a canvas tote, backpack, baseball cap, beanie or woven belt, 3 for a leather everyday bag or belt, 4 \

@@ -1,3 +1,4 @@
+import FitEngine
 import Foundation
 
 /// What the owner knows about an item, turned into the page the in-app browser opens to find it online.
@@ -9,9 +10,8 @@ struct ProductQuery: Equatable {
     var notes = ""
     /// A product page the owner already has, e.g. from an order email. Skips the search.
     var link = ""
-
-    /// The closet is menswear only, so the search skips women's versions of the same product.
-    private static let department = "men's"
+    /// Whose clothes the closet holds, as chosen on Your style; nil before it's chosen.
+    var wardrobe: Wardrobe?
     private static let searchEngine = "https://duckduckgo.com/"
     private static let searchHost = "duckduckgo.com"
 
@@ -29,8 +29,19 @@ struct ProductQuery: Equatable {
         }
         let terms = [brand, productName, itemDescription, styleNumber, notes].map(\.trimmed).filter { !$0.isEmpty }
         guard !terms.isEmpty, var components = URLComponents(string: Self.searchEngine) else { return nil }
-        components.queryItems = [URLQueryItem(name: "q", value: (terms + [Self.department]).joined(separator: " "))]
+        let words = terms + [department].compactMap(\.self)
+        components.queryItems = [URLQueryItem(name: "q", value: words.joined(separator: " "))]
         return components.url
+    }
+
+    /// The department the search asks for, so it skips the other's versions of the same product. A closet with
+    /// both searches both.
+    private var department: String? {
+        switch Wardrobe(chosen: wardrobe) {
+        case .menswear: "men's"
+        case .womenswear: "women's"
+        case .both: nil
+        }
     }
 
     /// A link was pasted but can't be opened, so nothing will be.

@@ -54,7 +54,7 @@ public struct OutfitScorer: Sendable {
             occasion: Self.occasionFit(core, occasion: context.occasion),
             weather: partial ? Self.partialWeatherFit(outfit, weather: context.dressingWeather)
                 : Self.weatherFit(outfit, context: context),
-            shoes: Self.shoePairing(outfit, occasion: context.occasion),
+            shoes: Self.shoePairing(outfit, occasion: context.occasion, wardrobe: context.wardrobe),
             style: Self.styleCoherence(core),
             kit: Rules.kitFit(outfit, occasion: context.occasion),
             layerFit: Self.layerFit(outfit),
@@ -292,15 +292,16 @@ public struct OutfitScorer: Sendable {
     private static let shoeBands: [ClosedRange<Double>] = [22 ... 45, 4 ... 36, -5 ... 28, -40 ... 22, -40 ... 10]
 
     /// How well the shoes suit the rest of the outfit, after menswear shoe-and-trouser guides: they should match its
-    /// dress code, and their color should follow the trousers. 1 when there are no shoes yet.
-    public static func shoePairing(_ outfit: Outfit, occasion: Occasion) -> Double {
+    /// dress code, and their color should follow the trousers. Black for formal is a menswear rule: pumps or heels
+    /// in any color are dressy enough. 1 when there are no shoes yet.
+    public static func shoePairing(_ outfit: Outfit, occasion: Occasion, wardrobe: Wardrobe = .menswear) -> Double {
         guard let shoes = outfit.shoes else { return 1 }
         let rest = outfit.items.filter { $0.category != .shoes }
         guard !rest.isEmpty else { return 1 }
         let dressCode = formalityMatch(shoes, with: rest)
         let tone = ShoeTone(shoes)
         var color = (outfit.bottom.map(TrouserTone.init)).map { tone.pairing(with: $0) } ?? 1
-        if occasion == .formal, tone != .black {
+        if occasion == .formal, wardrobe == .menswear, tone != .black {
             color *= 0.7
         }
         return dressCode * color

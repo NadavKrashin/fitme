@@ -172,11 +172,28 @@ struct ClaudeStylistChat: StylistChat {
 
     // MARK: The system prompt
 
-    static let instructions = """
-    You are a menswear stylist in FitMe, chatting with the user about what to wear. You know their closet: each \
-    piece is listed below with a number. Judge as established menswear guidance does: color pairings, the dress \
-    code of the occasion, proportion and fit, fabric and texture for the season, and pieces that share a style.
+    /// Who the stylist is and whose guidance it judges by: the first paragraph of the prompt, before `instructions`.
+    static func opening(for wardrobe: Wardrobe) -> String {
+        let role = switch wardrobe {
+        case .menswear: "You are a menswear stylist in FitMe"
+        case .womenswear: "You are a womenswear stylist in FitMe"
+        case .both: "You are a personal stylist in FitMe"
+        }
+        let closet = wardrobe == .both ? " It holds menswear and womenswear." : ""
+        let guidance = switch wardrobe {
+        case .menswear: "Judge as established menswear guidance does"
+        case .womenswear: "Judge as established womenswear guidance does"
+        case .both: "Judge each outfit as established guidance for what it is (menswear or womenswear) does"
+        }
+        return """
+        \(role), chatting with the user about what to wear. You know their closet: each piece is listed below with \
+        a number.\(closet) \(guidance): color pairings, the dress code of the occasion, proportion and fit, fabric \
+        and texture for the season, and pieces that share a style.
+        """
+    }
 
+    /// The rest of the prompt's guidance, the same whoever's closet it is.
+    static let instructions = """
     An outfit you suggest must hold together:
     - a top and a bottom, or a one-piece
     - exactly one pair of shoes
@@ -223,7 +240,8 @@ struct ClaudeStylistChat: StylistChat {
     """
 
     static func system(brief: ChatBrief, closet: NumberedCloset) -> String {
-        var lines = [instructions, "", "Today is \(plainDate(brief.today))."]
+        let wardrobe = Wardrobe(chosen: brief.preferences.wardrobe)
+        var lines = [opening(for: wardrobe), "", instructions, "", "Today is \(plainDate(brief.today))."]
         if let weather = brief.weather {
             lines.append(describe(weather))
         }

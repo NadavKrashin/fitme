@@ -188,6 +188,7 @@ struct ChatConversation: View {
             ChatOutfitCard(
                 outfit: outfit,
                 occasion: stored.occasionValue ?? .casual,
+                wardrobe: profiles.first?.profile.preferences.wardrobe,
                 why: stored.why,
                 image: image,
                 isSaved: savedOutfits.contains { $0.outfitID == outfit.id },

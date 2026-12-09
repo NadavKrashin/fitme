@@ -5,6 +5,18 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **Women's closets.** FitMe now asks whose clothes it styles: Men's, Women's or Both. It's the first question
+  under "What do you like to wear?" on a first run, and in Settings → Your style for everyone else. Until you
+  choose, everything works as before.
+  - With Women's or Both, a formal outfit no longer needs a tailored jacket: a dress with heels, or a silk blouse
+    with tailored trousers, is dressed for it. A skirt is fine for work, and isn't taken for a pair of trousers
+    you already own.
+  - Insights suggests women's staples (ballet flats, pumps, a midi skirt, a blouse, dresses, a cardigan, a
+    trench), and Check before you buy judges a piece by the same rules.
+  - The stylist and the stylist chat answer as a womenswear stylist, new photos of dresses, skirts, flats and
+    heels are tagged with the right warmth and dress code, and Find online searches the women's department.
+  - The new women's staples show a plain color tile instead of a photo for now.
+
 ## [0.9.5] - 2026-12-08
 
 - **A fleece that's looser than the jacket over it counts against an outfit.** A relaxed fleece, hoodie or sweater

@@ -1,8 +1,10 @@
+import FitEngine
 import SwiftUI
 
 /// Today with an empty closet: nothing to suggest yet, so the way to add clothes instead of empty controls.
 struct StartClosetCard: View {
     @Environment(AppNavigation.self) private var navigation
+    let wardrobe: Wardrobe
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -13,8 +15,9 @@ struct StartClosetCard: View {
             Text("Outfits start with your clothes")
                 .font(Theme.title(22))
                 .foregroundStyle(Theme.ink)
-            Text("Three photos are enough to start: a top, bottoms and shoes. FitMe then suggests what to wear "
-                + "for today's weather.")
+            Text("Three photos are enough to start: a top, bottoms and shoes. "
+                + (wardrobe.dressAndShoes.map { $0 + " " } ?? "")
+                + "FitMe then suggests what to wear for today's weather.")
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
             HStack(spacing: 10) {

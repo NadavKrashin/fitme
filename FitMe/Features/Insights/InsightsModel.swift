@@ -15,8 +15,8 @@ final class InsightsModel {
         case analyzed(ClosetInsights)
     }
 
-    /// Works out the insights for a closet.
-    typealias Analysis = @Sendable ([Item]) async -> ClosetInsights
+    /// Works out the insights for a closet, by a wardrobe's dress codes and staples.
+    typealias Analysis = @Sendable ([Item], Wardrobe) async -> ClosetInsights
 
     /// A piece counts as resting once it hasn't been worn for this long.
     static let restingAfterDays = 60
@@ -28,34 +28,38 @@ final class InsightsModel {
     /// include a piece just deleted, so those suggestions can't be opened until the new ones are in.
     private(set) var isRefreshing = false
     private let analysis: Analysis
-    /// The closet the insights are for, or are being worked out for.
+    /// The closet the insights are for, or are being worked out for, and whose clothes it holds.
     private var closet: [Item]?
+    private var wardrobe: Wardrobe?
     /// Counts analyses: one that finishes after a newer one started is dropped.
     private var latestAnalysis = 0
 
     convenience init(analyzer: ClosetAnalyzer) {
-        self.init(analysis: { await InsightsModel.analyze($0, with: analyzer) })
+        self.init(analysis: { await InsightsModel.analyze($0, wardrobe: $1, with: analyzer) })
     }
 
     init(analysis: @escaping Analysis) {
         self.analysis = analysis
     }
 
-    /// Insights for `closet`. The screen asks each time it comes back into view, after a piece's details for one;
-    /// the same closet changes nothing, and a changed one keeps the last insights up until the new ones are ready.
-    /// Going back to the spinner each time blanked the page and lost the reader's place.
-    func analyze(_ closet: [Item]) async {
-        if let analyzed = self.closet, closet.hasSameDetails(as: analyzed) {
+    /// Insights for `closet`, judged by `wardrobe` (nil until it's chosen). The screen asks each time it comes back
+    /// into view, after a piece's details for one; the same closet and wardrobe change nothing, and a change keeps the
+    /// last insights up until the new ones are ready. Going back to the spinner each time blanked the page and lost
+    /// the reader's place.
+    func analyze(_ closet: [Item], wardrobe chosen: Wardrobe? = nil) async {
+        let wardrobe = Wardrobe(chosen: chosen)
+        if let analyzed = self.closet, closet.hasSameDetails(as: analyzed), wardrobe == self.wardrobe {
             return
         }
         self.closet = closet
+        self.wardrobe = wardrobe
         latestAnalysis += 1
         let current = latestAnalysis
         switch state {
         case .analyzed: isRefreshing = true
         case .idle, .analyzing: state = .analyzing
         }
-        let insights = await analysis(closet)
+        let insights = await analysis(closet, wardrobe)
         guard current == latestAnalysis else { return }
         isRefreshing = false
         state = .analyzed(insights)
@@ -63,8 +67,12 @@ final class InsightsModel {
 
     /// Runs off the main actor: it searches every piece in every kind of day, about a second for a big closet.
     @concurrent
-    private nonisolated static func analyze(_ closet: [Item], with analyzer: ClosetAnalyzer) async -> ClosetInsights {
-        analyzer.analyze(closet)
+    private nonisolated static func analyze(
+        _ closet: [Item],
+        wardrobe: Wardrobe,
+        with analyzer: ClosetAnalyzer
+    ) async -> ClosetInsights {
+        analyzer.analyze(closet, wardrobe: wardrobe)
     }
 
     /// Pieces never worn since they settled in, then pieces not worn for a while, longest first.

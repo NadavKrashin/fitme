@@ -13,6 +13,7 @@ struct SavedView: View {
     @Query(sort: \SavedOutfit.savedAt, order: .reverse) private var saved: [SavedOutfit]
     @Query(sort: \WearEntry.wornOn, order: .reverse) private var wears: [WearEntry]
     @Query private var records: [ItemRecord]
+    @Query private var profiles: [StyleProfileRecord]
     @State private var tab = Tab.saved
     @State private var toast: Toast?
     @State private var selection: OutfitSelection?
@@ -65,10 +66,13 @@ struct SavedView: View {
 
     private func savedCard(_ entry: SavedOutfit, outfit: Outfit, image: @escaping (String) -> Data?) -> some View {
         let recorder = FeedbackRecorder(context: modelContext)
-        let scored = ScoredOutfit(
-            outfit: outfit,
-            breakdown: OutfitScorer().score(outfit, context: OutfitContext(occasion: entry.occasion ?? .casual))
+        // Rated by the wardrobe's dress codes only: taste and what was learned would move it from the day it was
+        // saved.
+        let context = OutfitContext(
+            occasion: entry.occasion ?? .casual,
+            profile: .wardrobeOnly(profiles.first?.profile.preferences.wardrobe)
         )
+        let scored = ScoredOutfit(outfit: outfit, breakdown: OutfitScorer().score(outfit, context: context))
         let wornToday = wears.first { $0.outfitID == entry.outfitID && Calendar.current.isDateInToday($0.wornOn) }
         return VStack(alignment: .leading, spacing: 8) {
             if let occasion = entry.occasion {

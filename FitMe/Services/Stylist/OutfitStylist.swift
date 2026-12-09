@@ -33,7 +33,7 @@ struct ClaudeStylist: OutfitStylist {
             feature: .stylist,
             model: Self.model,
             effort: Self.effort,
-            system: Self.systemPrompt,
+            system: Self.systemPrompt(for: context.wardrobe),
             content: [.text(Self.brief(candidates: candidates, context: context, unit: unit))],
             schema: Self.schema(labels: Array(Self.labels.prefix(candidates.count)))
         ))
@@ -58,12 +58,29 @@ struct ClaudeStylist: OutfitStylist {
         return Array(picks.prefix(maxPicks))
     }
 
-    static let systemPrompt = """
-    You are a menswear stylist. The user is getting dressed from their own closet. You get candidate outfits that \
-    already pass basic rules (weather, dress code); choose the ones that will genuinely look best together, judging \
-    as established menswear guidance does: color pairings (neutrals with at most one or two related colors), the \
-    dress code of the occasion, proportion and fit, fabric and texture for the season, and pieces that share a style.
+    /// Who the stylist is and whose guidance it judges by; the rest of the prompt is the same for every closet.
+    static func systemPrompt(for wardrobe: Wardrobe) -> String {
+        let role = switch wardrobe {
+        case .menswear: "You are a menswear stylist."
+        case .womenswear: "You are a womenswear stylist."
+        case .both: "You are a personal stylist. The closet holds menswear and womenswear."
+        }
+        let guidance = switch wardrobe {
+        case .menswear: "as established menswear guidance does"
+        case .womenswear: "as established womenswear guidance does"
+        case .both: "each outfit as established guidance for what it is (menswear or womenswear) does"
+        }
+        return """
+        \(role) The user is getting dressed from their own closet. You get candidate outfits that already pass basic \
+        rules (weather, dress code); choose the ones that will genuinely look best together, judging \(guidance): \
+        color pairings (neutrals with at most one or two related colors), the dress code of the occasion, proportion \
+        and fit, fabric and texture for the season, and pieces that share a style.
 
+        \(picking)
+        """
+    }
+
+    private static let picking = """
     Pick up to \(maxPicks), best first. For each, say in one short sentence why it works, in plain words the user \
     will act on (e.g. "The camel cardigan warms up the navy and echoes the loafers."). Never suggest items that \
     aren't listed.

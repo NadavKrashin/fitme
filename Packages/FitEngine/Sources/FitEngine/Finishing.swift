@@ -282,8 +282,8 @@ extension Item {
     /// name tells) skirts don't, and black-tie trousers are worn without a belt.
     var takesABelt: Bool {
         let words = "\(name) \(subcategory ?? "")".lowercased()
-        let beltless = ["skirt", "legging", "jogger", "sweatpant", "track pant"]
+        let beltless = ["legging", "jogger", "sweatpant", "track pant"]
         return category == .bottom && (2 ... 4).contains(formality) && styleTags.isDisjoint(with: [.sporty, .swim])
-            && !beltless.contains(where: words.contains)
+            && !isSkirt && !beltless.contains(where: words.contains)
     }
 }

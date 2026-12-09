@@ -213,7 +213,7 @@ private final class HeldAnalysis: Sendable {
     }
 
     var analysis: InsightsModel.Analysis {
-        { [self] closet in
+        { [self] closet, wardrobe in
             count.withLock { $0 += 1 }
             await withCheckedContinuation { continuation in
                 let passes = gate.withLock { gate in
@@ -229,7 +229,7 @@ private final class HeldAnalysis: Sendable {
                     continuation.resume()
                 }
             }
-            return ClosetAnalyzer().analyze(closet)
+            return ClosetAnalyzer().analyze(closet, wardrobe: wardrobe)
         }
     }
 }

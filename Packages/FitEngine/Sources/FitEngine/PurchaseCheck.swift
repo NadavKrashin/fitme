@@ -86,9 +86,9 @@ public extension ClosetAnalyzer {
         return abs(x.L - y.L) <= samePartLightness && hypot(x.a - y.a, x.b - y.b) <= samePartHue
     }
 
-    /// The owned pieces a shop piece would stand in for: the same kind (category, pattern, statement or not), about
-    /// as dressy and warm, and the same color in any light. Stricter than `owns`, which picks staples to suggest and
-    /// may be broad:
+    /// The owned pieces a shop piece would stand in for: the same kind (category, skirt or not, pattern, statement
+    /// or not), about as dressy and warm, and the same color in any light. Stricter than `owns`, which picks staples
+    /// to suggest and may be broad:
     /// here a match takes away the new outfits a piece would make, so a plain black tee isn't "like" a graphic one
     /// that smart casual won't have. Without a measured color, the same type of piece (an exact copy tagged without
     /// colors) still counts. A watch or jewelry judged by its metal (`Item.isJudgedByMetal`) is never compared by the
@@ -97,8 +97,8 @@ public extension ClosetAnalyzer {
     /// In closet order.
     internal static func playingTheSamePart(in closet: [Item], as candidate: Item) -> [Item] {
         closet.filter { item in
-            guard item.category == candidate.category, item.pattern == candidate.pattern,
-                  item.isStatement == candidate.isStatement,
+            guard item.category == candidate.category, item.isSkirt == candidate.isSkirt,
+                  item.pattern == candidate.pattern, item.isStatement == candidate.isStatement,
                   abs(item.formality - candidate.formality) <= 1, abs(item.warmth - candidate.warmth) <= 1
             else { return false }
             switch (item.isJudgedByMetal, candidate.isJudgedByMetal) {
@@ -127,8 +127,9 @@ public extension ClosetAnalyzer {
     /// shorts don't cover new navy chinos on a day too cool for shorts.
     private func clothing(_ candidate: Item, baseline: Baseline) -> PurchaseFit {
         let similar = Self.playingTheSamePart(in: baseline.pieces, as: candidate)
+        let typicalDays = Self.typicalDays(for: baseline.wardrobe)
         let isCovered = { (dressing: Dressing, outfit: Outfit) in
-            let context = Self.typicalDays[dressing.day]
+            let context = typicalDays[dressing.day]
             return baseline.outfits[dressing] != nil || similar.contains { owned in
                 guard Rules.isEligible(owned, for: context) else { return false }
                 let swapped = Outfit(items: outfit.items.map { $0 == candidate ? owned : $0 })
@@ -141,7 +142,11 @@ public extension ClosetAnalyzer {
         var partners: [String: Set<Dressing>] = [:]
         var bestNew: [Int: Outfit] = [:]
         var bestOther: [Int: Outfit] = [:]
-        for (dressing, scored) in goodOutfits(with: candidate, in: baseline.pieces + [candidate]) {
+        for (dressing, scored) in goodOutfits(
+            with: candidate,
+            in: baseline.pieces + [candidate],
+            wardrobe: baseline.wardrobe
+        ) {
             for item in scored.outfit.items where item != candidate {
                 partners[item.id, default: []].insert(dressing)
             }
@@ -166,7 +171,7 @@ public extension ClosetAnalyzer {
             pairsWith: pairsWith,
             rescues: pairsWith.filter { baseline.hardToStyle.contains($0) && inNewOutfits($0) },
             similar: similar,
-            examples: Self.examples(new: bestNew, other: bestOther)
+            examples: Self.examples(new: bestNew, other: bestOther, wardrobe: baseline.wardrobe)
         )
     }
 
@@ -183,8 +188,9 @@ public extension ClosetAnalyzer {
         var partners: [String: Int] = [:]
         var bestPerDay: [Int: ScoredOutfit] = [:]
         var looks = Set<String>()
+        let typicalDays = Self.typicalDays(for: baseline.wardrobe)
         for (dressing, outfits) in baseline.outfits {
-            let context = Self.typicalDays[dressing.day]
+            let context = typicalDays[dressing.day]
             let suited = outfits.filter { Finishing.suits(extra, $0.outfit, context: context) }
             guard let best = suited.min(by: OutfitGenerator.ranking) else { continue }
             looks.insert(dressing.look)
@@ -207,15 +213,18 @@ public extension ClosetAnalyzer {
             pairsWith: Self.mostFirst(partners),
             rescues: [],
             similar: Self.playingTheSamePart(in: baseline.pieces, as: extra),
-            examples: Self.examples(from: bestPerDay.mapValues { Outfit(items: $0.outfit.items + [extra]) })
+            examples: Self.examples(
+                from: bestPerDay.mapValues { Outfit(items: $0.outfit.items + [extra]) },
+                wardrobe: baseline.wardrobe
+            )
         )
     }
 
     /// New outfits first, then others, each a different look where the closet allows.
-    private static func examples(new: [Int: Outfit], other: [Int: Outfit]) -> [GapExample] {
-        let shown = examples(from: new)
+    private static func examples(new: [Int: Outfit], other: [Int: Outfit], wardrobe: Wardrobe) -> [GapExample] {
+        let shown = examples(from: new, wardrobe: wardrobe)
         let shownLooks = Set(shown.map { lookKey($0.outfit) })
-        let more = examples(from: other.filter { !shownLooks.contains(lookKey($0.value)) })
+        let more = examples(from: other.filter { !shownLooks.contains(lookKey($0.value)) }, wardrobe: wardrobe)
         return Array((shown + more).prefix(exampleLimit))
     }
 }

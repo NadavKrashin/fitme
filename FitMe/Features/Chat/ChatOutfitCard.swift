@@ -6,6 +6,8 @@ import SwiftUI
 struct ChatOutfitCard: View {
     let outfit: Outfit
     let occasion: Occasion
+    /// Whose dress codes the outfit is scored by.
+    let wardrobe: Wardrobe?
     let why: String
     let image: (String) -> Data?
     let isSaved: Bool
@@ -21,7 +23,10 @@ struct ChatOutfitCard: View {
             OutfitCard(
                 outfit: ScoredOutfit(
                     outfit: outfit,
-                    breakdown: OutfitScorer().score(outfit, context: OutfitContext(occasion: occasion))
+                    breakdown: OutfitScorer().score(
+                        outfit,
+                        context: OutfitContext(occasion: occasion, profile: .wardrobeOnly(wardrobe))
+                    )
                 ),
                 image: image,
                 reason: why.isEmpty ? nil : why,

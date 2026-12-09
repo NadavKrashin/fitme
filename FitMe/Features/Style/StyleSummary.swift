@@ -147,7 +147,8 @@ enum StyleSummary {
         return !ids.isEmpty && ids.allSatisfy(inCloset) ? ids : nil
     }
 
-    /// One line for the link to Your style: "2 colors you love, 1 you avoid · 3 learned pairings · 2 hidden outfits".
+    /// One line for the link to Your style: "women's clothes · 2 colors you love, 1 you avoid · 3 learned pairings ·
+    /// 2 hidden outfits". Whose clothes comes first, once it's chosen.
     static func line(for profile: StyleProfile, hiddenCount: Int, on date: Date = .now) -> String {
         let preferences = profile.preferences
         let learned = profile.colorPairings(on: date)
@@ -176,7 +177,8 @@ enum StyleSummary {
         if hiddenCount > 0 {
             rest.append(counted(hiddenCount, "hidden outfit"))
         }
-        line = ([line] + rest).filter { !$0.isEmpty }.joined(separator: " · ")
+        line = ([preferences.wardrobe?.clothes ?? "", line] + rest).filter { !$0.isEmpty }
+            .joined(separator: " · ")
         return line.isEmpty ? "Tell FitMe the colors you love and avoid, and see what it learned." : line
     }
 

@@ -1,9 +1,11 @@
 import Foundation
 
 /// Dress codes, after menswear dress-code guides. Formal (cocktail to business formal) is a dress shirt, tailored
-/// trousers, a tailored jacket and dress shoes. Work is business casual: collared shirts and fine knits, chinos, wool
-/// trousers or dark denim, leather shoes. Smart casual and dates are a step down, without gym or hiking gear. The
-/// beach leaves boots and hiking gear at home; activity preferences are scored in `kitFit`.
+/// trousers, a tailored jacket and dress shoes; womenswear formal needs no jacket, so a closet with women's clothes
+/// (`Wardrobe`) dresses it with a formal top and bottom or a dress, and formal shoes. Work is business casual:
+/// collared shirts and fine knits, chinos, wool trousers or dark denim, leather shoes. Smart casual and dates are a
+/// step down, without gym or hiking gear. The beach leaves boots and hiking gear at home; activity preferences are
+/// scored in `kitFit`.
 extension Rules {
     /// Whether a piece belongs in the occasion's dress code at all.
     static func suitsDressCode(_ item: Item, context: OutfitContext) -> Bool {
@@ -39,17 +41,23 @@ extension Rules {
         }
     }
 
-    /// What a whole outfit needs beyond its pieces: formal wears a tailored jacket, and a suit jacket only goes with
-    /// its own trousers.
-    static func dressCodeViolations(of outfit: Outfit, occasion: Occasion, partial: Bool) -> [Violation] {
+    /// What a whole outfit needs beyond its pieces: menswear formal wears a tailored jacket, and a suit jacket only
+    /// goes with its own trousers.
+    static func dressCodeViolations(of outfit: Outfit, context: OutfitContext, partial: Bool) -> [Violation] {
         var result: [Violation] = []
         if isSplitSuit(outfit) {
             result.append(.splitSuit)
         }
-        if !partial, occasion == .formal, outfit.onePiece == nil, (outfit.midLayer?.formality ?? 0) < 4 {
+        if !partial, requiresJacket(context), outfit.onePiece == nil, (outfit.midLayer?.formality ?? 0) < 4 {
             result.append(.occasionMismatch)
         }
         return result
+    }
+
+    /// Menswear formal is a suit or a jacket and trousers. Womenswear formal is complete without one, and a closet
+    /// with both is judged by the outfit's own pieces, which pass either way.
+    static func requiresJacket(_ context: OutfitContext) -> Bool {
+        context.occasion == .formal && context.wardrobe == .menswear
     }
 
     /// A suit jacket with trousers that aren't its own: wrong whatever the occasion.
@@ -58,9 +66,10 @@ extension Rules {
         return !(trousers.isSuitPiece && sameColor(jacket, trousers))
     }
 
-    /// The tailored jacket a formal outfit wears whatever the weather; it isn't there for warmth.
-    static func dressCodeJacket(in outfit: Outfit, occasion: Occasion) -> Item? {
-        occasion == .formal ? outfit.midLayer.flatMap { $0.formality >= 4 ? $0 : nil } : nil
+    /// The tailored jacket a menswear formal outfit wears whatever the weather; it isn't there for warmth. Where
+    /// the dress code doesn't ask for one, a blazer is a layer like any other.
+    static func dressCodeJacket(in outfit: Outfit, context: OutfitContext) -> Item? {
+        requiresJacket(context) ? outfit.midLayer.flatMap { $0.formality >= 4 ? $0 : nil } : nil
     }
 
     /// How well an outfit suits an activity: training kit for a run (hiking trousers and boots only when there's
@@ -80,9 +89,9 @@ extension Rules {
         }
     }
 
-    /// Shorts: light-weight bottoms.
+    /// Shorts: light-weight bottoms. A light skirt is not shorts: it goes to work.
     static func isShorts(_ item: Item) -> Bool {
-        item.category == .bottom && item.warmth <= 1
+        item.category == .bottom && item.warmth <= 1 && !item.isSkirt
     }
 
     /// Light- and mid-wash jeans: casual denim that business casual leaves out (dark denim passes).

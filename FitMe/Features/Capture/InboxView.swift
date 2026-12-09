@@ -170,6 +170,7 @@ struct DraftReviewView: View {
 
     @State private var isFindingOnline = false
     @State private var toast: Toast?
+    @Query private var profiles: [StyleProfileRecord]
 
     init(draft: CaptureDraft, onFinished: @escaping () -> Void) {
         self.draft = draft
@@ -222,7 +223,12 @@ struct DraftReviewView: View {
         }
         .toast(toast) { toast = nil }
         .sheet(isPresented: $isFindingOnline) {
-            FindOnlineView(brand: draft.brand, itemDescription: item.name, apply: useProductPhoto)
+            FindOnlineView(
+                brand: draft.brand,
+                itemDescription: item.name,
+                wardrobe: profiles.first?.profile.preferences.wardrobe,
+                apply: useProductPhoto
+            )
         }
     }
 

@@ -294,6 +294,12 @@ public struct Item: Identifiable, Codable, Hashable, Sendable {
         return words.contains("suit") && !lookalikes.contains(where: words.contains)
     }
 
+    /// A skirt or a skort, by its name or type. Not shorts, whatever its warmth: a light skirt goes to work.
+    public var isSkirt: Bool {
+        let words = "\(name) \(subcategory ?? "")".lowercased()
+        return category == .bottom && ["skirt", "skort"].contains(where: words.contains)
+    }
+
     public var primaryColor: ItemColor? {
         colors.first
     }

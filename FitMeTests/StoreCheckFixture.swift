@@ -70,9 +70,9 @@ extension StoreCheckTesting {
             tagger: tagger,
             context: container.mainContext,
             access: access,
-            baseline: { closet in
+            baseline: { closet, wardrobe in
                 baselines.add()
-                return analyzer.baseline(for: closet)
+                return analyzer.baseline(for: closet, wardrobe: wardrobe)
             },
             consider: { piece, baseline in
                 considered.add()
