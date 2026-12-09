@@ -5,6 +5,14 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-09: The first App Store version is 1.0.0
+
+- **Context:** earlier the same day Nadav chose to submit 0.9.5, then 0.9.6 after women's closets, as the first
+  public version. With the women's staple photos on `main` he said: "I want the app store release to be 1.0.0".
+- **Decision:** 1.0.0 is the first version on the App Store. 0.9.x builds stay in TestFlight. This supersedes
+  the note in LAUNCH_PLAN that 1.0.0 would be a later release.
+- **Unchanged:** the external beta (M5) is still skipped, by his earlier choice.
+
 ### 2026-12-09: Women's staple photos, and a women's cut of five shared ones
 
 - **Context:** 0.9.6 shipped the ten women's staples as color tiles, and a women's closet offered a white

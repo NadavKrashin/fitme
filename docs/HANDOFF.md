@@ -1859,7 +1859,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 
 - **What Nadav asked:** told that Best next buy on a women's closet showed the men's product photos, and that
   the ten women's staples had none, he said "Yes, make them" (about 12 image credits).
-- **Not in a release yet.** It landed after 0.9.6 (build 153); it ships with the next release he asks for.
+- **Released in 1.0.0** (see "1.0.0 cut" below). 0.9.6 (build 153) doesn't have it.
 - **What's in:**
   - Fifteen new photos in `FitMe/Resources/Staples/` (35 in all, 6.1 MB): one for each of the ten women's
     staples, and a women's cut of five shared ones, named `<item id>-women.png` (white oxford shirt, dark
@@ -1886,6 +1886,22 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Left as they are:** the other shared staples keep one photo for everyone (white sneakers, brown loafers,
   running shoes and shorts, white tee, the two sweaters, training tee, denim jacket, rain jacket). The loafers
   are the most clearly a men's shoe. A closet set to Both sees the plain photos.
+
+## 1.0.0 cut (2026-12-09)
+
+- **What Nadav asked:** asked whether to cut 0.9.7 or submit 0.9.6, he said "I want the app store release to be
+  1.0.0".
+- **Done:** `make release VERSION=1.0.0` (commit "Release 1.0.0", tag `v1.0.0`, pipeline run 159). 1.0.0 is
+  0.9.6 plus the women's staple photos; no other code changed.
+- **Checked before the tag:** `make lint test` and `make verify-release` on the same code (only docs and the
+  changelog changed after). CI on `main` hadn't run on the staple-photos commit: run 157 was cancelled by the
+  next push, as queued runs are. The tag's own run does the full checks.
+- **Waiting on Nadav:**
+  - Approve the production deploy of run 159 in GitHub Actions once its checks are green. The build number
+    will be 159.
+  - In App Store Connect, the version record must be numbered **1.0.0** (rename it if it was made as 0.9.5 or
+    0.9.6), with build 159 picked. Then the listing, screenshots, App Privacy and age rating, and submit.
+- **Not verified:** run 159 green and uploaded (it was queued when this was written); 1.0.0 on a real phone.
 
 ## Next steps, in order
 
