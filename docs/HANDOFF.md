@@ -1806,8 +1806,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 ## Women's clothes on real photos, and 0.9.6 (2026-12-09)
 
 - **0.9.6 cut.** Asked whether to release with women's closets, Nadav said "Release 0.9.6".
-  `make release VERSION=0.9.6` pushed tag `v0.9.6`. Run 153's checks passed (lint, engine, app, proxy), and its
-  Deploy job is **waiting for his approval** in GitHub Actions. Once approved it is Release build 153 (0.9.6) for
+  `make release VERSION=0.9.6` pushed tag `v0.9.6`. Run 153's checks passed (lint, engine, app, proxy), Nadav
+  approved the deploy, and it finished at 09:44 UTC: Release build 153 (0.9.6) is uploaded to TestFlight for
   FitForMe, going by the run number. No proxy change since 0.9.5, so nothing to deploy there.
   - The tag was pushed before the `main` run of the women's commit had finished; that run (151) passed later.
   - **0.9.6 is now the version to submit**, with the listing as it stands in

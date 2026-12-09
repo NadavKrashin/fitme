@@ -75,7 +75,7 @@ per user. Written 2026-11-14; tick items off as they land and log choices in [DE
     is a later release.
   - 2026-12-09, later: he asked for women's closets before submitting ("Support women first"). That work is on
     `main` and not in build 146, so the version to submit is the next release: 0.9.6, cut the same day
-    ("Release 0.9.6"); its deploy waits for his approval.
+    ("Release 0.9.6"); build 153, uploaded to TestFlight.
 
 ## Only Nadav can do these
 
