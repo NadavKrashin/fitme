@@ -77,7 +77,7 @@ per user. Written 2026-11-14; tick items off as they land and log choices in [DE
     `main` and not in build 146, so the version to submit is the next release: 0.9.6, cut the same day
     ("Release 0.9.6"); build 153, uploaded to TestFlight.
   - 2026-12-09, later still: "I want the app store release to be 1.0.0". `make release VERSION=1.0.0` run the
-    same day (tag `v1.0.0`, pipeline run 159, so build 159 once he approves the deploy). It adds the women's
+    same day (tag `v1.0.0`, pipeline run 159; he approved the deploy and build 159 is on TestFlight). It adds the women's
     staple photos to 0.9.6. **1.0.0 is the version to submit;** 0.9.5 and 0.9.6 stay TestFlight-only.
 
 ## Only Nadav can do these

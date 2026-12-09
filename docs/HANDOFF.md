@@ -1897,12 +1897,14 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   changelog changed after). CI on `main` hadn't run on the staple-photos commit: run 157 was cancelled by the
   next push, as queued runs are. The tag's own run does the full checks.
 - **Waiting on Nadav:**
-  - Approve the production deploy of run 159 in GitHub Actions once its checks are green. The build number
-    will be 159.
   - In App Store Connect, the version record must be numbered **1.0.0** (rename it if it was made as 0.9.5 or
     0.9.6), with build 159 picked. Then the listing, screenshots, App Privacy and age rating, and submit.
-- **Run 159:** lint, tests and the proxy's tests passed; the Deploy job is waiting for his approval.
-- **Not verified:** build 159 uploaded to TestFlight; 1.0.0 on a real phone.
+    (The deploy is approved and done.)
+- **Run 159:** lint, tests and the proxy's tests passed. Nadav approved the deploy; it finished at 11:28 UTC
+  (build 159 uploaded to TestFlight for FitForMe). CI on `main` is green too (runs 160 and 161).
+- **App Store Connect:** Nadav, the same day: "deployed, and I also edited the app store connect". Which fields
+  he edited, and whether he submitted for review, isn't recorded here: ask him.
+- **Not verified:** 1.0.0 on a real phone; the listing and screenshots as App Store Connect shows them.
 
 ## Next steps, in order
 
