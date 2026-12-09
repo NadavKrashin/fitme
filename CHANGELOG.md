@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-09
+
 - **Women's closets.** FitMe now asks whose clothes it styles: Men's, Women's or Both. It's the first question
   under "What do you like to wear?" on a first run, and in Settings → Your style for everyone else. Until you
   choose, everything works as before.
