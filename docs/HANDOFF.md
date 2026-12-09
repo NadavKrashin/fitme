@@ -1901,7 +1901,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     will be 159.
   - In App Store Connect, the version record must be numbered **1.0.0** (rename it if it was made as 0.9.5 or
     0.9.6), with build 159 picked. Then the listing, screenshots, App Privacy and age rating, and submit.
-- **Not verified:** run 159 green and uploaded (it was queued when this was written); 1.0.0 on a real phone.
+- **Run 159:** lint, tests and the proxy's tests passed; the Deploy job is waiting for his approval.
+- **Not verified:** build 159 uploaded to TestFlight; 1.0.0 on a real phone.
 
 ## Next steps, in order
 
