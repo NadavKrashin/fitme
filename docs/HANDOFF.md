@@ -1659,10 +1659,10 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
   FitMe β's demo section checks a file, asks, and replaces β's closet at the next cold launch. Code:
   `FitMe/Services/ClosetFile/`, `FitMe/Features/Settings/ClosetExport*`, `FitMe/DemoData/ClosetImport*`, and
   `AppEnvironment.makeContainer()`.
-  - **It needs a FitForMe release before Nadav can use it on his real closet**, since 0.9.4 has no export row.
-    Until then it only moves a closet between copies of FitMe β. At that release, paste the new paragraph in
-    [APP_STORE_LISTING.md](store/APP_STORE_LISTING.md) ("App Review notes") into App Store Connect: reviewers
-    must be told of a row that App Store installs don't show (guideline 2.3.1).
+  - **0.9.5 carries it** (below), so Nadav can export his real closet once he has that build from TestFlight.
+    The new paragraph in [APP_STORE_LISTING.md](store/APP_STORE_LISTING.md) ("App Review notes") goes into App
+    Store Connect before 0.9.5 is sent for review: reviewers must be told of a row that App Store installs
+    don't show (guideline 2.3.1). He was given the text on 2026-12-08; whether he pasted it isn't known here.
   - Two rounds with the builder. Mine and Codex's review found, and the builder fixed: a confirmed import whose
     files had gone would have opened an empty closet and deleted the old one; the same for an imported closet in
     use; a kill between the two records could throw away the closet in use; an unreadable record deleted every
@@ -1705,6 +1705,24 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
     DECISIONS under "Also left".
   - The builder's and Codex's logs, the brief (`brief-d.md`) and the screenshots are in `four-changes/` in the
     session's scratchpad, which a reboot can clear.
+
+## 0.9.5 released (2026-12-08)
+
+- Asked whether to release or try FitMe β first, Nadav said "deploy it,". `make release VERSION=0.9.5` pushed tag
+  `v0.9.5`; its checks passed first time, he approved, and the deploy job finished at 22:44 UTC. That is
+  **Release build 146 (0.9.5)** for FitForMe, going by the run number, which CI uses as the build number (the
+  upload line in the log wasn't read: `gh run view` kept hanging).
+- It carries the five changes above: the looser-layer points and line, Celsius or Fahrenheit, up to four photos
+  in a chat message, and "Export closet" on TestFlight installs ([CHANGELOG.md](../CHANGELOG.md)).
+- **Before tagging:** `make lint test` and `make verify-release` had passed here on the same code (the commit
+  before the version bump). The production proxy already takes four chat photos. The FitMe β build of the
+  closet-file commit hadn't finished when the tag was pushed, so that commit hadn't been on β; it passed 11
+  minutes later.
+- **FitMe β:** build 145 is the closet-file commit, the first β build with the Fahrenheit card fix; build 147 is
+  the release commit.
+- **Not verified:** 0.9.5 on a phone from TestFlight; "Export closet" showing there and the file importing
+  into FitMe β (the first real use is the check); a chat message with several photos through the production
+  proxy; whether the review-notes paragraph is in App Store Connect.
 
 ## Next steps, in order
 
