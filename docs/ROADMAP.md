@@ -253,10 +253,12 @@ Nadav: "Support women first", before the App Store submission.
 - [x] Stylist, chat, tagging and Find online follow the choice
 - [x] Twenty generated photos through real tagging and studio photos, then the engine (2026-12-09)
 - [x] The same twenty added in the app: closet, Today, stylist picks, Find online, Insights (2026-12-09)
-- [ ] Shared staples (oxford shirt, jeans, chelsea boots) show the men's photo in a women's closet
+- [x] A women's closet sees a women's cut of the shared oxford shirt, jeans, chelsea boots, blazer and overcoat
+  (2026-12-09)
 - [ ] A real woman's closet in the app: a week of Today, a packed trip
 - [ ] Tights and bare legs in the cold
-- [ ] Photos for the ten women's staples (image credits: ask Nadav)
+- [x] Photos for the ten women's staples (2026-12-09)
+- [ ] A women's cut of the brown loafers, if they look wrong on a women's closet
 - [ ] A women's demo closet and store screenshots
 - [ ] More than one piece of jewelry, belts on dresses
 

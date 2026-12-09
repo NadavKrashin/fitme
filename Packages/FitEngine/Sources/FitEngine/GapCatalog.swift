@@ -2,7 +2,7 @@ import Foundation
 
 /// Wardrobe staples the closet analyzer considers adding. Each is the plain version a tagged photo of it would
 /// produce, so it competes with real pieces on the same terms. A staple both wardrobes have is one entry, so it is
-/// suggested, and pictured, the same way in each.
+/// suggested the same way in each; the app may picture it in a women's cut for a women's closet.
 public enum GapCatalog {
     public static let menswear: [Item] = [
         whiteSneakers, brownBoots, brownLoafers, blackOxfords, runningShoes,

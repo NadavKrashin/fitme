@@ -4,6 +4,8 @@ import SwiftUI
 /// A piece the closet lacks, what it would unlock, and the owned pieces it goes with. Opens examples.
 struct GapCard: View {
     let gap: GapSuggestion
+    /// Whose clothes the closet holds: a women's closet sees the women's cut of a staple both wardrobes share.
+    let wardrobe: Wardrobe
     let record: (String) -> ItemRecord?
     let onOpen: () -> Void
 
@@ -17,7 +19,11 @@ struct GapCard: View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 14) {
-                    ItemThumbnail(item: gap.item, image: StaplePhotos.cutout(for: gap.item.id), size: 72)
+                    ItemThumbnail(
+                        item: gap.item,
+                        image: StaplePhotos.cutout(for: gap.item.id, wardrobe: wardrobe),
+                        size: 72
+                    )
                     VStack(alignment: .leading, spacing: 8) {
                         Text(gap.item.name)
                             .font(Theme.title(18))
@@ -85,11 +91,13 @@ struct GapCard: View {
 struct GapExamplesView: View {
     @Environment(\.dismiss) private var dismiss
     let gap: GapSuggestion
+    /// Whose clothes the closet holds: a women's closet sees the women's cut of a staple both wardrobes share.
+    let wardrobe: Wardrobe
     /// Cutout photo for a closet item id.
     let closetImage: (String) -> Data?
 
-    /// What the screen says about the piece. A staple without a bundled photo (the women's ones) shows a plain
-    /// swatch, so there's no picture to explain.
+    /// What the screen says about the piece. Every staple in the catalog has a bundled photo; one without (an id
+    /// the bundle lacks) shows a plain swatch, so there's no picture to explain.
     static func note(hasPhoto: Bool) -> String {
         "You don't own this yet. "
             + (hasPhoto ? "The picture shows the kind of piece, not a product to buy. " : "")
@@ -98,11 +106,11 @@ struct GapExamplesView: View {
 
     /// The closet's photo, or the staple's own for the piece that isn't owned.
     private func image(_ itemID: String) -> Data? {
-        closetImage(itemID) ?? StaplePhotos.cutout(for: itemID)
+        closetImage(itemID) ?? StaplePhotos.cutout(for: itemID, wardrobe: wardrobe)
     }
 
     var body: some View {
-        let photo = StaplePhotos.cutout(for: gap.item.id)
+        let photo = StaplePhotos.cutout(for: gap.item.id, wardrobe: wardrobe)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -162,7 +170,8 @@ struct GapExampleCard: View {
 #if DEBUG
 #Preview {
     if let gap = ClosetAnalyzer().analyze(Array(PreviewData.items.prefix(4))).gaps.first {
-        GapExamplesView(gap: gap, closetImage: { _ in nil })
+        // The analyzer above judges as menswear.
+        GapExamplesView(gap: gap, wardrobe: .menswear, closetImage: { _ in nil })
             .environment(\.dependencies, .preview())
             .environment(PreviewData.temperatureUnit)
     }

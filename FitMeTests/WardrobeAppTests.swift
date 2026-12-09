@@ -118,8 +118,36 @@ struct WardrobeAppTests {
             + "piece, not a product to buy. Everything else in these outfits is from your closet.")
         #expect(GapExamplesView.note(hasPhoto: false)
             == "You don't own this yet. Everything else in these outfits is from your closet.")
-        #expect(StaplePhotos.cutout(for: "gap-black-dress") == nil, "the women's staples have no photo yet")
-        #expect(StaplePhotos.cutout(for: "gap-white-tee") != nil)
+        #expect(StaplePhotos.cutout(for: "gap-no-such-staple", wardrobe: .womenswear) == nil)
+        #expect(StaplePhotos.cutout(for: "gap-no-such-staple", wardrobe: .menswear) == nil)
+    }
+
+    private func bundled(_ name: String) throws -> Data {
+        let url = try #require(Bundle.main.url(forResource: name, withExtension: "png"), "\(name).png")
+        return try Data(contentsOf: url)
+    }
+
+    /// A shared staple a women's closet is offered shows a women's cut of it; a men's closet, and one with both,
+    /// keep the photo they had. Each is compared with its own file, so a fallback can't stand in for a missing cut.
+    @Test func aWomensClosetSeesTheWomensCutOfASharedStaple() throws {
+        let ids = ["gap-white-oxford", "gap-brown-boots", "gap-dark-jeans", "gap-navy-blazer", "gap-camel-overcoat"]
+        for id in ids {
+            let mens = try bundled(id)
+            let womens = try bundled("\(id)-women")
+
+            #expect(StaplePhotos.cutout(for: id, wardrobe: .womenswear) == womens, "\(id)")
+            #expect(StaplePhotos.cutout(for: id, wardrobe: .menswear) == mens, "\(id)")
+            #expect(StaplePhotos.cutout(for: id, wardrobe: .both) == mens, "\(id)")
+            #expect(mens != womens, "\(id)")
+        }
+    }
+
+    /// A women's staple has one photo, whoever's closet it's suggested to.
+    @Test func aWomensStapleLooksTheSameForEveryWardrobe() throws {
+        let dress = try bundled("gap-black-dress")
+        for wardrobe in Wardrobe.allCases {
+            #expect(StaplePhotos.cutout(for: "gap-black-dress", wardrobe: wardrobe) == dress, "\(wardrobe)")
+        }
     }
 
     @Test func aTripSaysWhenADressRepeats() {

@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-09: Women's staple photos, and a women's cut of five shared ones
+
+- **Context:** 0.9.6 shipped the ten women's staples as color tiles, and a women's closet offered a white
+  oxford shirt saw the men's shirt. Nadav: "Yes, make them" (image credits).
+- **Every staple in either catalog has a photo** (the 2026-12-03 rule, now tested for all three wardrobes).
+- **A shared staple stays one engine entry.** The women's cut is a second photo, `<item id>-women.png`, chosen
+  in the app by `StaplePhotos.cutout(for:wardrobe:)`. The engine suggests the same piece either way; only the
+  picture differs.
+- **Only for Women's.** Both keeps the plain photo: FitMe can't tell whose shirt it would be, and that is the
+  photo such a closet already had.
+- **Five have a women's cut** (oxford shirt, jeans, chelsea boots, blazer, overcoat), the ones where the men's
+  photo read as wrong. The rest (sneakers, tees, sweaters, rain and denim jackets) look the same for anyone.
+- **Cost:** 15 photos, about 2 MB more in every build (6.1 MB of staple photos in all).
+
 ### 2026-12-09: Whose clothes: men's, women's or both
 
 - **Context:** Nadav asked "will the app work for women also?" before submitting to the App Store, then said

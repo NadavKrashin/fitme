@@ -1792,8 +1792,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     Settings, Check before you buy.
 - **Known rough edges, left on purpose:**
   - No tights: a dress is offered bare-legged at 5°.
-  - The women's staples have no photo, so a skirt shows the trousers glyph on a color tile. Photos cost image
-    credits: ask Nadav before generating them.
+  - The women's staples had no photo in 0.9.6 (a skirt showed the trousers glyph on a color tile). They have
+    one since 2026-12-09: see "Women's staple photos" below.
   - Work's dress code lets a tank top with strappy sandals through at 25° (the same loose rule men's closets
     get).
   - The demo closet and the store screenshots are menswear.
@@ -1801,7 +1801,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **The store page** ([store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md)) now says men's and women's, has
   `womenswear` in the keywords (100 of 100 characters) and walks the reviewer through the new question. It is
   for the next release, not 0.9.5.
-- **Waiting on Nadav:** whether to spend image credits on photos for the ten women's staples.
+- **Answered (2026-12-09):** Nadav said "Yes, make them" to image credits for the women's staple photos.
 
 ## Women's clothes on real photos, and 0.9.6 (2026-12-09)
 
@@ -1854,6 +1854,38 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     consent), a trip packed on screen with the "Repeats a dress" note, Check before you buy on screen.
   - **Worth doing next:** keep this tagged closet as an engine fixture (the tags are in the scratchpad's
     `women/items.json`), so the real-tag case is tested and not only the hand-written one.
+
+## Women's staple photos (2026-12-09)
+
+- **What Nadav asked:** told that Best next buy on a women's closet showed the men's product photos, and that
+  the ten women's staples had none, he said "Yes, make them" (about 12 image credits).
+- **Not in a release yet.** It landed after 0.9.6 (build 153); it ships with the next release he asks for.
+- **What's in:**
+  - Fifteen new photos in `FitMe/Resources/Staples/` (35 in all, 6.1 MB): one for each of the ten women's
+    staples, and a women's cut of five shared ones, named `<item id>-women.png` (white oxford shirt, dark
+    indigo jeans, brown suede chelsea boots, navy blazer, camel overcoat).
+  - `StaplePhotos.cutout(for:wardrobe:)`: a women's closet gets the `-women` photo when there is one; men's
+    and both keep the plain one. `GapCard` and `GapExamplesView` take the wardrobe from `InsightsView`.
+  - Check before you buy is unchanged: it pictures the piece from the shop photo, not from a staple.
+- **How the photos were made** (no script in the repo):
+  - Generated as catalog photos on white, 1024 px square (gpt_image_2_6, 0.75 credits each: 11.25 credits,
+    balance 174.4 after).
+  - Cut out on the Mac with Apple's subject lift (`VNGenerateForegroundInstanceMaskRequest`, a scratch Swift
+    file), then cropped to the piece, scaled to 452 px on the long side and centred on a clear 512 px square,
+    which is how the first twenty are framed.
+- **Checked:**
+  - `make lint test` and `make verify-release` pass (run by the builder and again by me). The built Release
+    app holds 35 `gap-*.png`, 5 of them `-women.png`.
+  - My review of the diff and Codex's (sol): no findings.
+  - In the Simulator, on the generated women's closet: Best next buy shows the women's shirt, jeans and boots,
+    and the shirt's outfits page uses the women's shirt in the header and in each outfit.
+- **Not verified:**
+  - The ten women's-only photos on screen: that closet already owns those pieces, so Insights doesn't suggest
+    them there. A test checks each one decodes for each wardrobe; I looked at all fifteen on a contact sheet.
+  - A men's closet on screen after the change (tests pin that it gets the same files as before).
+- **Left as they are:** the other shared staples keep one photo for everyone (white sneakers, brown loafers,
+  running shoes and shorts, white tee, the two sweaters, training tee, denim jacket, rain jacket). The loafers
+  are the most clearly a men's shoe. A closet set to Both sees the plain photos.
 
 ## Next steps, in order
 

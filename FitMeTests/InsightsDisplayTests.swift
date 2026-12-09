@@ -19,14 +19,16 @@ struct InsightsDisplayTests {
         #expect(ColorFamily.navy.title == "Navy")
     }
 
-    /// A suggested piece is shown as clothing, not as an icon (Nadav, 2026-12-03): every staple FitMe can suggest
-    /// has a photo in the app, and nothing else borrows one.
+    /// A suggested piece is shown as clothing, not as an icon (Nadav, 2026-12-03): every staple FitMe can suggest,
+    /// for any wardrobe, has a photo in the app, and nothing else borrows one.
     @Test func everyStapleFitMeCanSuggestHasAPhoto() {
-        for staple in GapCatalog.menswear {
-            let photo = StaplePhotos.cutout(for: staple.id).flatMap(UIImage.init(data:))
-            #expect(photo != nil, "\(staple.id)")
+        for wardrobe in Wardrobe.allCases {
+            for staple in GapCatalog.staples(for: wardrobe) {
+                let photo = StaplePhotos.cutout(for: staple.id, wardrobe: wardrobe).flatMap(UIImage.init(data:))
+                #expect(photo != nil, "\(staple.id), \(wardrobe)")
+            }
         }
-        #expect(StaplePhotos.cutout(for: "t01") == nil)
+        #expect(StaplePhotos.cutout(for: "t01", wardrobe: .womenswear) == nil)
     }
 
     /// Apple has no trousers symbol, and a blank rectangle read as a missing picture: bottoms are drawn instead.

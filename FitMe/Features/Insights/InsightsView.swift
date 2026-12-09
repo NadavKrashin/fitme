@@ -45,7 +45,7 @@ struct InsightsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .editorialCanvas()
         .sheet(item: $openGap) { gap in
-            GapExamplesView(gap: gap, closetImage: { recordsByID[$0]?.cutout })
+            GapExamplesView(gap: gap, wardrobe: Wardrobe(chosen: wardrobe), closetImage: { recordsByID[$0]?.cutout })
         }
         .task(id: AnalysisKey(itemIDs: records.map(\.itemID), wardrobe: wardrobe)) {
             let model = model ?? dependencies.makeInsightsModel()
@@ -90,8 +90,13 @@ struct InsightsView: View {
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
             ForEach(insights.gaps) { gap in
-                GapCard(gap: gap, record: { recordsByID[$0] }, onOpen: { openGap = gap })
-                    .disabled(model?.isRefreshing ?? false)
+                GapCard(
+                    gap: gap,
+                    wardrobe: Wardrobe(chosen: wardrobe),
+                    record: { recordsByID[$0] },
+                    onOpen: { openGap = gap }
+                )
+                .disabled(model?.isRefreshing ?? false)
             }
         }
     }
