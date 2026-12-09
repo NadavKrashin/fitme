@@ -1836,9 +1836,22 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - **Seen and left:** a camisole with the midi skirt ranks first for work at 25°, and a wrap dress with white
     sneakers is offered for work; a dress is offered bare-legged at 5°; "Best next buy" was a white oxford shirt,
     brown loafers and dark jeans (the staples shared with men's closets).
-  - **Still not verified:** these photos added inside the app (needs "Allow AI" in the Simulator's test app,
-    which is Nadav's to give; he was asked), and a live answer from the stylist or the chat with the womenswear
-    prompt.
+  - **In the app** (Nadav: "Yes, turn it on", for Allow AI in the Simulator's test app). A fresh Debug install
+    on the iPhone 18 Pro Max Simulator, Women's chosen, all 20 photos picked from the library at once:
+    - All 20 were tagged and added; the review page for the pumps reads Shoes, pumps, Dressy, Light.
+    - Find it online searched for "Nude patent leather pumps women's".
+    - Today at 20°, casual: the sundress with the cardigan, sneakers and tote first. Formal: the black dress
+      with the pumps, no jacket; the worn photo shows cropped below the face.
+    - Get stylist picks answered live, with a sentence per outfit (the breton top with the jeans and sneakers).
+    - Insights: 20 pieces, 94 looks (the scratch script's number). Best next buy was a white oxford shirt, dark
+      indigo jeans and brown suede chelsea boots, each with **the men's product photo**: this closet already
+      has the women's staples, so the shared ones are what's left.
+    - The pieces show as the whole photo, background included, since the Simulator has no subject-lift model
+      and studio photos were left off: that sheet is a second consent (Google), and he had been asked about
+      Claude only, so it got "Not now".
+    - A sweater with the mini skirt and sandals was the fifth casual pick at 20° ("Good match").
+  - **Still not verified:** studio photos inside the app (in the runner only), the stylist chat (its own
+    consent), a trip packed on screen with the "Repeats a dress" note, Check before you buy on screen.
   - **Worth doing next:** keep this tagged closet as an engine fixture (the tags are in the scratchpad's
     `women/items.json`), so the real-tag case is tested and not only the hand-written one.
 
