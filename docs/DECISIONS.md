@@ -5,6 +5,22 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-09: The stylist chat on the store page and in the age rating
+
+- **Context:** Nadav: "I think we are ready to deploy to the app store right?", then "Yes, update them" about a
+  listing, review notes and screenshots written before studio photos and the chat existed.
+- **The store page names both AI companies.** The description and the review notes say Claude (Anthropic) does
+  tagging, the stylist and the shop check, and an image model from Google draws studio photos, each after its
+  own permission screen. A reviewer who meets three permission screens should have read about all three.
+- **Age rating: the chat is not "Messaging and Chat".** Apple defines that as users talking to one another, and
+  "User-Generated Content" as content spread to other users. The stylist is one person and an AI, and nothing is
+  published, so both are No. Apple says to count chatbots when answering how often sensitive content appears;
+  the stylist is told to talk about clothes, so those stay "None". This is a reading of Apple's pages, not
+  something they state, and the live questionnaire may ask about AI chat directly: then say it has one.
+- **Unrestricted web access stays Yes**, for Find online's browser, as before.
+- **The first screenshot is Today from the top.** Weather, occasions, the chat button and one whole outfit say
+  more than two outfits cut at the edges.
+
 ### 2026-12-08: The closet moves from FitForMe to FitMe β as a file
 
 - **Context:** Nadav: "I want to have the same closet in staging and prod so i can test better". He first chose

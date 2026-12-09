@@ -468,7 +468,8 @@ whether the Color chips fit next to large accessibility text sizes.
   `make screenshots` on the real project; the first 6.9-only upload was rejected with "File dimensions are invalid".
 - **Not verified yet:** the listing and screenshots accepted inside App Store Connect.
 - **Waiting on Nadav:** paste the listing, upload the screenshots, answer App Privacy and the age rating in App Store
-  Connect.
+  Connect. The listing and screenshots were redone on 2026-12-09 (see "The store page brought up to
+  date"): use those, not the November ones.
 
 ## Claude proxy deployed (2026-11-20)
 
@@ -1723,6 +1724,31 @@ in FitMe β as in FitForMe, and "How does a fleece relax fit can be under a work
 - **Not verified:** 0.9.5 on a phone from TestFlight; "Export closet" showing there and the file importing
   into FitMe β (the first real use is the check); a chat message with several photos through the production
   proxy; whether the review-notes paragraph is in App Store Connect.
+
+## The store page brought up to date (2026-12-09)
+
+Nadav asked "I think we are ready to deploy to the app store right?". The build was; the store page wasn't: the
+listing, review notes and screenshots were from mid-November. He said "Yes, update them".
+
+- **Listing** ([store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md)): the description now has studio photos,
+  the stylist chat, Check before you buy and accessories, and names both AI companies (Anthropic, and Google for
+  studio photos). The review notes walk a reviewer through all three permission screens ("Before you start",
+  "Studio photos", "Before you chat") and say the chat is one person and an AI, with nothing published. Name,
+  subtitle, promotional text, keywords and URLs are unchanged. `scripts/check-listing.py` passes.
+- **Age rating:** the old note said "FitMe has no chat". The new one says how to answer for an AI chat, with
+  Apple's two pages linked. It is our reading: Apple's pages have no question on AI chat as such.
+- **Screenshots:** both sets regenerated with `make screenshots` from today's code. The first one now shows Today
+  from the top (weather, occasions, the chat button, one whole outfit): the old slow swipe landed halfway through
+  an outfit since Today grew. All five looked at in the 6.3-inch set, four in the 6.9-inch set; `4-closet` came
+  out byte for byte the same.
+- **Not verified:** anything inside App Store Connect. Whether the listing, screenshots, App Privacy answers
+  and age rating were ever entered there isn't known here; the App Privacy answers must now cover Google and chat
+  photos ([APP_PRIVACY.md](APP_PRIVACY.md)). The live questionnaire's wording for AI chat wasn't seen.
+- **Open, Nadav's to decide:**
+  - Which version goes to review: 0.9.5 (build 146) as it is, or a 1.0.0 cut from it. The launch plan says 1.0.0.
+  - The external beta (launch plan M5: 10 to 20 people for two weeks, to measure cost per user) never ran, so
+    the per-device allowance and the daily spending cap are still guesses.
+  - 0.9.5 hasn't been tried on a phone.
 
 ## Next steps, in order
 

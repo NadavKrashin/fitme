@@ -10,9 +10,9 @@ final class StoreScreenshots: XCTestCase {
         app.launchArguments = ["-FitMeScreenshots"]
         app.launch()
 
-        // 1. Today: an outfit for the weather.
+        // 1. Today from the top: the weather, the occasions and the first outfit whole. Photos load after the text.
         XCTAssert(app.staticTexts["Suggestions"].waitForExistence(timeout: 30))
-        app.swipeUp(velocity: .slow)
+        sleep(2)
         save("1-today")
 
         // 2. The outfit's pieces, with swaps.

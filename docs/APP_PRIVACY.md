@@ -56,5 +56,7 @@ the declared data types: photos that may show the user were already declared for
 - **AI consent (guideline 5.1.2(i)):** a "Before you start" sheet on first launch asks before anything goes to Claude
   (`AIConsentView`); every Claude request is refused until the user allows it (`ConsentGatedAccess`); Settings → AI
   turns it on and off.
-- **Age rating:** answer the questionnaire with no objectionable content; FitMe has no chat, no user-to-user
-  content and no web content beyond Find online's browser (answer "unrestricted web access: yes" for that browser).
+- **Age rating:** answer the questionnaire with no objectionable content, and "unrestricted web access: yes" for
+  Find online's browser. FitMe has no user-to-user chat and publishes nothing a user writes; its stylist chat is
+  one person and an AI talking about clothes. How to answer for that is in
+  [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md) under "Age rating".

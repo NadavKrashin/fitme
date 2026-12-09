@@ -1,6 +1,6 @@
 # App Store listing (FitForMe)
 
-What to paste into App Store Connect → FitForMe → the 1.0 version and App Information. Lengths are checked by
+What to paste into App Store Connect → FitForMe → the version being submitted and App Information. Lengths are checked by
 `scripts/check-listing.py` (Apple's limits in brackets). Privacy answers are in [../APP_PRIVACY.md](../APP_PRIVACY.md).
 
 ## App Information
@@ -10,11 +10,19 @@ What to paste into App Store Connect → FitForMe → the 1.0 version and App In
 - **Primary category:** Lifestyle
 - **Secondary category:** Travel
 - **Content rights:** no third-party content (the demo closet's product photos are generated and only in Staging).
-- **Age rating:** answer "None" to every content question. Find online opens a full web browser, so answer **Yes** to
-  unrestricted web access; Apple rates that at its highest age tier. If that rating matters, Find online would need
-  to be limited to shop sites first.
+- **Age rating:** answer "None" to every content question. Two things to answer with care:
+  - **Unrestricted web access: Yes.** Find online opens a full web browser, and Apple rates that at its highest
+    age tier. If that rating matters, Find online would need to be limited to shop sites first.
+  - **The stylist chat.** It is one person talking to an AI about clothes: nobody talks to another user and
+    nothing a user writes is published. By Apple's definitions that makes "Messaging and Chat" (users talking to
+    one another) and "User-Generated Content" (content spread to other users) both **No**. Apple also says to
+    count AI assistants and chatbots when answering how often sensitive content appears: the stylist is told to
+    talk about clothes, so "None" stands. This is our reading of Apple's pages, which have no question on AI
+    chat as such; if the questionnaire in App Store Connect asks one directly, answer that it has one.
+    ([definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/),
+    [Apple's note on chatbots](https://developer.apple.com/news/?id=ks775ehf))
 
-## Version 1.0
+## The version page
 
 **Promotional text** [170]:
 
@@ -27,15 +35,24 @@ FitForMe turns the clothes you already own into outfits that work: for today's w
 for every day of a trip.
 
 PHOTOGRAPH YOUR CLOSET
-Shoot one piece after another, or pick photos you already have. Each one is cut out and tagged with its colors,
-fabric, fit and dress code, ready for you to check. Already bought it online? Find the product page and use the
-shop's own photo.
+Shoot one piece after another, wherever it lies, or pick photos you already have. Each one is cut out, cleaned up
+and tagged with its colors, fabric, fit and dress code, ready for you to check. If you like, FitForMe redraws it
+as a clean studio photo, so your closet looks like a shop's. Bags, belts, hats, scarves, watches and jewelry
+count too. Already bought it online? Find the product page and use the shop's own photo.
 
 DRESS FOR THE DAY
 Today shows outfits for the weather where you are, from a cool morning to a warm afternoon, and for the occasion:
 work, a date, a run, the beach. Colors are paired the way stylists pair them, shoes suit the trousers, and
 yesterday's shirt steps back for a few days. Want something calmer or bolder? Set the mood to Neutral or
 Colorful. Tap any outfit to see every piece and swap one.
+
+ASK THE STYLIST
+Open the chat and ask in your own words: "something smart casual for dinner, around my olive jacket". The answer
+comes with outfits from your own closet. Or send photos of what you're wearing and ask what to change.
+
+CHECK BEFORE YOU BUY
+In a shop, photograph a piece and see how it goes with what you own: how many new outfits it makes, and whether
+you already have one like it.
 
 PACK LESS
 Tell FitForMe where you're going and what each day holds. It picks the fewest pieces that dress every day, plans
@@ -44,11 +61,14 @@ won't wear.
 
 GET TO KNOW YOUR CLOSET
 See the pieces you wear most, the ones resting at the back, and whether one more staple would open up new outfits.
-The more you react to suggestions, the better they fit your taste.
+Tell FitForMe the colors, styles and fit you like, and the more you react to suggestions, the better they fit
+your taste.
 
 PRIVATE BY DESIGN
-Your closet stays on your iPhone. No account, no ads, no tracking. Tagging and the stylist use Claude, an AI by
-Anthropic, only after you allow it, and FitForMe works without it: you can tag clothes yourself.
+Your closet is kept on your iPhone. No account, no ads, no tracking. The AI features each ask first: tagging, the
+stylist and the shop check use Claude, an AI by Anthropic, and studio photos are drawn by an image model from
+Google. Photos and descriptions of your clothes go to them only after you allow it, and FitForMe works without
+any of it: you can tag clothes yourself.
 
 **Keywords** [100]: closet,wardrobe,outfit,packing,travel,stylist,clothes,capsule,weather,menswear,ootd,style
 
@@ -79,14 +99,29 @@ Order:
 FitForMe needs no account and has no sign-in.
 
 To try it: on first launch, tap Get started, then Allow (or Not now) for Claude, then Take photos or Choose from
-library and add a few clothing photos (any shirt, trousers and shoes will do). With Claude allowed, each photo is
-tagged automatically; with it off, you tag by hand. Suggestions appear on Today once the closet has a top, a
-bottom and shoes. Trips → Plan a trip packs a bag for any city and dates.
+library and add a few clothing photos (any shirt, trousers and shoes will do). The first time photos are added, a
+second screen asks about studio photos: Allow studio photos, or Not now. With Claude allowed, each photo is tagged
+automatically; with it off, you tag by hand. Suggestions appear on Today once the closet has a top, a bottom and
+shoes. Trips → Plan a trip packs a bag for any city and dates.
 
-Claude (Anthropic) is called through our own server, which holds the API key and gives each device a monthly
-allowance. Nothing is sent to Anthropic until the user allows it on the "Before you start" screen; this can be
-changed in Settings → AI. Location is asked for only when the user taps "Use my location", and the calendar only
-when they tap "Use my calendar"; both are optional.
+The app uses two AI services and asks first, on three permission screens. Nothing is sent until the user allows
+it, and each can be turned off in Settings → AI.
+
+Claude (Anthropic), asked on "Before you start": tags clothing photos, writes the stylist's picks on Today,
+checks a packed bag in Trips, and reads a shop photo in Closet → + → Check before you buy.
+
+The stylist chat (also Claude), asked on "Before you chat" before the first message: the speech-bubble button at
+the top of Today. It sends what the user writes, descriptions of their clothes and any photos they attach. It is
+a one-to-one conversation with the AI about clothes. There is no messaging between users and nothing is
+published. The conversation is stored on the device, and New chat deletes it.
+
+Studio photos (an image model from Google), asked on "Studio photos" the first time photos are added: redraws
+the photo of each new piece as a product-style photo. Only the area around the piece is sent. Claude then
+compares the result with the user's photo, and the user's own photo is kept when they differ.
+
+All of these go through our own server, which holds the API keys and limits how much each device can use in a
+month. Location is asked for only when the user taps "Use my location", and the calendar only when they tap "Use
+my calendar"; both are optional.
 
 Builds installed from TestFlight show one extra row in Settings, "Export closet", which saves the user's own
 closet to a file through the share sheet. It is for our testing and is hidden in App Store installs; nothing
