@@ -1897,13 +1897,17 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   changelog changed after). CI on `main` hadn't run on the staple-photos commit: run 157 was cancelled by the
   next push, as queued runs are. The tag's own run does the full checks.
 - **Waiting on Nadav:**
-  - In App Store Connect, the version record must be numbered **1.0.0** (rename it if it was made as 0.9.5 or
-    0.9.6), with build 159 picked. Then the listing, screenshots, App Privacy and age rating, and submit.
-    (The deploy is approved and done.)
+  - Nothing for the submission: the deploy is approved and 1.0.0 is in review. Next is Apple's email.
 - **Run 159:** lint, tests and the proxy's tests passed. Nadav approved the deploy; it finished at 11:28 UTC
   (build 159 uploaded to TestFlight for FitForMe). CI on `main` is green too (runs 160 and 161).
-- **App Store Connect:** Nadav, the same day: "deployed, and I also edited the app store connect". Which fields
-  he edited, and whether he submitted for review, isn't recorded here: ask him.
+- **Submitted for review (2026-12-09).** Nadav edited App Store Connect himself, was stopped by "an Admin must
+  provide information about the app's privacy practices", filled in App Privacy from
+  [APP_PRIVACY.md](APP_PRIVACY.md) (four data types, App Functionality, not linked, no tracking), and submitted:
+  "1 Item Submitted", review within 48 hours, the answer comes to him by email. App Store Connect shows the
+  version as 1.0.
+- **If Apple rejects it:** he pastes the message here; fix on `main`, cut 1.0.1 when he asks, resubmit.
+- **If Apple approves it:** whether it goes live at once or waits for him depends on the release option he chose
+  in App Store Connect (not recorded here).
 - **Not verified:** 1.0.0 on a real phone; the listing and screenshots as App Store Connect shows them.
 
 ## Next steps, in order
