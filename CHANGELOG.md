@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+
 - **Women's staples have photos.** In Insights, the ballet flats, pumps, sandals, tailored trousers, midi skirt,
   blouse, dresses, cardigan and trench a women's closet is offered now show as the piece, not a color tile. With
   Women's chosen, the white oxford shirt, dark jeans, chelsea boots, navy blazer and camel overcoat show in a
