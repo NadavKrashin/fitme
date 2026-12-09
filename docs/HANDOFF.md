@@ -1897,7 +1897,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   changelog changed after). CI on `main` hadn't run on the staple-photos commit: run 157 was cancelled by the
   next push, as queued runs are. The tag's own run does the full checks.
 - **Waiting on Nadav:**
-  - Nothing for the submission: the deploy is approved and 1.0.0 is in review. Next is Apple's email.
+  - Put the app on sale: App Store Connect, Pricing and Availability, choose the countries (see "Approved"
+    below). Until then nobody can find or download it.
 - **Run 159:** lint, tests and the proxy's tests passed. Nadav approved the deploy; it finished at 11:28 UTC
   (build 159 uploaded to TestFlight for FitForMe). CI on `main` is green too (runs 160 and 161).
 - **Submitted for review (2026-12-09).** Nadav edited App Store Connect himself, was stopped by "an Admin must
@@ -1905,10 +1906,17 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   [APP_PRIVACY.md](APP_PRIVACY.md) (four data types, App Functionality, not linked, no tracking), and submitted:
   "1 Item Submitted", review within 48 hours, the answer comes to him by email. App Store Connect shows the
   version as 1.0.
-- **If Apple rejects it:** he pastes the message here; fix on `main`, cut 1.0.1 when he asks, resubmit.
-- **If Apple approves it:** whether it goes live at once or waits for him depends on the release option he chose
-  in App Store Connect (not recorded here).
-- **Not verified:** 1.0.0 on a real phone; the listing and screenshots as App Store Connect shows them.
+- **Approved (2026-12-09), not on sale yet.** His screenshot of App Store Connect, the same day: "iOS App
+  Version 1.0", "Ready for Distribution". Above it: "This app was removed from sale from the App Store. Go to
+  Pricing and Availability to add it back to the App Store." So Apple passed the review, and the app has no
+  country it is sold in. He sets that himself: Pricing and Availability, App Availability, pick the countries,
+  save. The price should read Free.
+- **China mainland:** the same page shows two notices, "Security Assessment Required for China Mainland
+  Distribution" (existing apps by Jan 31, 2027, new apps at once) and "AIGC Services Declaration Required for
+  China Mainland Distribution". Advice given: leave China mainland out of the countries; the notices then don't
+  apply. His decision, not recorded yet.
+- **Not verified:** the app on the App Store (search, the page, a download); 1.0.0 on a real phone; the listing
+  and screenshots as App Store Connect shows them.
 
 ## Next steps, in order
 
