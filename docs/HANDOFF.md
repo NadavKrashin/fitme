@@ -1745,7 +1745,10 @@ listing, review notes and screenshots were from mid-November. He said "Yes, upda
   and age rating were ever entered there isn't known here; the App Privacy answers must now cover Google and chat
   photos ([APP_PRIVACY.md](APP_PRIVACY.md)). The live questionnaire's wording for AI chat wasn't seen.
 - **Open, Nadav's to decide:**
-  - Which version goes to review: 0.9.5 (build 146) as it is, or a 1.0.0 cut from it. The launch plan says 1.0.0.
+  - ~~Which version goes to review~~ Decided: asked whether to cut 1.0.0 or submit 0.9.5, Nadav said "Submit
+    0.9.5". So **0.9.5 (build 146) is the first version to go to App Review**, and he submits it himself in App
+    Store Connect. The version record there must be numbered 0.9.5 for build 146 to be selectable. Not known
+    here: whether he has submitted, or what the review said.
   - The external beta (launch plan M5: 10 to 20 people for two weeks, to measure cost per user) never ran, so
     the per-device allowance and the daily spending cap are still guesses.
   - 0.9.5 hasn't been tried on a phone.

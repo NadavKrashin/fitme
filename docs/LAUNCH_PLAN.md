@@ -71,6 +71,8 @@ per user. Written 2026-11-14; tick items off as they land and log choices in [DE
 
 ### M6: Release 1.0
 - [ ] `make release VERSION=1.0.0`, approve, submit for review, release.
+  - 2026-12-09: Nadav chose to submit 0.9.5 (build 146) as the first public version, without the M5 beta. 1.0.0
+    is a later release.
 
 ## Only Nadav can do these
 
