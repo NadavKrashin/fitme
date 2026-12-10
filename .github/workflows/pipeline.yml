@@ -1,6 +1,6 @@
 # One pipeline for everything (see docs/RELEASE_PROCESS.md):
 #   pull request  → checks
-#   push to main  → checks → deploy Staging to TestFlight
+#   push to main  → checks, and alongside them deploy Staging to TestFlight
 #   tag vX.Y.Z    → checks → (manual approval) → deploy Production to TestFlight
 name: Pipeline
 
@@ -9,11 +9,18 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # A push that changes only notes or the site builds nothing: no run. Tags always run (GitHub doesn't apply path
+    # filters to them). The site has its own workflow (pages.yml).
+    paths-ignore: ["docs/**", "**/*.md", "site/**"]
   workflow_dispatch:
 
 concurrency:
-  group: pipeline-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Per event, so a run started by hand never cancels or holds up a push's run on the same ref.
+  group: pipeline-${{ github.event_name }}-${{ github.ref }}
+  # A newer push to main, or to a pull request, replaces the run before it instead of queuing behind it. A release
+  # tag's run is never cancelled.
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 permissions:
   contents: read
@@ -73,16 +80,59 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  deploy:
-    name: Deploy
-    needs: [checks, proxy]
-    if: github.event_name == 'push'
+  # Staging goes to TestFlight alongside the checks, not after them: the β build is on the phone about half an hour
+  # sooner. A commit whose checks then fail has its β build out all the same; the next push replaces it. The checks
+  # are run on the Mac before every commit. Its steps are the same as `deploy`'s below: change both together.
+  beta:
+    name: Deploy Staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 45
-    # The production environment requires a reviewer's approval before this job starts.
-    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}
+    environment: staging
     env:
-      CONFIGURATION: ${{ startsWith(github.ref, 'refs/tags/v') && 'Release' || 'Staging' }}
+      CONFIGURATION: Staging
+      BUILD_NUMBER: ${{ github.run_number }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - name: Signing configured?
+        id: signing
+        run: |
+          if [[ -n "$ASC_KEY_ID" && -n "$ASC_ISSUER_ID" && -n "$ASC_PRIVATE_KEY" && -n "$APPLE_TEAM_ID" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Deploy skipped::App Store Connect secrets are not set yet. See docs/RELEASE_PROCESS.md → One-time setup."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.signing.outputs.ready == 'true'
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          xcode-version: latest-stable
+
+      - name: Install tools
+        if: steps.signing.outputs.ready == 'true'
+        run: brew bundle --file=Brewfile
+
+      - name: Archive and upload to TestFlight
+        if: steps.signing.outputs.ready == 'true'
+        run: scripts/deploy.sh "$CONFIGURATION"
+
+  # Production waits for the checks, and then for a reviewer's approval (the production environment requires it).
+  deploy:
+    name: Deploy Production
+    needs: [checks, proxy]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: production
+    env:
+      CONFIGURATION: Release
       BUILD_NUMBER: ${{ github.run_number }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

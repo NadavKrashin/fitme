@@ -3,10 +3,9 @@
 ## In one picture
 
 ```
- work ──► commit on main ──► push ──► CI: format · lint · engine tests · app tests
-                                          │ green
-                                          ▼
-                           Deploy STAGING ──► TestFlight: "FitMe β" (demo closet available)
+ work ──► commit on main ──► push ──┬► CI: format · lint · engine tests · app tests   (about 35 minutes)
+                                    └► Deploy STAGING ──► TestFlight: "FitMe β"        (about 7 minutes,
+                                          │                (demo closet available)      alongside the checks)
                                           │ happy with it on your phone?
                                           ▼
                make release VERSION=1.2.0  (tags v1.2.0 on main, pushes the tag)
@@ -18,8 +17,8 @@
 
 ## Git strategy: trunk-based, one branch
 
-- **`main` is the only long-lived branch.** It must always build and pass tests, and every push to it ships to
-  Staging.
+- **`main` is the only long-lived branch.** It must always build and pass tests, and every push to it that changes more than
+  notes ships to Staging.
 - **Small changes** are committed straight to `main` after `make test` passes locally.
 - **Bigger or risky changes** use a short-lived branch (`feat/<topic>`, `fix/<topic>`) and a pull request:
   - CI runs on the PR.
@@ -68,7 +67,17 @@ How it's wired:
 | Job | Runs on | What it does |
 |---|---|---|
 | `checks` | every PR, every push to `main`, every tag | On tags, checks the tag matches `MARKETING_VERSION`. Then runs `make lint`, `make test-engine`, `make test-app` (iOS Simulator) and `make verify-release` (a Release build must contain no demo data). |
-| `deploy` | pushes to `main` and `v*` tags, after `checks` | Uses the `staging` environment for `main` and the `production` environment for tags. Production waits for **manual approval**. Runs `scripts/deploy.sh`, which archives, re-checks Release for demo data, and uploads to TestFlight. |
+| `beta` | pushes to `main`, alongside `checks` | Uploads the Staging build to TestFlight (`staging` environment) without waiting for the checks, so a β build is out in about 7 minutes. A commit whose checks then fail has its β build out all the same; the checks are run on the Mac before every commit, and the next push replaces the build. |
+| `deploy` | `v*` tags, after `checks` and `proxy` | Uses the `production` environment, which waits for **manual approval**. Runs `scripts/deploy.sh`, which archives, re-checks Release for demo data, and uploads to TestFlight. |
+
+What starts a run, and what stops one (2026-12-10):
+- A push that changes only `docs/**`, `.md` files or `site/**` starts **no run** (the site has `pages.yml`). Tags
+  always run. If `make release` is given a version already stamped in `project.yml`, its commit changes only the
+  changelog: the tag's Production run still happens, the `main` run and its β build don't.
+- A newer push to `main` **cancels** the run before it. A tag's run is never cancelled.
+- A β upload cancelled midway may still appear in TestFlight; the next push's build has a higher build number.
+- When GitHub drops a job ("not acquired by Runner"), push again or start a fresh run; don't re-run the failed job
+  of the Pages workflow (it then finds two artifacts).
 
 Signing:
 - Deploy jobs use Xcode **cloud-managed signing** with an App Store Connect API key (`-allowProvisioningUpdates`
