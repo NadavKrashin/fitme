@@ -2047,7 +2047,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Nadav decided (2026-12-10):**
   - "Raise the limit to 300": `studio` is 300 in `ALLOWANCE` for staging and production, deployed to both
     (production `54465d0b`). Checked: the proxy's 201 tests, and both deploys list the variable. Not checked: a
-    request from the phone that was refused. Tagging stays 200 a month, so that is the next limit a big closet meets.
+    request from the phone that was refused. Tagging stayed 200 a month then; it met that limit on 2026-12-10 and is
+    500 now.
   - "Dont stop counting failures": a drawing the check rejects still counts against the month.
   - 1.0.1 is held: "Hold and ship it together with the clearer message and a few other bug fixes (i have more)".
     He had approved the `v1.0.1` run's production deploy before deciding (run 168, deploy finished 09:32 UTC), so
@@ -2169,9 +2170,24 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Not verified:** a Claude feature request (tag, stylist, bag, chat) counted on staging, unit tests only; a
   fallback reply's `usage.iterations` from the real API (documented shape only); a pickup counted on staging; the
   90-day pruning over real time; production.
-- **Production:** not deployed; needs Nadav's go-ahead. The namespace "fitme-stats-production" exists (empty) and
-  its id is in `wrangler.toml`. After the deploy: `make usage` shows numbers within the hour; every existing phone
-  counts as new once.
+- **Production (2026-12-10, on Nadav's "Yes"):** deployed, version `d6ce59bb-e569-4ab3-9c06-220b17c592ea`, with
+  `STATS` (the namespace "fitme-stats-production") and the hourly cron. Checked with curl: the receipt route still
+  answers 401 `attestation_required` without proof, a bad body 400, an unknown path 404. The 15:00 UTC cron ran and
+  wrote an empty snapshot (`{"written_at":"2026-12-10T15:00:24.000Z","days":{}}`): no phone used the AI in the 49
+  minutes between. `make usage` then says "No AI use recorded on production yet". **Not verified: a real phone's
+  request counted on production.** Every existing phone counts as new once.
+- **The tagging limit is 500 a month per phone on production** (was 200; Nadav: "Raise", after the phone with the
+  big closet got "You've used this month's AI allowance" on Add details on 2026-12-10). One value in
+  `wrangler.toml`, deployed as version `b67a8fbe-2fdc-4f3f-831c-ff3f8cd9ac56`. Staging stays 200. Not verified from
+  that phone. Estimated here at 1 to 2 cents a tagging, not measured; the totals will show it.
+- **The policy page's publish failed once** for this push (Pages run 14: "No artifacts named github-pages", GitHub's
+  side). Re-running the failed job made it worse (two artifacts in one run); a fresh `gh workflow run pages.yml`
+  (run 15) published it, and the live page has the totals sentence. Use a fresh run, not a re-run.
+- **Two β uploads didn't happen on 2026-12-10**: the Deploy jobs of runs 180 and 181 were cancelled after their
+  tests passed. 181's says "The job was not acquired by Runner of type hosted even after multiple attempts" (no
+  GitHub Mac took it in 15 minutes; GitHub's side, the same hour as the Pages failure). 178 was cancelled whole
+  when a newer push queued behind a running one. A run takes about 40 minutes, 21 to 25 of them the app's tests. Offered to Nadav, not
+  decided: upload β alongside the tests on main, skip the pipeline for docs-only pushes, drop superseded runs.
 - **Known, left alone:** the whole 90-day record is one value in the daily object, rewritten per request (about
   1 KB a day; SQLite-backed objects take it); `messages()` waits for the count before replying (two object calls);
   the snapshot is up to an hour old; prices are constants that go stale; `npx wrangler deploy --env production`

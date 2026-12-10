@@ -8,6 +8,7 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - **A studio photo isn't lost when you leave FitMe, and isn't counted twice.** One being made keeps going for a
   short while after you switch apps. If the app is closed or the connection drops before it arrives, FitMe asks for
   the same one again and gets the photo that was already made, instead of using up another of the month's photos.
+- **More automatic tagging:** 500 pieces a month per iPhone instead of 200.
 - **Privacy policy:** FitMe's server keeps daily totals of AI use across all iPhones together (nothing that
   identifies one), and the last day each copy of the app used the AI.
 - **Privacy policy:** a finished studio photo is held on FitMe's server for up to 24 hours only when your iPhone

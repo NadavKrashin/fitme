@@ -31,7 +31,12 @@ const snapshotKey = "totals";
 export function report(snapshot, environment) {
   const days = snapshot?.days ?? {};
   const dates = Object.keys(days).sort().reverse();
-  if (dates.length === 0) return `No usage totals for ${environment} yet: the proxy writes them hourly once it's deployed.`;
+  if (dates.length === 0) {
+    // Written and empty: the cron ran, and no phone has used the AI since the totals began.
+    return snapshot?.written_at
+      ? `No AI use recorded on ${environment} yet (checked ${snapshot.written_at}; the totals refresh hourly).`
+      : `No usage totals for ${environment} yet: the proxy writes them hourly once it's deployed.`;
+  }
 
   const rows = dates.slice(0, DAYS_SHOWN).map((date) => row(date, sum([days[date]])));
   const months = monthsOf(snapshot.written_at).map(({ label, month }) => ({

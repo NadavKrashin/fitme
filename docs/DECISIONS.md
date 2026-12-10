@@ -5,6 +5,14 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: Tagging is 500 a month per phone on production
+
+- **Context:** the one phone with a big closet used its 200 taggings ten days into the month and got the allowance
+  message on Add details. Asked whether to raise it to 500 or keep 200, Nadav: "Raise".
+- **Decision:** `ALLOWANCE.tag` is 500 on production. The other allowances and both daily caps are unchanged;
+  staging keeps 200. Worst case per phone is about 5 to 10 dollars a month by this session's estimate (1 to 2 cents
+  a tagging, not measured); the usage totals will give the real figure.
+
 ### 2026-12-10: Usage is tracked as daily totals in the proxy, read with `make usage`
 
 - **Context:** Nadav: "I want to be able to track who downloaded the app and how much tokens/money each user is

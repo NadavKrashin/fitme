@@ -282,7 +282,9 @@ From his own first run of the App Store app.
 - [x] A piece's colors from its studio photo (the brown jacket filed under blue: worn photos mix in other clothes)
 - [ ] Colors for worn pieces without a studio photo, and shoes seen from above: ask Claude for them at tagging
 - [x] Usage totals (Nadav: "Totals only"): per-day counts in the proxy, `make usage` prints them; on staging
-- [ ] Usage totals on production (needs Nadav's go-ahead; the namespace exists and its id is in `wrangler.toml`)
+- [x] Usage totals on production (2026-12-10); the first real numbers still to be read with `make usage`
+- [x] Tagging limit 500 a month per phone on production (2026-12-10)
+- [ ] A faster pipeline: β upload alongside the tests, no run for docs-only pushes (offered to Nadav)
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks
 

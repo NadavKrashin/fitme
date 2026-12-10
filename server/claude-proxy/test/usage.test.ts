@@ -93,7 +93,10 @@ describe("the usage report", () => {
   });
   it("is one plain line with no data yet", () => {
     expect(report(null, "production").split("\n")).toHaveLength(1);
-    expect(report({ written_at: "2026-12-10T13:00:00.000Z", days: {} }, "production").split("\n")).toHaveLength(1);
+    const empty = report({ written_at: "2026-12-10T13:00:00.000Z", days: {} }, "production");
+    expect(empty.split("\n")).toHaveLength(1);
+    expect(empty).toContain("No AI use recorded on production yet (checked 2026-12-10T13:00:00.000Z");
+    expect(report(null, "production")).toContain("the proxy writes them hourly once it's deployed");
   });
 });
 
