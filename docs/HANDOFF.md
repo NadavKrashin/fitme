@@ -2151,6 +2151,14 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## An Instagram ad is planned (2026-12-10)
+
+- Nadav asked for an ad for Instagram ("snappy, trendy, motion graphics"), planned with Codex. The plan is
+  [AD_PLAN.md](AD_PLAN.md): one 15-second Reel that opens on a finished outfit ("You already own this outfit."),
+  made in code from the demo closet and real captures, run as a traffic campaign with App Store campaign links.
+- Codex cut the first draft from seven beats to five and moved the outfit to the front; details in the plan.
+- **Nothing is built.** Waiting for his word, and his choices: men's or women's closet, the music.
+
 ## 1.0.2 is cut (2026-12-10)
 
 - **Nadav, after testing β build 183 on his iPhone ("It worked"): "No more bugs for now, release".** Tagged

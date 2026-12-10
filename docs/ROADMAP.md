@@ -292,6 +292,7 @@ From his own first run of the App Store app.
 - [x] 1.0.2 approved and uploaded (Release build 185, 2026-12-10)
 - [x] 1.0.2 submitted for review (Nadav, 2026-12-10)
 - [ ] 1.0.2 through App Review and live
+- [ ] An Instagram ad (plan: [AD_PLAN.md](AD_PLAN.md), with Codex, 2026-12-10; the first cut waits for Nadav's word)
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

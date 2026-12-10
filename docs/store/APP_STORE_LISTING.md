@@ -112,9 +112,9 @@ Order:
 
 1. `1-today.png`: an outfit for today's weather.
 2. `2-outfit.png`: every piece, with Swap.
-3. `3-trip.png`: 15 pieces → 114 outfits for five days in Lisbon.
+3. `3-trip.png`: 19 pieces → 114 outfits for five days in Lisbon.
 4. `4-closet.png`: the closet.
-5. `5-insights.png`: 50 pieces, 753 looks, and the workhorses.
+5. `5-insights.png`: 63 pieces, 849 looks, and the workhorses.
 
 ## App Review notes [4000]
 
