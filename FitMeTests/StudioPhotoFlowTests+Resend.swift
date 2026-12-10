@@ -162,7 +162,9 @@ extension StudioPhotoFlowTests {
                     count += 1
                     return count == 1
                 }
-                if isFirst { throw SaveFailed() }
+                if isFirst {
+                    throw SaveFailed()
+                }
                 try context.save()
             }
         )
