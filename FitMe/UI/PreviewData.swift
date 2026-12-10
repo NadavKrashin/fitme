@@ -113,6 +113,7 @@ enum PreviewData {
         tagger: PreviewTaggingService(),
         studio: nil,
         studioConsent: PreviewConsent(),
+        activity: UIKitAppActivity(),
         transport: URLSession.shared,
         context: container.mainContext
     )

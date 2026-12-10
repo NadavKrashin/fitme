@@ -16,7 +16,10 @@ final class StudioPhotoMaker {
     private let renderer: (any StudioRendering)?
     private let consent: any AIConsentStoring
     private let processor: any PhotoProcessing
+    private let activity: any AppActivity
     private let context: ModelContext
+    /// Saves the mark on a drawing sent again at launch, right before it's sent; tests pass one that fails.
+    private let saveBeforeResending: (ModelContext) throws -> Void
     /// Jobs asked for and not landed yet, as `key(id:fingerprint:)`: queued or being drawn.
     private var unfinished: Set<String> = []
     /// One limit for every drawing, whoever asked for it.
@@ -26,18 +29,23 @@ final class StudioPhotoMaker {
 
     /// - Parameters:
     ///   - renderer: Nil when this build has no way to make studio photos.
+    ///   - saveBeforeResending: How the mark on a drawing sent again at launch is saved.
     ///   - lookUp: Finds a draft or closet piece by id; by default in `context`. Tests pass one that fails.
     init(
         renderer: (any StudioRendering)?,
         consent: any AIConsentStoring,
         processor: any PhotoProcessing,
+        activity: any AppActivity,
         context: ModelContext,
+        saveBeforeResending: @escaping (ModelContext) throws -> Void = { try $0.save() },
         lookUp: ((String) throws -> (any StudioPhotoHolding)?)? = nil
     ) {
         self.renderer = renderer
         self.consent = consent
         self.processor = processor
+        self.activity = activity
         self.context = context
+        self.saveBeforeResending = saveBeforeResending
         find = lookUp ?? { id in try Self.holder(id: id, in: context) }
     }
 
@@ -54,6 +62,8 @@ final class StudioPhotoMaker {
         let reference: StudioReference
         /// The source is the photo cropped around the piece: it's looked at for faces before it's sent.
         let isCrop: Bool
+        /// A drawing the last run lost, sent again: marked as such right before it's sent.
+        var isResend = false
     }
 
     struct Outcome: Sendable {
@@ -65,6 +75,8 @@ final class StudioPhotoMaker {
         var mayNotBeSent = false
         /// Why no studio photo came of it, when the app can tell.
         var failure: StudioFailure?
+        /// Called off before it was sent: not a failed drawing.
+        var wasCancelled = false
     }
 
     /// Marks the piece pending and says what to draw, when it has something to draw from and the owner allowed studio
@@ -82,6 +94,7 @@ final class StudioPhotoMaker {
         else { return nil }
         holder.studioState = .pending
         holder.studioFailure = nil
+        holder.studioResent = nil
         let fingerprint = CaptureModel.fingerprint(of: source)
         unfinished.insert(Self.key(id: id, fingerprint: fingerprint))
         let prepared = StudioRequest.prepared(
@@ -139,27 +152,51 @@ final class StudioPhotoMaker {
 
     /// Draws each job, and puts each result where it belongs.
     func draw(_ jobs: [Job]) async {
-        await withTaskGroup(of: Outcome?.self) { group in
+        await withTaskGroup(of: Void.self) { group in
             for job in jobs {
                 group.addTask { await self.draw(job) }
-            }
-            for await outcome in group {
-                if let outcome {
-                    land(outcome)
-                }
             }
         }
     }
 
-    /// One job's drawing, once a shared slot is free, if it's still wanted then (its photo may have been discarded or
-    /// replaced while it waited). Nil when it isn't, or this build can't draw. Every drawing goes through here, so
-    /// imports, retries and the backfill after the studio question share one limit. The caller lands the outcome.
-    func draw(_ job: Job) async -> Outcome? {
-        guard let renderer else { return nil }
+    /// One job's drawing, put where it belongs, once a shared slot is free and the app isn't in the background, if
+    /// it's still wanted then (its photo may have been discarded or replaced while it waited). Every drawing goes
+    /// through here, so imports, retries, launches and the backfill after the studio question share one limit.
+    func draw(_ job: Job) async {
+        guard let renderer else { return }
         await slots.acquire()
         defer { slots.release() }
-        guard mayStart(job) else { return nil }
-        return await Self.draw(job, renderer: renderer, processor: processor)
+        // Not started in the background: iOS may suspend the app mid-request, after the proxy has counted the photo.
+        await activity.untilForeground()
+        // The wait also ends when the job is called off (the launch's work cancelled). Nothing was sent, so it isn't
+        // a failed drawing: the piece stays pending, and the next launch sends it.
+        guard !Task.isCancelled else { return }
+        // Held until the result is on the piece and saved, so leaving the app mid-drawing doesn't lose it.
+        let hold = BackgroundHold(activity, name: "Studio photo")
+        defer { hold.end() }
+        guard mayStart(job), markResent(job) else { return }
+        let outcome = await Self.draw(job, renderer: renderer, processor: processor)
+        // Called off in the proxy's own wait before the send: as above.
+        guard !outcome.wasCancelled else { return }
+        land(outcome)
+    }
+
+    /// Marks a drawing sent again at launch and saves the mark, right before it goes: a launch that finds the mark on
+    /// a piece still pending fails it instead of sending it a third time, so a crash while sending can't send again
+    /// at every launch. Marked one at a time, not when the backlog is queued: one still queued when the app is closed
+    /// again was never sent, and goes at the next launch. False when it mustn't be sent: the mark wasn't saved.
+    private func markResent(_ job: Job) -> Bool {
+        guard job.isResend else { return true }
+        guard case let .found(holder) = lookUp(job.id) else { return false }
+        holder.studioResent = true
+        do {
+            try saveBeforeResending(context)
+            return true
+        } catch {
+            Logger.studio.error("Couldn't save the mark on a studio photo to send again: \(String(describing: error))")
+            land(Outcome(id: job.id, fingerprint: job.fingerprint, cutout: nil, failure: .interrupted))
+            return false
+        }
     }
 
     private nonisolated static func draw(
@@ -181,6 +218,9 @@ final class StudioPhotoMaker {
                 background: job.request.background
             )
             return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: cutout)
+        } catch is CancellationError {
+            Logger.studio.info("A studio photo was called off before it was sent")
+            return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: nil, wasCancelled: true)
         } catch {
             Logger.studio.notice("No studio photo: \(reason(for: error), privacy: .public)")
             return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: nil, failure: failure(for: error))
@@ -209,17 +249,6 @@ final class StudioPhotoMaker {
         } else {
             holder.failStudio(outcome.failure)
         }
-        save()
-    }
-
-    /// A drawing still pending when the app starts was lost with the last run: it can be tried again.
-    func failInterrupted() {
-        let drafts: [any StudioPhotoHolding] = (try? context.fetch(FetchDescriptor<CaptureDraft>())) ?? []
-        let records: [any StudioPhotoHolding] = (try? context.fetch(FetchDescriptor<ItemRecord>())) ?? []
-        // Filtered in Swift: a #Predicate on the Codable `studioState` enum silently matches nothing in SwiftData.
-        let interrupted = (drafts + records).filter { $0.studioState == .pending }
-        guard !interrupted.isEmpty else { return }
-        interrupted.forEach { $0.failStudio(.interrupted) }
         save()
     }
 
@@ -308,6 +337,54 @@ final class StudioPhotoMaker {
         } catch {
             Logger.studio.error("Couldn't save a studio photo: \(String(describing: error))")
         }
+    }
+}
+
+// MARK: - Drafts, closet pieces, and drawings the last run lost
+
+extension StudioPhotoMaker {
+    func job(for draft: CaptureDraft) -> Job? {
+        job(
+            for: draft,
+            id: draft.draftID,
+            category: draft.tags?.category,
+            name: draft.tags?.name,
+            colors: draft.proposedItem.colors
+        )
+    }
+
+    func job(for record: ItemRecord) -> Job? {
+        job(for: record, id: record.itemID, category: record.category, name: record.name, colors: record.item.colors)
+    }
+
+    /// The studio photos the last run lost (the app was closed while they were on their way), made again to be sent
+    /// once more; each is marked when it's sent (`markResent`). A piece that isn't sent again fails, to be tried by
+    /// hand: a draft still processing (it gets its own drawing when it's processed again), one already sent again,
+    /// or one that can't be sent (nothing to draw from, no permission, a build without studio photos).
+    func lostJobs(drafts: [CaptureDraft]) -> [Job] {
+        let records = (try? context.fetch(FetchDescriptor<ItemRecord>())) ?? []
+        // Filtered in Swift: a #Predicate on the Codable `studioState` enum silently matches nothing in SwiftData.
+        let lostDrafts = drafts.filter { $0.studioState == .pending }
+        let lostRecords = records.filter { $0.studioState == .pending }
+        guard !lostDrafts.isEmpty || !lostRecords.isEmpty else { return [] }
+        let jobs = lostDrafts.compactMap { resend($0, isAllowed: $0.status != .processing, job: job(for:)) }
+            + lostRecords.compactMap { resend($0, isAllowed: true, job: job(for:)) }
+        save()
+        return jobs
+    }
+
+    /// One lost drawing's job again, as the second send, or nil with the piece failed.
+    private func resend<Piece: StudioPhotoHolding>(
+        _ piece: Piece,
+        isAllowed: Bool,
+        job makeJob: (Piece) -> Job?
+    ) -> Job? {
+        let mayResend = isAllowed && piece.studioResent != true
+        // Failed first: a job is made only for a piece that isn't pending, and one that can't be made leaves it so.
+        piece.failStudio(.interrupted)
+        guard mayResend, var job = makeJob(piece) else { return nil }
+        job.isResend = true
+        return job
     }
 }
 

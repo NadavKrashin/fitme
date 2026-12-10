@@ -5,6 +5,33 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: A studio photo the last run lost is sent again once; nothing is first sent in the background
+
+- **Context:** the proxy counts a studio photo when it takes the request. An app suspended or closed mid-request
+  loses the reply: counted, never received. Until now a piece found pending at launch failed, to be tried by hand.
+  Nadav: "Can it be fixed so when a user opens his phone he gets his items?"
+- **Decision:**
+  - While a drawing is under way the app holds background time, until the result is saved. iOS promises no
+    length, so this narrows the loss; it doesn't end it.
+  - Nothing is first sent while the app is in the background, checked where the job starts and again at the POST.
+  - A piece pending at launch is sent again by itself, once. The mark for that (`studioResent`) is its own stored
+    field, not a kind of `studioFailure`: a failure reason is cleared whenever the piece goes pending, and the mark
+    must outlive that. It is saved right before the send, with a save that can fail; if it can't be saved, that
+    photo isn't sent. A pending piece that already carries the mark fails as "wasn't finished".
+  - A send called off before it went isn't a failed drawing: the piece stays pending for the next launch.
+  - A closet brought in by import never sends by itself, at unpacking or at the switch (the import decision below).
+  - `AppEnvironment.isHostingTests` is a runtime check, inside `#if DEBUG` and false in Release. An exception to
+    "environment behavior is decided at compile time": the test host is the Debug app itself, launched with the
+    real proxy and the Simulator's store, and only the process environment tells it apart.
+- **Cost:** the second send is a second counted drawing. The server hold (next) makes picking up a finished
+  drawing free.
+- **Not chosen:**
+  - A background `URLSession`, which iOS finishes even when the app is closed: an upload from a file, a delegate
+    that outlives the app's code paths and a signature per request made ahead of time. Worth another look if the
+    server's `held` count stays high.
+  - Retrying in the same run when the network fails: without an attempt id the proxy could draw and count it
+    twice. It comes with the server hold.
+
 ### 2026-12-10: 300 studio photos a phone a month; a rejected drawing still counts
 
 - **Context:** a phone with 48 pieces reached the limit of 100 in its first month. Each studio photo costs about

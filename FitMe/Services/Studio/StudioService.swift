@@ -82,6 +82,10 @@ struct ProxyStudio: StudioRendering {
     let access: any ClaudeAccess
     let transport: any HTTPTransport
     let consent: any AIConsentStoring
+    /// Waits while the app is in the background: nothing is first sent there, where iOS may suspend the app after the
+    /// proxy has counted the photo. The app passes `AppActivity.untilForeground`; the ingestion runner has no
+    /// background.
+    var untilForeground: @Sendable () async -> Void = {}
 
     private struct Body: Encodable {
         let image: String
@@ -120,7 +124,12 @@ struct ProxyStudio: StudioRendering {
         ))
         let consent = consent
         let stillWanted = request.stillWanted
+        let untilForeground = untilForeground
         let signed = SignedRequest(access: access, transport: transport) {
+            // First: the piece and permission are asked after the wait, which can be long.
+            await untilForeground()
+            // The wait also ends when the request is called off; then nothing is sent.
+            try Task.checkCancellation()
             guard await stillWanted() else { throw StudioPhotoError.notWanted }
             // Last, with nothing to wait on between it and the send: asking about the piece can wait (on the main
             // actor), and permission withdrawn meanwhile must still stop the photo.

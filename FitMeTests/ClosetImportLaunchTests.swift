@@ -204,6 +204,8 @@ struct ClosetImportLaunchTests {
         defer { fixture.remove() }
         // A draft mid-tagging and a piece whose studio photo was on its way when FitForMe exported.
         let item = try #require(fixture.container.mainContext.fetch(FetchDescriptor<ItemRecord>()).first)
+        // With something to draw from: a launch would send it again if the import left it pending.
+        item.startStudio(phoneCutout: Data("cutout".utf8), source: Data("source".utf8))
         item.studioState = .pending
         try fixture.container.mainContext.save()
         let (_, file) = try await fixture.export()
@@ -219,6 +221,7 @@ struct ClosetImportLaunchTests {
             tagger: tagger,
             studio: studio,
             studioConsent: consent,
+            activity: FakeAppActivity(),
             transport: transport,
             context: container.mainContext
         )
@@ -232,5 +235,40 @@ struct ClosetImportLaunchTests {
         #expect(studio.requests.isEmpty)
         #expect(stylist.calls.isEmpty)
         #expect(await transport.requests.isEmpty)
+    }
+
+    /// Confirmed by the build before, which left a piece's studio photo pending in the unpacked store: this launch
+    /// switches to it and must not send it.
+    @Test func aClosetSwitchedToAtLaunchSendsNothingByItself() async throws {
+        let place = try ImportPlace()
+        defer { place.remove() }
+        let (fixture, folder) = try await confirmedImport(in: place)
+        defer { fixture.remove() }
+        // Written straight into the unpacked store, as an import prepared before pending pieces were settled left it.
+        try {
+            let unpacked = try Persistence.makeContainer(url: place.imports.store(in: folder))
+            let item = try #require(unpacked.mainContext.fetch(FetchDescriptor<ItemRecord>()).first)
+            item.startStudio(phoneCutout: Data("cutout".utf8), source: Data("source".utf8))
+            item.studioState = .pending
+            try unpacked.mainContext.save()
+        }()
+        let container = try place.imports.openStore()
+        let studio = FakeStudio()
+        let capture = CaptureModel(
+            processor: FakePhotoProcessor(hasStudioSource: true),
+            tagger: FakeTagger(),
+            studio: studio,
+            studioConsent: ConsentBox(.allowed, studio: .allowed),
+            activity: FakeAppActivity(),
+            transport: RecordingTransport(body: ""),
+            context: container.mainContext
+        )
+
+        await capture.resumePending()
+
+        #expect(studio.requests.isEmpty)
+        let item = try #require(container.mainContext.fetch(FetchDescriptor<ItemRecord>()).first)
+        #expect(item.studioState == .failed)
+        #expect(item.studioFailureKind == .interrupted)
     }
 }

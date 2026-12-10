@@ -51,6 +51,16 @@ enum AppEnvironment: String, Sendable {
         #endif
     }
 
+    /// Whether this run is the app hosting unit tests: then nothing is sent at launch. The test host opens the
+    /// Simulator's own store, where photos may be waiting and studio photos allowed, and would send them for real.
+    static var isHostingTests: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        false
+        #endif
+    }
+
     /// FitMe's Claude proxy for this build (`FITME_PROXY_URL` in project.yml), or nil when none is configured yet.
     static var proxyURL: URL? {
         guard let text = Bundle.main.infoDictionary?["FitMeProxyURL"] as? String, !text.isEmpty else { return nil }

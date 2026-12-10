@@ -274,7 +274,9 @@ From his own first run of the App Store app.
 - [x] The proxy keeps a record of each studio photo request; it showed a phone at its monthly limit (2026-12-10)
 - [x] The note under a piece says why its studio photo failed (on `main`; not in 1.0.1)
 - [x] The monthly studio limit is 300 a phone (deployed 2026-12-10); rejected drawings still count
-- [ ] A drawing isn't lost when the app is closed or left while it's made
+- [x] A drawing isn't lost when the app is left or closed while it's made: it finishes in the background, or is
+      sent again at the next launch (app side; on `main`)
+- [ ] The server holds a drawing the phone didn't confirm, 24 hours, so picking it up is free
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks
 

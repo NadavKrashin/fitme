@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **A studio photo isn't lost when you leave FitMe.** One being made keeps going for a short while after you
+  switch apps, and one cut off by closing FitMe is made again the next time you open it.
 - **A failed studio photo says why.** Under the piece, instead of one sentence for everything: it didn't match
   your piece, FitMe couldn't tell, the month's or the day's studio photos were used up, studio photos were paused,
   the studio wasn't available, or the photo wasn't finished.

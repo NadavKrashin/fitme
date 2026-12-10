@@ -21,6 +21,7 @@ struct StudioPhotoFlowTests {
             tagger: FakeTagger(),
             studio: studio,
             studioConsent: consentBox ?? ConsentBox(.allowed, studio: consent),
+            activity: FakeAppActivity(),
             transport: RecordingTransport(body: "product-image"),
             context: container.mainContext
         )
@@ -122,6 +123,7 @@ struct StudioPhotoFlowTests {
             renderer: FakeStudio(),
             consent: ConsentBox(.allowed, studio: .allowed),
             processor: FakePhotoProcessor(),
+            activity: FakeAppActivity(),
             context: container.mainContext
         )
         let draft = CaptureDraft(originalImage: Data([1]))
@@ -267,25 +269,33 @@ struct StudioPhotoFlowTests {
         #expect(record.cutout == studioPhoto)
     }
 
-    @Test func pendingDrawingsFailWhenTheAppStartsAgain() async throws {
+    /// The last run was closed while their drawings were on their way: each is sent again, and lands.
+    @Test func pendingDrawingsAreSentAgainWhenTheAppStartsAgain() async throws {
+        let source = Data("source".utf8) + Data([1])
         let draft = CaptureDraft(originalImage: Data([1]))
         draft.status = .ready
+        draft.startStudio(phoneCutout: phone, source: source)
         draft.studioState = .pending
         let record = ItemRecord(
             item: Item(id: "i1", name: "Tee", category: .top, colors: [], formality: 2, warmth: 1),
             cutout: phone
         )
+        record.startStudio(phoneCutout: phone, source: source)
         record.studioState = .pending
         container.mainContext.insert(draft)
         container.mainContext.insert(record)
         try container.mainContext.save()
+        let studio = FakeStudio()
 
-        await model(studio: FakeStudio()).resumePending()
+        await model(studio: studio).resumePending()
 
-        #expect(draft.studioState == .failed)
-        #expect(record.studioState == .failed)
-        #expect(draft.studioFailureKind == .interrupted)
-        #expect(record.studioFailureKind == .interrupted)
+        #expect(studio.requests.count == 2)
+        #expect(Set(studio.requests.map(\.sourceJPEG)) == [source])
+        for piece in [draft, record] as [any StudioPhotoHolding] {
+            #expect(piece.studioState == .done)
+            #expect(piece.studioResent == nil)
+            #expect(piece.studioFailure == nil)
+        }
     }
 
     @Test func aClosetPieceWhoseDrawingFailedCanTryAgain() async throws {

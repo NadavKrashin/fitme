@@ -116,6 +116,16 @@ struct ClosetImport {
         for draft in try context.fetch(FetchDescriptor<CaptureDraft>()) {
             context.delete(draft)
         }
+        try Self.settleStudioPhotos(in: context)
+    }
+
+    /// A piece whose studio photo was on its way when the closet was exported would be sent again at launch: it
+    /// fails instead, to be tried by hand.
+    private static func settleStudioPhotos(in context: ModelContext) throws {
+        // Filtered in Swift: a #Predicate on the Codable `studioState` enum silently matches nothing in SwiftData.
+        for record in try context.fetch(FetchDescriptor<ItemRecord>()) where record.studioState == .pending {
+            record.failStudio(.interrupted)
+        }
         try context.save()
     }
 
@@ -210,6 +220,9 @@ struct ClosetImport {
             // Without this, opening would make an empty store where the unpacked one should be.
             guard FileManager.default.fileExists(atPath: store.path) else { throw ImportError.couldNotOpen }
             let container = try Persistence.makeContainer(url: store)
+            // Again here: an import the previous build prepared and confirmed was unpacked without this, and the
+            // launch would send its pending pieces.
+            try Self.settleStudioPhotos(in: ModelContext(container))
             try write(Record(folder: pending.folder), to: activeFile)
             remove(pendingFile)
             clearOutcome()

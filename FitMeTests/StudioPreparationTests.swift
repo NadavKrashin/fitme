@@ -67,6 +67,7 @@ struct StudioPreparationTests {
             renderer: FakeStudio(),
             consent: consent,
             processor: FakePhotoProcessor(),
+            activity: FakeAppActivity(),
             context: container.mainContext
         )
         let draft = CaptureDraft(originalImage: Data([1]))

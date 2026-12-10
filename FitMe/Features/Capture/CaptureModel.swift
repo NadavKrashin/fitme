@@ -36,6 +36,8 @@ final class CaptureModel {
     private static let concurrency = 3
 
     private(set) var inFlight = 0
+    /// Set by the launch's `resumePending()`, before it waits on anything.
+    private var hasResumed = false
     /// Photos picked but not loaded yet: shown so the inbox never looks empty right after adding.
     private(set) var importing = 0
     /// What the last import skipped, if anything (duplicates, unreadable photos).
@@ -47,18 +49,30 @@ final class CaptureModel {
     private let transport: any HTTPTransport
     private let context: ModelContext
 
-    /// - Parameter studio: Nil when this build can't make studio photos.
+    /// - Parameters:
+    ///   - studio: Nil when this build can't make studio photos.
+    ///   - activity: Background time for studio photos in flight.
+    ///   - saveBeforeResending: How the marks on drawings sent again at launch are saved.
     init(
         processor: any PhotoProcessing,
         tagger: any TaggingService,
         studio: (any StudioRendering)?,
         studioConsent: any AIConsentStoring,
+        activity: any AppActivity,
         transport: any HTTPTransport,
-        context: ModelContext
+        context: ModelContext,
+        saveBeforeResending: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.processor = processor
         self.tagger = tagger
-        self.studio = StudioPhotoMaker(renderer: studio, consent: studioConsent, processor: processor, context: context)
+        self.studio = StudioPhotoMaker(
+            renderer: studio,
+            consent: studioConsent,
+            processor: processor,
+            activity: activity,
+            context: context,
+            saveBeforeResending: saveBeforeResending
+        )
         self.transport = transport
         self.context = context
     }
@@ -95,13 +109,18 @@ final class CaptureModel {
         await process(drafts)
     }
 
-    /// Picks up drafts left mid-processing by a previous session. Studio photos still pending were lost with it.
+    /// At launch: picks up drafts left mid-processing by the last run, and sends again the studio photos it lost.
+    /// Runs once per launch, however often it's called (SwiftUI starts a view's task again when it reappears).
     func resumePending() async {
-        studio.failInterrupted()
+        guard !hasResumed else { return }
+        hasResumed = true
         // Filtered in Swift: a #Predicate on the Codable `status` enum silently matches nothing in SwiftData.
         // There are only ever a handful of drafts.
         let drafts = (try? context.fetch(FetchDescriptor<CaptureDraft>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        let lost = studio.lostJobs(drafts: drafts)
+        async let resent: Void = studio.draw(lost)
         await process(drafts.filter { $0.status == .processing })
+        await resent
     }
 
     func retry(_ draft: CaptureDraft) async {
@@ -232,7 +251,7 @@ final class CaptureModel {
 
     private enum Finished: Sendable {
         case tagged(Outcome)
-        case drawn(StudioPhotoMaker.Outcome?)
+        case drawn
     }
 
     /// Tags a few photos at a time, and starts each one's studio photo as soon as it's tagged; those wait for one of
@@ -259,12 +278,13 @@ final class CaptureModel {
                     inFlight -= 1
                     if let job = apply(outcome) {
                         let studio = studio
-                        group.addTask { await .drawn(studio.draw(job)) }
+                        group.addTask {
+                            await studio.draw(job)
+                            return .drawn
+                        }
                     }
-                case let .drawn(outcome):
-                    if let outcome {
-                        studio.land(outcome)
-                    }
+                case .drawn:
+                    break
                 }
             }
         }
@@ -310,7 +330,7 @@ final class CaptureModel {
         draft.errorMessage = outcome.errorMessage
         draft.status = outcome.errorMessage == nil ? .ready : .failed
         // A close-up is never sent on its own: only when the owner, having seen it, taps Make a studio photo.
-        let job = draft.studioState == .tooClose ? nil : studioJob(for: draft)
+        let job = draft.studioState == .tooClose ? nil : studio.job(for: draft)
         save()
         return job
     }
@@ -374,32 +394,15 @@ extension CaptureModel {
         studio.isAvailable
     }
 
-    private func studioJob(for draft: CaptureDraft) -> StudioPhotoMaker.Job? {
-        studio.job(
-            for: draft,
-            id: draft.draftID,
-            category: draft.tags?.category,
-            name: draft.tags?.name,
-            colors: draft.proposedItem.colors
-        )
-    }
-
     /// Tries again, or for the first time, once the owner allows it, or asks for a close-up's.
     func makeStudioPhoto(for draft: CaptureDraft) async {
-        guard let job = studioJob(for: draft) else { return }
+        guard let job = studio.job(for: draft) else { return }
         save()
         await studio.draw([job])
     }
 
     func makeStudioPhoto(for record: ItemRecord) async {
-        let job = studio.job(
-            for: record,
-            id: record.itemID,
-            category: record.category,
-            name: record.name,
-            colors: record.item.colors
-        )
-        guard let job else { return }
+        guard let job = studio.job(for: record) else { return }
         save()
         await studio.draw([job])
     }
@@ -407,7 +410,7 @@ extension CaptureModel {
     /// The photos in the inbox that weren't sent while the studio question was open: sent once it's answered yes.
     func makeWaitingStudioPhotos() async {
         let drafts = (try? context.fetch(FetchDescriptor<CaptureDraft>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
-        let jobs = drafts.filter { $0.status != .processing && $0.studioState == nil }.compactMap(studioJob(for:))
+        let jobs = drafts.filter { $0.status != .processing && $0.studioState == nil }.compactMap(studio.job(for:))
         guard !jobs.isEmpty else { return }
         save()
         await studio.draw(jobs)

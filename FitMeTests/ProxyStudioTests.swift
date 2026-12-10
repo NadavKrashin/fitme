@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import FitMe
 
@@ -172,6 +173,72 @@ struct ProxyStudioTests {
         }
 
         await #expect(throws: StudioPhotoError.consentNeeded) { try await studio.render(wanted) }
+        #expect(await transport.requests.isEmpty)
+    }
+
+    // MARK: Not while the app is in the background
+
+    /// Every POST waits for the app to be in the foreground, and the piece and permission are asked after the wait: a
+    /// photo discarded while the app was in the background is never sent.
+    @Test func aPhotoDiscardedWhileTheAppWasInTheBackgroundIsNotSent() async {
+        let transport = ScriptedTransport(["/v1/studio": [(200, drawnReply)]])
+        let steps = OSAllocatedUnfairLock(initialState: [String]())
+        let discarded = OSAllocatedUnfairLock(initialState: false)
+        let studio = ProxyStudio(
+            endpoint: endpoint,
+            access: OwnKeyAccess(apiKey: { "signed" }),
+            transport: transport,
+            consent: ConsentBox(.allowed, studio: .allowed),
+            untilForeground: {
+                steps.withLock { $0.append("foreground") }
+                discarded.withLock { $0 = true }
+            }
+        )
+        var wanted = request
+        wanted.stillWanted = {
+            steps.withLock { $0.append("still wanted") }
+            return !discarded.withLock { $0 }
+        }
+
+        await #expect(throws: StudioPhotoError.notWanted) { try await studio.render(wanted) }
+        #expect(steps.withLock { $0 } == ["foreground", "still wanted"])
+        #expect(await transport.requests.isEmpty)
+    }
+
+    @Test func theWaitRunsBeforeEverySend() async throws {
+        let replayed = #"{"type":"error","error":{"type":"assertion_replayed","message":"Sign it again."}}"#
+        let transport = ScriptedTransport(["/v1/studio": [(409, replayed), (200, drawnReply)]])
+        let waits = OSAllocatedUnfairLock(initialState: [Int]())
+        let studio = ProxyStudio(
+            endpoint: endpoint,
+            access: OwnKeyAccess(apiKey: { "signed" }),
+            transport: transport,
+            consent: ConsentBox(.allowed, studio: .allowed),
+            untilForeground: {
+                let sent = await transport.requests.count
+                waits.withLock { $0.append(sent) }
+            }
+        )
+
+        _ = try await studio.render(request)
+
+        #expect(waits.withLock { $0 } == [0, 1], "once before each of the two sends")
+    }
+
+    /// The wait ends when the request is cancelled too (the drawing was called off while the app was away): then
+    /// nothing is sent.
+    @Test func aRequestCancelledWhileWaitingForTheForegroundIsntSent() async {
+        let transport = RecordingTransport(body: judgedSame)
+        let studio = ProxyStudio(
+            endpoint: endpoint,
+            access: OwnKeyAccess(apiKey: { "signed" }),
+            transport: transport,
+            consent: ConsentBox(.allowed, studio: .allowed),
+            // Cancelled while it waits: the task running the request is cancelled from inside the wait.
+            untilForeground: { withUnsafeCurrentTask { $0?.cancel() } }
+        )
+
+        await #expect(throws: CancellationError.self) { try await studio.render(request) }
         #expect(await transport.requests.isEmpty)
     }
 }

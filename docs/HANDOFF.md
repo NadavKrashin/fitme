@@ -1969,7 +1969,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - Here: the studio tile was only filled in its middle; two intro texts weren't true in every case ("on from
     the start" shown after a Settings switch, and to someone who had turned the chat off); a comment claimed
     something nobody reported; a helper sat in the wrong file.
-- **Checked:** `make lint test` (407 app tests by Swift Testing's count, the proxy's 173) and `make verify-release`
+- **Checked:** `make lint test` (the engine's 407 tests, the app's suite, the proxy's 173) and `make verify-release`
   on the final code. In the Simulator (iPhone 18 Pro Max, Debug build of FitMe β):
   - The test app as 1.0 left it (Claude allowed, chat never asked): the update sheet came up at launch; "Not
     now" closed it, left the chat off and studio photos on.
@@ -2054,7 +2054,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     a 1.0.1 build is uploaded to App Store Connect; it isn't submitted for review. The next release is 1.0.2 (a
     published tag never moves).
   - He asked whether a drawing lost when the app is closed can be fixed, "so when a user opens his phone he gets
-    his items": in progress, see below.
+    his items": the app's side is done, see "A studio photo isn't lost when the app is left or closed" below.
+    The server's side (hold a drawing the phone didn't confirm, 24 hours) is next.
 
 ## The note under a piece says why its studio photo failed (2026-12-10)
 
@@ -2091,6 +2092,63 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A photo that needed permission (`consentNeeded`) lands as failed with the old sentence, and is then skipped
     when waiting photos are sent after permission is given; `notWanted` after a failed lookup likewise.
 - **It reaches the App Store** with the next release Nadav asks for; 1.0.1 (tagged) doesn't have it.
+
+## A studio photo isn't lost when the app is left or closed (2026-12-10)
+
+- **What Nadav asked:** "Drawing the phone never received - this sound like a problem. Can it be fixed so when a
+  user opens his phone he gets his items?"
+- **What was wrong:** the proxy counts a studio photo when it takes the request. Leaving the app while it was drawn
+  could suspend the app mid-request, and closing it lost the reply: the photo was counted and never arrived. At the
+  next launch the piece said "The studio photo wasn't finished", and trying again counted a second one.
+- **What changed** ([DECISIONS.md](DECISIONS.md), 2026-12-10), app only:
+  - A drawing under way asks iOS for background time (`AppActivity`, `BackgroundHold`), held until the result is on
+    the piece and saved, given back exactly once.
+  - Nothing is first sent while the app is in the background: `StudioPhotoMaker.draw` waits for the foreground, and
+    `ProxyStudio` waits again right before each POST.
+  - A piece still pending at launch is sent again, once, by itself (`lostJobs`, `resumePending`). The stored mark
+    `studioResent` is set and saved right before that send; a piece found pending with the mark fails as
+    "wasn't finished", to be tried by hand. A draft still processing isn't sent twice.
+  - An imported closet (β) never sends by itself: its pending pieces are settled as failed when it is unpacked and
+    again when it is switched to at launch.
+  - The app hosting unit tests doesn't run `resumePending()` (`AppEnvironment.isHostingTests`): it opens the
+    Simulator's own store with the real proxy.
+- **How it was made:** planned with Codex (its findings shaped the brief: a save that can fail before any resend, a
+  separate stored mark, the gate at the real POST, single entry). Written by the builder. Reviewed here line by
+  line and by Codex, twice. Fixed after the first review, by the builder:
+  - The mark was saved for the whole backlog up front, so with more than three lost photos the ones still queued
+    when the app closed again were failed without being sent. Now each is marked as it goes.
+  - A closet confirmed by the build before and switched to at launch wasn't settled.
+  - A wait for the foreground that ends by cancellation went on to send. Now nothing is sent, and the piece stays
+    pending for the next launch.
+- **Checked:** `make lint test` (the engine's 407 tests, the app's suite, the proxy's 201) and `make verify-release`
+  after the fixes. In the Simulator (iPhone 18 Pro Max, the test closet, the staging proxy):
+  - "Make a studio photo" on a coat, Home pressed at once: the piece went from pending to done in the store while
+    the app stayed in the background. This shows the path works, not that the background time was needed: the
+    build before wasn't tried the same way.
+  - The same on a pair of shoes, the app terminated three seconds in: pending in the store, no mark. Opened
+    again: marked within four seconds, done within sixteen. Staging's record shows two drawings for the shoes,
+    both judged "same": the first was counted and never received, which is what the server hold is for.
+  - The test closet now has studio photos on those two pieces.
+- **Not verified:**
+  - Nothing was tried on an iPhone. Suspension and background time are iOS's; `UIKitAppActivity` has no unit
+    tests, and the Simulator is more lenient than a phone.
+  - Leaving the app in the middle of an import of several photos; a drawing that waits in the background and goes
+    when the app comes back (tested with the fake only); a marked piece failing at the following launch (tests only).
+- **Known, left alone:**
+  - The second send is counted by the proxy like any other, until the server hold makes picking up a finished
+    drawing free.
+  - The mark is saved before the face check, the signing and the proxy's own wait. Terminated in that window, the
+    piece fails with the note at the next launch though its second send never went; a tap tries again, nothing is
+    counted for it. (Codex, second review.)
+  - Background time that ran out while a request waited for the foreground isn't asked for again when it is sent.
+    (Codex, both reviews.)
+  - A send cancelled in the proxy's own wait keeps its mark, and a cancelled job stays "unfinished" for that run.
+    Only the launch's task being cancelled does this.
+  - A draft whose processing fails again at launch still gets one drawing from the photo it had, as before.
+  - A closet an older β build switched to and quit before finishing its first launch could still hold a pending
+    piece. Not handled: β only, and a window of a moment.
+  - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
+    a retry can't be drawn twice.
 
 ## 1.0.1's first CI run failed on formatting (2026-12-10)
 

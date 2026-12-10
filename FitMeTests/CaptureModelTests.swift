@@ -18,6 +18,7 @@ struct CaptureModelTests {
             tagger: tagger,
             studio: nil,
             studioConsent: ConsentBox(.allowed),
+            activity: FakeAppActivity(),
             transport: transport,
             context: container.mainContext
         )

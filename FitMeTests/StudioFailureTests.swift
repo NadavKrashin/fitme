@@ -107,6 +107,7 @@ struct StudioFailureTests {
             renderer: studio,
             consent: consent,
             processor: FakePhotoProcessor(),
+            activity: FakeAppActivity(),
             context: container.mainContext
         )
         func tryOnce() async throws {

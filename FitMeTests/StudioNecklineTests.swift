@@ -16,6 +16,7 @@ struct StudioNecklineTests {
             tagger: FakeTagger(neckline: .boat),
             studio: studio,
             studioConsent: ConsentBox(.allowed, studio: .allowed),
+            activity: FakeAppActivity(),
             transport: RecordingTransport(body: "product-image"),
             context: container.mainContext
         )

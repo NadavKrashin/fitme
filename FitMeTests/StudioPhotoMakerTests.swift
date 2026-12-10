@@ -17,6 +17,7 @@ struct StudioPhotoMakerTests {
     /// A draft waiting for its studio photo, saved.
     private func pendingDraft() throws -> CaptureDraft {
         let draft = CaptureDraft(originalImage: Data([1]))
+        draft.status = .ready
         container.mainContext.insert(draft)
         draft.startStudio(phoneCutout: phone, source: source)
         try container.mainContext.save()
@@ -62,25 +63,27 @@ struct StudioPhotoMakerTests {
             ),
             consent: consent,
             processor: FakePhotoProcessor(),
+            activity: FakeAppActivity(),
             context: container.mainContext
         )
         let job = try #require(maker.job(for: draft, id: id, category: nil, name: nil, colors: []))
 
-        let outcome = await maker.draw(job)
+        await maker.draw([job])
 
         // Signed once and sent once (refused as replayed) before the change, or never sent at all.
         #expect(await transport.requests.count == changedAtSigning - 1)
-        #expect(outcome?.cutout == nil)
+        #expect(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).allSatisfy { $0.studioCutout == nil })
     }
 
     /// Codex review: a lookup that fails isn't a deleted piece. The job isn't dropped as if the piece were gone: it
-    /// stays unfinished (Undo leaves it pending), and the next launch settles it as failed, to try again.
-    @Test func aFailedLookupLeavesThePieceToSettleAtTheNextLaunch() throws {
+    /// stays unfinished (Undo leaves it pending), and the next launch sends it again.
+    @Test func aFailedLookupLeavesThePieceToSettleAtTheNextLaunch() async throws {
         let draft = try pendingDraft()
         let maker = StudioPhotoMaker(
             renderer: FakeStudio(),
             consent: consent,
             processor: FakePhotoProcessor(),
+            activity: FakeAppActivity(),
             context: container.mainContext,
             lookUp: { _ in throw LookupFailed() }
         )
@@ -93,8 +96,19 @@ struct StudioPhotoMakerTests {
         #expect(draft.cutout == phone)
         maker.settleRestored(draft, id: job.id)
         #expect(draft.studioState == .pending, "still unfinished, not settled as if it were dropped")
-        maker.failInterrupted()
-        #expect(draft.studioState == .failed)
+        let studio = FakeStudio()
+        let nextLaunch = CaptureModel(
+            processor: FakePhotoProcessor(),
+            tagger: FakeTagger(),
+            studio: studio,
+            studioConsent: consent,
+            activity: FakeAppActivity(),
+            transport: RecordingTransport(body: ""),
+            context: container.mainContext
+        )
+        await nextLaunch.resumePending()
+        #expect(studio.requests.count == 1)
+        #expect(draft.studioState == .done)
     }
 }
 
@@ -102,7 +116,13 @@ struct StudioPhotoMakerTests {
 
 extension StudioPhotoMakerTests {
     private func maker(studio: FakeStudio, processor: FakePhotoProcessor) -> StudioPhotoMaker {
-        StudioPhotoMaker(renderer: studio, consent: consent, processor: processor, context: container.mainContext)
+        StudioPhotoMaker(
+            renderer: studio,
+            consent: consent,
+            processor: processor,
+            activity: FakeAppActivity(),
+            context: container.mainContext
+        )
     }
 
     /// A crop saved before the pipeline looked for faces in crops is looked at right before it's sent, from wherever

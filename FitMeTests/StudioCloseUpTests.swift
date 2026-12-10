@@ -22,6 +22,7 @@ struct StudioCloseUpTests {
             tagger: FakeTagger(),
             studio: studio,
             studioConsent: consent,
+            activity: FakeAppActivity(),
             transport: RecordingTransport(body: "product-image"),
             context: container.mainContext
         )

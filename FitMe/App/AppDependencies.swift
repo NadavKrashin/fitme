@@ -20,6 +20,8 @@ struct AppDependencies: Sendable {
     var storeCheckTagger: any TaggingService
     /// Redraws new pieces' photos as studio photos, behind their own permission; nil without FitMe's proxy.
     var studio: (any StudioRendering)?
+    /// Background time and the app's state, for studio photos in flight.
+    let appActivity: any AppActivity
     var weather: any WeatherProviding
     let stylist: any OutfitStylist
     var stylistChat: any StylistChat
@@ -50,12 +52,14 @@ struct AppDependencies: Sendable {
             UnavailableAccess()
         }
         let consent = UserDefaultsAIConsent()
+        let activity = UIKitAppActivity()
         let studio: (any StudioRendering)? = if let proxy, let url = AppEnvironment.proxyURL {
             ProxyStudio(
                 endpoint: url.appending(path: "v1/studio"),
                 access: proxy,
                 transport: URLSession.shared,
-                consent: consent
+                consent: consent,
+                untilForeground: { await activity.untilForeground() }
             )
         } else {
             nil
@@ -76,6 +80,7 @@ struct AppDependencies: Sendable {
             tagger: tagger,
             storeCheckTagger: tagger,
             studio: studio,
+            appActivity: activity,
             weather: OpenMeteoWeatherService(locator: CoreLocationLocator(), transport: URLSession.shared),
             stylist: ClaudeStylist(client: claude),
             stylistChat: ClaudeStylistChat(client: claude),
@@ -146,6 +151,7 @@ struct AppDependencies: Sendable {
             tagger: PreviewTaggingService(),
             storeCheckTagger: PreviewTaggingService(),
             studio: nil,
+            appActivity: UIKitAppActivity(),
             weather: PreviewWeatherService(),
             stylist: PreviewStylist(),
             stylistChat: PreviewStylistChat(),

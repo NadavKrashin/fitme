@@ -45,6 +45,7 @@ struct FitMeApp: App {
             tagger: dependencies.tagger,
             studio: dependencies.studio,
             studioConsent: dependencies.aiConsent,
+            activity: dependencies.appActivity,
             transport: URLSession.shared,
             context: container.mainContext
         ))
@@ -60,7 +61,11 @@ struct FitMeApp: App {
                 .environment(chat)
                 .environment(onboarding)
                 .environment(navigation)
-                .task { await capture.resumePending() }
+                .task {
+                    // The test host opens the Simulator's own store: what's waiting there isn't for the tests to send.
+                    guard !AppEnvironment.isHostingTests else { return }
+                    await capture.resumePending()
+                }
         }
         .modelContainer(container)
     }

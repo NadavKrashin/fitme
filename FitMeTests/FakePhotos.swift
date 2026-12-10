@@ -151,3 +151,74 @@ final class FakeStudio: StudioRendering, Sendable {
         return StudioDrawing(image: Data("drawn".utf8) + request.sourceJPEG, verdict: verdict)
     }
 }
+
+/// The app's state and background time, as a test sets them: in the foreground until `isInBackground` is set.
+@MainActor
+final class FakeAppActivity: AppActivity {
+    /// iOS said no to background time.
+    var deniesBackgroundTime = false
+    var isInBackground = false {
+        didSet {
+            if !isInBackground {
+                resumeWaiting()
+            }
+        }
+    }
+
+    /// Background time asked for, given, and not given back yet, by id.
+    private var held: [Int: @MainActor () -> Void] = [:]
+    private(set) var asked = 0
+    /// Every id given back, in order: one given back twice shows up twice.
+    private(set) var ended: [Int] = []
+    private var waiting: [UUID: CheckedContinuation<Void, Never>] = [:]
+
+    var holding: Int {
+        held.count
+    }
+
+    var waitingCount: Int {
+        waiting.count
+    }
+
+    func beginBackgroundTime(named _: String, expired: @escaping @MainActor () -> Void) -> Int? {
+        asked += 1
+        guard !deniesBackgroundTime else { return nil }
+        held[asked] = expired
+        return asked
+    }
+
+    /// Called as each is given back.
+    var onEnd: (@MainActor () -> Void)?
+
+    func endBackgroundTime(_ id: Int) {
+        ended.append(id)
+        held[id] = nil
+        onEnd?()
+    }
+
+    /// iOS says the time is up, for everything held.
+    func expire() {
+        held.values.forEach { $0() }
+    }
+
+    func untilForeground() async {
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard isInBackground, !Task.isCancelled else {
+                    continuation.resume()
+                    return
+                }
+                waiting[id] = continuation
+            }
+        } onCancel: {
+            Task { @MainActor in self.waiting.removeValue(forKey: id)?.resume() }
+        }
+    }
+
+    private func resumeWaiting() {
+        let all = waiting.values
+        waiting = [:]
+        all.forEach { $0.resume() }
+    }
+}

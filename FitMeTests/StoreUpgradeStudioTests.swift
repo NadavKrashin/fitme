@@ -114,8 +114,10 @@ struct StoreUpgradeStudioTests {
         let container = try Self.open(store)
         let record = try #require(try container.mainContext.fetch(FetchDescriptor<ItemRecord>()).first)
         #expect(record.studioFailureKind == .limitMonth)
+        #expect(record.studioResent == false)
         let draft = try #require(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).first)
         #expect(draft.studioFailureKind == .mismatch)
+        #expect(draft.studioResent == true, "a drawing sent again at launch stays marked on disk")
     }
 
     /// In its own scope so the container is closed before the store is opened again.
@@ -130,6 +132,8 @@ struct StoreUpgradeStudioTests {
         let draft = FitMe.CaptureDraft(originalImage: Data([1]))
         draft.studioState = .failed
         draft.studioFailure = StudioFailure.mismatch.rawValue
+        draft.studioResent = true
+        record.studioResent = false
         container.mainContext.insert(record)
         container.mainContext.insert(draft)
         try container.mainContext.save()
@@ -164,6 +168,7 @@ struct StoreUpgradeStudioTests {
         #expect(draft.cutout == tee)
         #expect(draft.studioState == nil)
         #expect(record.studioFailure == nil && draft.studioFailure == nil)
+        #expect(record.studioResent == nil && draft.studioResent == nil)
 
         record.acceptStudio(Data("studio".utf8))
         draft.studioState = .failed

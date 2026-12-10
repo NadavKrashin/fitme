@@ -59,6 +59,9 @@ protocol StudioPhotoHolding: AnyObject {
     /// Why the last studio photo failed (`StudioFailure`'s raw value), while `studioState` is `.failed`. Kept as text
     /// so a kind dropped from the set later reads as nil instead of failing the store.
     var studioFailure: String? { get set }
+    /// True while a pending drawing is the one automatic second send, made at launch for a drawing the last run lost.
+    /// Saved before it's sent: a launch that finds it still pending fails it instead of sending a third.
+    var studioResent: Bool? { get set }
 }
 
 extension StudioPhotoHolding {
@@ -97,12 +100,14 @@ extension StudioPhotoHolding {
         studioNeckline = source == nil ? nil : neckline?.rawValue
         studioState = isTooClose ? .tooClose : source == nil ? .notEligible : nil
         studioFailure = nil
+        studioResent = nil
     }
 
     /// No studio photo came of it, with why, when the app can tell.
     func failStudio(_ failure: StudioFailure?) {
         studioState = .failed
         studioFailure = failure?.rawValue
+        studioResent = nil
     }
 
     /// What's said under a piece with no studio photo, when there's something to say.
@@ -147,6 +152,7 @@ extension StudioPhotoHolding {
         cutout = studio
         studioState = .done
         studioFailure = nil
+        studioResent = nil
     }
 
     /// A source that may never be sent (a crop that may show a face): dropped, and no studio photo offered for it.
@@ -156,6 +162,7 @@ extension StudioPhotoHolding {
         studioNeckline = nil
         studioState = .notEligible
         studioFailure = nil
+        studioResent = nil
     }
 
     /// Switches between the studio photo and the phone's.
@@ -174,6 +181,7 @@ extension StudioPhotoHolding {
         studioNeckline = other.studioNeckline
         studioState = other.studioState
         studioFailure = other.studioFailure
+        studioResent = other.studioResent
     }
 
     var studioPhotos: StudioPhotos {
@@ -185,7 +193,8 @@ extension StudioPhotoHolding {
             studioSourceIsCrop: studioSourceIsCrop,
             studioNeckline: studioNeckline,
             studioState: studioState,
-            studioFailure: studioFailure
+            studioFailure: studioFailure,
+            studioResent: studioResent
         )
     }
 }
@@ -200,4 +209,5 @@ struct StudioPhotos {
     let studioNeckline: String?
     let studioState: StudioState?
     let studioFailure: String?
+    let studioResent: Bool?
 }
