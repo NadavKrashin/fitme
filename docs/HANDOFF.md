@@ -2163,6 +2163,16 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   could cancel a push's run is fixed (the group is per event).
 - **Not verified:** the Production path, until the next tag (its steps are the old ones, with the conditions made
   fixed values). Why the app's tests take 21 to 25 minutes on GitHub's Mac wasn't looked at.
+- **Run 182 failed on GitHub's simulator, not on a test** (e07db59, which changed no Swift): "FitMe encountered an
+  error (The test runner hung before establishing connection)" after two "unable to connect to
+  com.apple.instruments.deviceservice.lockdown - timed out after 120 seconds".
+- **Where the app tests' 21 to 25 minutes go** (run 179's log, a green run): about 10 minutes building from nothing,
+  about 8 minutes of silence before the first test that ends with the same "lockdown ... timed out" line, and about
+  5 minutes of tests. So the simulator's start costs a third of the step and sometimes the whole run. To try next
+  (a pipeline change, so not while a β upload is in flight): boot the simulator and wait for it
+  (`xcrun simctl bootstatus <name> -b`) in its own step before `make test-app`; then see whether the gap goes.
+- **GitHub's Macs were slow to pick jobs up all day** (`runs-on: xcode-27`): 183's β job sat queued for over 12
+  minutes with a free slot. Until that is normal again the new setup's 7 minutes can't be confirmed.
 - **Mind:** a β build can now be out from a commit whose checks fail on GitHub; read `gh run list` after a push as
   before. Docs-only pushes show no run at all.
 
