@@ -2050,7 +2050,9 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     request from the phone that was refused. Tagging stays 200 a month, so that is the next limit a big closet meets.
   - "Dont stop counting failures": a drawing the check rejects still counts against the month.
   - 1.0.1 is held: "Hold and ship it together with the clearer message and a few other bug fixes (i have more)".
-    The `v1.0.1` run's production deploy stays unapproved. The next release is 1.0.2 (a published tag never moves).
+    He had approved the `v1.0.1` run's production deploy before deciding (run 168, deploy finished 09:32 UTC), so
+    a 1.0.1 build is uploaded to App Store Connect; it isn't submitted for review. The next release is 1.0.2 (a
+    published tag never moves).
   - He asked whether a drawing lost when the app is closed can be fixed, "so when a user opens his phone he gets
     his items": in progress, see below.
 
@@ -2102,10 +2104,10 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 
 ## Next steps, in order
 
-0. **1.0.2 to the App Store, when Nadav asks:** 1.0.1 is tagged but held (he won't approve its production
-   deploy). 1.0.2 carries 1.0.1's changes, the note that says why a studio photo failed, and the bug fixes he
-   sends. Before it: rewrite "What's New" in the listing file for 1.0.2, and he adds the "Other Diagnostic Data"
-   row in App Privacy. Until Apple approves it, the App Store has 1.0.
+0. **1.0.2 to the App Store, when Nadav asks:** 1.0.1 is tagged and its build uploaded, but held: he doesn't
+   submit it. 1.0.2 carries 1.0.1's changes, the note that says why a studio photo failed, the lost-drawing work
+   and the bug fixes he sends. Before it: rewrite "What's New" in the listing file for 1.0.2, and he adds the
+   "Other Diagnostic Data" row in App Privacy. Until Apple approves it, the App Store has 1.0.
 
 0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy
    with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.
