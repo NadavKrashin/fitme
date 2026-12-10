@@ -5,6 +5,15 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: 300 studio photos a phone a month; a rejected drawing still counts
+
+- **Context:** a phone with 48 pieces reached the limit of 100 in its first month. Each studio photo costs about
+  $0.04 whether or not the check accepts it.
+- **Decision (Nadav):** "Raise the limit to 300" (about $12 a phone a month at most), and "Dont stop counting
+  failures": a drawing the check rejects takes one from the month, as before. Only a failure on Google's side is
+  given back. The cap of 500 a day across all phones is unchanged.
+- **Supersedes:** "100 per device a month" in the studio photos entry below.
+
 ### 2026-12-10: A failed studio photo keeps its reason, and says it in the past tense
 
 - **Context:** every failure showed "Couldn't make a studio photo. Your photo is kept." A phone at its monthly

@@ -26,7 +26,7 @@ durable_objects.bindings = [
 APP_IDS = "4ARX779852.io.github.nadavkrashin.fitme.staging"
 ATTEST_ENVIRONMENTS = "production,development"
 ALLOWED_MODELS = "claude-opus-5-5"
-ALLOWANCE = '{"tag":200,"stylist":60,"bag":20,"chat":150,"studio":100}'
+ALLOWANCE = '{"tag":200,"stylist":60,"bag":20,"chat":150,"studio":300}'
 # The Simulator and the ingestion runner (make ingestion-run) have no App Attest; they get an allowance by install
 # ID. Tags and studio photos are higher than the rest so the runner can take a test set of about 18 photos through
 # the whole chain several times a month, with its judge-only calls (each counts as a studio use).
@@ -58,7 +58,7 @@ durable_objects.bindings = [
 APP_IDS = "4ARX779852.io.github.nadavkrashin.fitme"
 ATTEST_ENVIRONMENTS = "production"
 ALLOWED_MODELS = "claude-opus-5-5"
-ALLOWANCE = '{"tag":200,"stylist":60,"bag":20,"chat":100,"studio":100}'
+ALLOWANCE = '{"tag":200,"stylist":60,"bag":20,"chat":100,"studio":300}'
 UNATTESTED_ALLOWANCE = ""
 DAILY_TOKEN_CAP = "20000000"
 STUDIO_MODEL = "gemini-nano-banana-2.1"

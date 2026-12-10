@@ -34,7 +34,7 @@ export interface Env {
   APP_IDS: string;
   ATTEST_ENVIRONMENTS: string;
   ALLOWED_MODELS: string;
-  /** JSON: uses per device per month, e.g. {"tag":200,"stylist":60,"bag":20,"studio":100}. */
+  /** JSON: uses per device per month, e.g. {"tag":200,"stylist":60,"bag":20,"studio":300}. */
   ALLOWANCE: string;
   /** JSON allowance for devices without App Attest, or "" to require it (production). */
   UNATTESTED_ALLOWANCE: string;

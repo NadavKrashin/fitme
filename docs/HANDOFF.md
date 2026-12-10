@@ -2027,7 +2027,9 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     without a new piece: a retry after the judge rejects a drawing (only a failure on Google's side is given
     back), a drawing the phone never received because the app was closed while it was made, and photos retaken
     or deleted. Which of these it was is **not known**; the record has no device in it, on purpose.
-  - **Not explained:** why the shorts in the first screenshot failed. Those requests came before the record.
+  - The shorts in the first screenshot: Nadav says they were tried after the limit was reached, so they were
+    refused like the rest, and refused requests take nothing from the month. Not checked against the record: those
+    requests came before it existed.
 - **The record** ([DECISIONS.md](DECISIONS.md), 2026-12-10): one object per studio request in Workers Logs, kept 7
   days, with the outcome, the judge's codes and timings; never the photo, the name or the device's key. Built by
   the builder from a plan checked with Codex, reviewed here and by Codex (two fixes: a record when the handler
@@ -2042,11 +2044,15 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - **To read the live log:** from `server/claude-proxy`, `npx wrangler tail --env production --format json`.
 - **Nadav's to do:** add the "Other Diagnostic Data" row in App Store Connect → App Privacy
   ([APP_PRIVACY.md](APP_PRIVACY.md)).
-- **Waiting on Nadav** (asked, not answered):
-  - Raise the monthly studio limit per phone (`STUDIO` in the proxy's allowance, `wrangler.toml`; 100 now, about
-    $4 a phone at most; 300 suggested)? It needs a production deploy.
-  - Count a studio photo against the month only when the check passes? Today a rejected drawing counts.
-  - Approve 1.0.1 now, or hold it and ship it together with the clearer note below (one App Store review).
+- **Nadav decided (2026-12-10):**
+  - "Raise the limit to 300": `studio` is 300 in `ALLOWANCE` for staging and production, deployed to both
+    (production `54465d0b`). Checked: the proxy's 201 tests, and both deploys list the variable. Not checked: a
+    request from the phone that was refused. Tagging stays 200 a month, so that is the next limit a big closet meets.
+  - "Dont stop counting failures": a drawing the check rejects still counts against the month.
+  - 1.0.1 is held: "Hold and ship it together with the clearer message and a few other bug fixes (i have more)".
+    The `v1.0.1` run's production deploy stays unapproved. The next release is 1.0.2 (a published tag never moves).
+  - He asked whether a drawing lost when the app is closed can be fixed, "so when a user opens his phone he gets
+    his items": in progress, see below.
 
 ## The note under a piece says why its studio photo failed (2026-12-10)
 
@@ -2096,9 +2102,10 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 
 ## Next steps, in order
 
-0. **1.0.1 to the App Store:** Nadav approves the production deploy (the `v1.0.1` run in GitHub Actions), adds
-   version 1.0.1 in App Store Connect with the build that deploy uploads, pastes "What's New", the description
-   and the App Review notes from the listing file, and submits it. Until Apple approves it, the App Store has 1.0.
+0. **1.0.2 to the App Store, when Nadav asks:** 1.0.1 is tagged but held (he won't approve its production
+   deploy). 1.0.2 carries 1.0.1's changes, the note that says why a studio photo failed, and the bug fixes he
+   sends. Before it: rewrite "What's New" in the listing file for 1.0.2, and he adds the "Other Diagnostic Data"
+   row in App Privacy. Until Apple approves it, the App Store has 1.0.
 
 0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy
    with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.

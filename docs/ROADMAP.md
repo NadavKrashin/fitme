@@ -270,10 +270,13 @@ From his own first run of the App Store app.
 - [x] A piece added before its studio photo is ready still gets it (checked), and the review screen says so
 - [x] One "AI and privacy" row in Settings; one screen explains AI, on from the start, with "Continue without AI"
 - [x] Released as 1.0.1 (tagged 2026-12-10, after Nadav tried it on FitMe β: "Worked, deploy 1.0.1")
-- [ ] 1.0.1 in the App Store: Nadav approves the production deploy, then submits it with the new listing text
+- [x] 1.0.1 held (Nadav, 2026-12-10): it ships as 1.0.2 with the clearer note and more bug fixes
 - [x] The proxy keeps a record of each studio photo request; it showed a phone at its monthly limit (2026-12-10)
 - [x] The note under a piece says why its studio photo failed (on `main`; not in 1.0.1)
-- [ ] Nadav decides: the monthly studio limit, whether rejected tries count, and 1.0.1 now or together with the note
+- [x] The monthly studio limit is 300 a phone (deployed 2026-12-10); rejected drawings still count
+- [ ] A drawing isn't lost when the app is closed or left while it's made
+- [ ] The bug fixes Nadav sends next
+- [ ] 1.0.2 to the App Store, when he asks
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
