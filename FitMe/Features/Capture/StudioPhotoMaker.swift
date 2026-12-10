@@ -63,6 +63,8 @@ final class StudioPhotoMaker {
         let cutout: Data?
         /// A crop the face detector didn't clear: it was never sent, and may never be.
         var mayNotBeSent = false
+        /// Why no studio photo came of it, when the app can tell.
+        var failure: StudioFailure?
     }
 
     /// Marks the piece pending and says what to draw, when it has something to draw from and the owner allowed studio
@@ -79,6 +81,7 @@ final class StudioPhotoMaker {
               let source = holder.studioSource
         else { return nil }
         holder.studioState = .pending
+        holder.studioFailure = nil
         let fingerprint = CaptureModel.fingerprint(of: source)
         unfinished.insert(Self.key(id: id, fingerprint: fingerprint))
         let prepared = StudioRequest.prepared(
@@ -130,7 +133,7 @@ final class StudioPhotoMaker {
         guard holder.studioState == .pending else { return }
         let fingerprint = holder.studioSource.map(CaptureModel.fingerprint(of:))
         if fingerprint.map({ !unfinished.contains(Self.key(id: id, fingerprint: $0)) }) ?? true {
-            holder.studioState = .failed
+            holder.failStudio(.interrupted)
         }
     }
 
@@ -180,7 +183,7 @@ final class StudioPhotoMaker {
             return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: cutout)
         } catch {
             Logger.studio.notice("No studio photo: \(reason(for: error), privacy: .public)")
-            return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: nil)
+            return Outcome(id: job.id, fingerprint: job.fingerprint, cutout: nil, failure: failure(for: error))
         }
     }
 
@@ -204,7 +207,7 @@ final class StudioPhotoMaker {
         } else if let cutout = outcome.cutout {
             holder.acceptStudio(cutout)
         } else {
-            holder.studioState = .failed
+            holder.failStudio(outcome.failure)
         }
         save()
     }
@@ -216,7 +219,7 @@ final class StudioPhotoMaker {
         // Filtered in Swift: a #Predicate on the Codable `studioState` enum silently matches nothing in SwiftData.
         let interrupted = (drafts + records).filter { $0.studioState == .pending }
         guard !interrupted.isEmpty else { return }
-        interrupted.forEach { $0.studioState = .failed }
+        interrupted.forEach { $0.failStudio(.interrupted) }
         save()
     }
 
@@ -275,6 +278,27 @@ final class StudioPhotoMaker {
             "App Attest failed (\(error.errorCode))"
         default:
             "\(type(of: error))"
+        }
+    }
+
+    /// Why there's no studio photo, for the note under the piece. Nil when the app knows too little to say more: an
+    /// install App Attest couldn't verify, a request the proxy refused, an error it didn't expect. Not wanted and no
+    /// permission get nil too: neither was a drawing that failed.
+    nonisolated static func failure(for error: Error) -> StudioFailure? {
+        switch error {
+        case let StudioPhotoError.judgedDifferent(problems):
+            // The judge's code for a photo that doesn't show enough of the piece: no difference was found.
+            problems.contains { $0 != "insufficient_evidence" } ? .mismatch : .unsure
+        case StudioPhotoError.backgroundChanged, StudioPhotoError.noPiece, StudioPhotoError.noImage,
+             is ImagePipelineError:
+            .unusable
+        case StudioPhotoError.judgeUnavailable, is URLError:
+            .unavailable
+        case ClaudeError.api(_, "daily_cap"?, _): .limitToday
+        case ClaudeError.api(_, "allowance_exceeded"?, _): .limitMonth
+        case ClaudeError.api(_, "ai_paused"?, _): .paused
+        case let error as ClaudeError where error.isRetryable: .unavailable
+        default: nil
         }
     }
 

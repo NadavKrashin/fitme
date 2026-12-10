@@ -5,6 +5,12 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **A failed studio photo says why.** Under the piece, instead of one sentence for everything: it didn't match
+  your piece, FitMe couldn't tell, the month's or the day's studio photos were used up, studio photos were paused,
+  the studio wasn't available, or the photo wasn't finished.
+- **Privacy policy:** FitMe's server keeps a short technical record of each studio photo request for up to 7
+  days (never the photo or the piece's name), so failures can be found and fixed.
+
 ## [1.0.1] - 2026-12-10
 
 - **One screen about AI, not three questions.** A first run now explains on one screen what FitMe sends to

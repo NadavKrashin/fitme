@@ -100,6 +100,39 @@ struct StoreUpgradeStudioTests {
         #expect(record.originalCutout == jacket)
         let draft = try #require(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).first)
         #expect(draft.studioState == .failed)
+        #expect(draft.studioFailureKind == .unusable)
+    }
+
+    /// Why a studio photo failed is kept on disk, on a draft and on a closet piece.
+    @Test func whyAStudioPhotoFailedIsKept() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "FitMe-failure-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appending(path: "FitMe.store")
+        try saveFailures(to: store)
+
+        let container = try Self.open(store)
+        let record = try #require(try container.mainContext.fetch(FetchDescriptor<ItemRecord>()).first)
+        #expect(record.studioFailureKind == .limitMonth)
+        let draft = try #require(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).first)
+        #expect(draft.studioFailureKind == .mismatch)
+    }
+
+    /// In its own scope so the container is closed before the store is opened again.
+    private func saveFailures(to store: URL) throws {
+        let container = try Self.open(store)
+        let record = ItemRecord(
+            item: Item(id: "i1", name: "Tee", category: .top, colors: [], formality: 2, warmth: 1),
+            cutout: tee
+        )
+        record.studioState = .failed
+        record.studioFailure = StudioFailure.limitMonth.rawValue
+        let draft = FitMe.CaptureDraft(originalImage: Data([1]))
+        draft.studioState = .failed
+        draft.studioFailure = StudioFailure.mismatch.rawValue
+        container.mainContext.insert(record)
+        container.mainContext.insert(draft)
+        try container.mainContext.save()
     }
 
     private static func open(_ store: URL) throws -> ModelContainer {
@@ -130,9 +163,11 @@ struct StoreUpgradeStudioTests {
         let draft = try #require(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).first)
         #expect(draft.cutout == tee)
         #expect(draft.studioState == nil)
+        #expect(record.studioFailure == nil && draft.studioFailure == nil)
 
         record.acceptStudio(Data("studio".utf8))
         draft.studioState = .failed
+        draft.studioFailure = StudioFailure.unusable.rawValue
         try container.mainContext.save()
     }
 }

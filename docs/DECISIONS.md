@@ -5,6 +5,22 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: A failed studio photo keeps its reason, and says it in the past tense
+
+- **Context:** every failure showed "Couldn't make a studio photo. Your photo is kept." A phone at its monthly
+  limit looked the same as a drawing that didn't match. Nadav: "make it user friendly", and "Why does she not see
+  a clear message that she is over the limit?".
+- **Decision:**
+  - The reason is one of eight kinds (`StudioFailure`), stored as text beside `studioState` on the piece and the
+    draft, like the neckline: a kind a later build drops reads as nil, not as a store that won't open.
+  - It is stored, not worked out when shown, because the error is gone by then; so every sentence is in the past
+    tense. A piece that failed at yesterday's limit must not say studio photos are at their limit today.
+  - A failure the app can't place gets no kind and the old sentence: an install App Attest couldn't verify, a
+    request the proxy refused as invalid, an unknown error. The note never says more than the app knows.
+  - Only the kinds that may work on another try say "Try again".
+- **Not chosen:** a date beside the reason, to hide a limit note once the limit has passed. More state for a note
+  that the past tense already keeps true.
+
 ### 2026-12-10: The proxy keeps one record per studio photo request
 
 - **Context:** studio photos failed for every piece in FitForMe 1.0 on Nadav's phone ("It doesnt work for any

@@ -60,7 +60,8 @@ struct StudioPhotoControls: View {
     private var offer: some View {
         VStack(spacing: 8) {
             if let note {
-                Text(note)
+                // Clear of the row's rounded corners in the closet, which cut into a note of several lines.
+                Text(note).padding(.horizontal, 12)
             }
             if offers {
                 maker

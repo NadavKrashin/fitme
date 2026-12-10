@@ -93,6 +93,11 @@ final class FakeStudio: StudioRendering, Sendable {
         state.withLock { $0.error = error }
     }
 
+    /// Drawings from now on are judged with `verdict`.
+    func judge(as verdict: StudioVerdict) {
+        state.withLock { $0.verdict = verdict }
+    }
+
     var requests: [StudioRequest] {
         state.withLock { $0.requests }
     }

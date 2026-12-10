@@ -38,6 +38,7 @@ final class ItemRecord: StudioPhotoHolding {
     var studioSourceIsCrop: Bool?
     var studioNeckline: String?
     var studioState: StudioState?
+    var studioFailure: String?
     /// SHA-256 of the photo this item was created from, so adding the same photo again is skipped.
     var sourceFingerprint: String?
     /// Set when the item was matched to its product page online.

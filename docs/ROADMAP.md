@@ -271,6 +271,9 @@ From his own first run of the App Store app.
 - [x] One "AI and privacy" row in Settings; one screen explains AI, on from the start, with "Continue without AI"
 - [x] Released as 1.0.1 (tagged 2026-12-10, after Nadav tried it on FitMe β: "Worked, deploy 1.0.1")
 - [ ] 1.0.1 in the App Store: Nadav approves the production deploy, then submits it with the new listing text
+- [x] The proxy keeps a record of each studio photo request; it showed a phone at its monthly limit (2026-12-10)
+- [x] The note under a piece says why its studio photo failed (on `main`; not in 1.0.1)
+- [ ] Nadav decides: the monthly studio limit, whether rejected tries count, and 1.0.1 now or together with the note
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

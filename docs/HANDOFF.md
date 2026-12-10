@@ -2019,14 +2019,21 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     crop, so it proves little.
   - Both proxies ran the same code (deployed 2026-12-08), and the studio code is identical in 1.0.0 and today's
     `main`.
-  - **Still unknown:** whether production's judge said "different", or the phone couldn't use the drawing. The
-    record below answers the first on his next try.
+- **The cause, from the record:** the phone that failed for every piece had used its 100 studio photos for the
+  month. Production logged one request drawn and passed (11:16), then three refused in under 200 ms with
+  `outcome: "refused"`, `status: 429`, `type: "allowance_exceeded"`. The app showed the one generic sentence for it.
+  - That closet has 48 pieces and one draft (counted from a screen recording), so about two requests per piece.
+    Nothing in the app sends a piece twice by itself (read: `CaptureModel`, `StudioPhotoMaker`). What counts
+    without a new piece: a retry after the judge rejects a drawing (only a failure on Google's side is given
+    back), a drawing the phone never received because the app was closed while it was made, and photos retaken
+    or deleted. Which of these it was is **not known**; the record has no device in it, on purpose.
+  - **Not explained:** why the shorts in the first screenshot failed. Those requests came before the record.
 - **The record** ([DECISIONS.md](DECISIONS.md), 2026-12-10): one object per studio request in Workers Logs, kept 7
   days, with the outcome, the judge's codes and timings; never the photo, the name or the device's key. Built by
   the builder from a plan checked with Codex, reviewed here and by Codex (two fixes: a record when the handler
   throws, Google's status kept when dropping its reply fails).
   - **Deployed:** staging, then production with Nadav's go-ahead ("Yes deploy"), version `f1ea3e0d`.
-  - **Checked:** `make lint test` (407 app tests, 201 proxy tests) and `make verify-release`; on staging a real
+  - **Checked:** `make lint test` (the engine's 407 tests, the app's suite, the proxy's 201) and `make verify-release`; on staging a real
     request logged `outcome: "same"` with its fields, and an invalid one `outcome: "invalid"`, read from
     `wrangler tail --format json`.
   - **Not verified:** what Workers Logs stores beside each record with the per-request log off (Cloudflare's own
@@ -2035,8 +2042,47 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - **To read the live log:** from `server/claude-proxy`, `npx wrangler tail --env production --format json`.
 - **Nadav's to do:** add the "Other Diagnostic Data" row in App Store Connect → App Privacy
   ([APP_PRIVACY.md](APP_PRIVACY.md)).
-- **Next here:** the app's note says why a studio photo failed (brief written, builder not started), and
-  `PrivacyInfo.xcprivacy` gains the diagnostic data type. Both need an app release to reach the App Store.
+- **Waiting on Nadav** (asked, not answered):
+  - Raise the monthly studio limit per phone (`STUDIO` in the proxy's allowance, `wrangler.toml`; 100 now, about
+    $4 a phone at most; 300 suggested)? It needs a production deploy.
+  - Count a studio photo against the month only when the check passes? Today a rejected drawing counts.
+  - Approve 1.0.1 now, or hold it and ship it together with the clearer note below (one App Store review).
+
+## The note under a piece says why its studio photo failed (2026-12-10)
+
+- **What Nadav asked:** "Yes but make it user friendly", then "Why does she not see a clear message that she is
+  over the limit?".
+- **What changed** ([DECISIONS.md](DECISIONS.md), 2026-12-10): `StudioFailure`, kept as text on `ItemRecord` and
+  `CaptureDraft` (`studioFailure`), set by `failStudio(_:)` wherever the state becomes `.failed`, cleared when a
+  piece goes pending, gets its studio photo, a new photo or loses its source, and carried in `StudioPhotos` through
+  Add to closet and both Undo paths. `studioNote(canMake:)` picks one of eight sentences; a failure the app can't
+  place (an unverified install, a refused request, a store from before) keeps the old sentence.
+  `PrivacyInfo.xcprivacy` declares Other Diagnostic Data for the proxy's record.
+- **How it was made:** planned with Codex (eight findings folded into the brief), written by the builder, reviewed
+  here line by line and by Codex. Changed after review, here (words and spacing):
+  - The limit, pause and unavailable notes are in the past tense. Codex: the reason is stored, so "at their limit
+    for today" would still be shown the next day.
+  - "Couldn't reach the studio" became "The studio wasn't available": a missing verdict or a busy proxy isn't a
+    connection failure.
+  - The month's note says when more come ("More come on the 1st").
+  - The note is padded 12 points at the sides. In the Simulator the three-line note's first line was cut at both
+    ends by the closet row's rounded corners.
+- **Checked:** `make lint test` (the engine's 407 tests, the app's suite including the new ones, the proxy's 201)
+  and `make verify-release`, after the review changes. In the Simulator (iPhone 18 Pro Max, the test closet, three
+  pieces marked failed in its store and put back afterwards): the "couldn't tell" note on three lines and the
+  month's note on two, whole, above "Make a studio photo".
+- **Not verified:**
+  - Only the closet screen was looked at in the Simulator (three notes, put there by editing the test store);
+    the review screen's card wasn't.
+  - No real refusal was driven through the app: the mapping from each error is tested, the proxy's reply isn't
+    replayed end to end.
+  - `ImagePipelineError` → "didn't come out clean" is tested as a mapping only.
+- **Known, left alone:**
+  - At the monthly limit, each new photo still uploads its source to the proxy to be refused, and the button
+    still shows.
+  - A photo that needed permission (`consentNeeded`) lands as failed with the old sentence, and is then skipped
+    when waiting photos are sent after permission is given; `notWanted` after a failed lookup likewise.
+- **It reaches the App Store** with the next release Nadav asks for; 1.0.1 (tagged) doesn't have it.
 
 ## 1.0.1's first CI run failed on formatting (2026-12-10)
 

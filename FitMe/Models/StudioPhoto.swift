@@ -16,6 +16,29 @@ enum StudioState: String, Codable, Sendable {
     case tooClose
 }
 
+/// Why a piece has no studio photo, as far as the app can tell: it picks the note under the piece. Nil (no kind) is
+/// a failure the app knows too little about to say more.
+enum StudioFailure: String, Sendable {
+    /// The judge found a real difference between the drawing and the piece.
+    case mismatch
+    /// The judge couldn't tell from the photo (only `insufficient_evidence`, or no reason given).
+    case unsure
+    /// A drawing came back and passed, but the phone couldn't use it: another background, nothing to cut out, or
+    /// something it couldn't read.
+    case unusable
+    /// The proxy's studio photos or AI are at today's limit.
+    case limitToday
+    /// This device has used its studio photos for the month.
+    case limitMonth
+    /// FitMe's AI is paused.
+    case paused
+    /// Something that may well work on another try: no verdict from the judge, no connection, a busy proxy.
+    case unavailable
+    /// The drawing was lost: the app quit while it was on its way, or Undo brought back a photo whose drawing had
+    /// already been dropped.
+    case interrupted
+}
+
 /// A draft or a closet piece with a phone photo and, maybe, a studio photo of it. `cutout` is always the one shown
 /// (in the closet, collages and the inbox); the other two keep both versions, so the owner can switch.
 protocol StudioPhotoHolding: AnyObject {
@@ -33,6 +56,9 @@ protocol StudioPhotoHolding: AnyObject {
     /// neckline dropped from the set later reads as nil instead of failing the store.
     var studioNeckline: String? { get set }
     var studioState: StudioState? { get set }
+    /// Why the last studio photo failed (`StudioFailure`'s raw value), while `studioState` is `.failed`. Kept as text
+    /// so a kind dropped from the set later reads as nil instead of failing the store.
+    var studioFailure: String? { get set }
 }
 
 extension StudioPhotoHolding {
@@ -43,6 +69,11 @@ extension StudioPhotoHolding {
     /// The neckline sent with the studio photo, when tagging read one.
     var neckline: Neckline? {
         studioNeckline.flatMap(Neckline.init(rawValue:))
+    }
+
+    /// Why the studio photo failed, when this build knows the kind.
+    var studioFailureKind: StudioFailure? {
+        studioFailure.flatMap(StudioFailure.init(rawValue:))
     }
 
     /// The phone's cutout: the shown one until a studio photo arrives.
@@ -65,6 +96,13 @@ extension StudioPhotoHolding {
         studioSourceIsCrop = source == nil ? nil : sourceIsCrop
         studioNeckline = source == nil ? nil : neckline?.rawValue
         studioState = isTooClose ? .tooClose : source == nil ? .notEligible : nil
+        studioFailure = nil
+    }
+
+    /// No studio photo came of it, with why, when the app can tell.
+    func failStudio(_ failure: StudioFailure?) {
+        studioState = .failed
+        studioFailure = failure?.rawValue
     }
 
     /// What's said under a piece with no studio photo, when there's something to say.
@@ -73,8 +111,25 @@ extension StudioPhotoHolding {
         case .tooClose where offersStudioPhoto(canMake: canMake):
             "Shot close up, so it wasn't sent for a studio photo on its own."
         case .tooClose: "Too close for a studio photo. Retake it with the whole piece and a little space around it."
-        case .failed where offersStudioPhoto(canMake: canMake): "Couldn't make a studio photo. Your photo is kept."
+        case .failed where offersStudioPhoto(canMake: canMake): Self.failedNote(studioFailureKind)
         default: nil
+        }
+    }
+
+    /// In the past tense: the reason is kept with the piece, and read long after the limit or the pause has ended.
+    private static func failedNote(_ failure: StudioFailure?) -> String {
+        switch failure {
+        case .mismatch: "The studio photo didn't match your piece, so your photo is kept."
+        case .unsure:
+            "FitMe couldn't tell if the studio photo showed your piece, so your photo is kept. It works best with the "
+                + "whole piece in the picture, on its own."
+        case .unusable: "The studio photo didn't come out clean, so your photo is kept."
+        case .limitToday: "Studio photos were at the day's limit, so your photo is kept."
+        case .limitMonth: "The month's studio photos were used up, so your photo is kept. More come on the 1st."
+        case .paused: "Studio photos were paused, so your photo is kept."
+        case .unavailable: "The studio wasn't available, so your photo is kept. Try again."
+        case .interrupted: "The studio photo wasn't finished. Your photo is kept."
+        case nil: "Couldn't make a studio photo. Your photo is kept."
         }
     }
 
@@ -91,6 +146,7 @@ extension StudioPhotoHolding {
         studioCutout = studio
         cutout = studio
         studioState = .done
+        studioFailure = nil
     }
 
     /// A source that may never be sent (a crop that may show a face): dropped, and no studio photo offered for it.
@@ -99,6 +155,7 @@ extension StudioPhotoHolding {
         studioSourceIsCrop = nil
         studioNeckline = nil
         studioState = .notEligible
+        studioFailure = nil
     }
 
     /// Switches between the studio photo and the phone's.
@@ -116,6 +173,7 @@ extension StudioPhotoHolding {
         studioSourceIsCrop = other.studioSourceIsCrop
         studioNeckline = other.studioNeckline
         studioState = other.studioState
+        studioFailure = other.studioFailure
     }
 
     var studioPhotos: StudioPhotos {
@@ -126,7 +184,8 @@ extension StudioPhotoHolding {
             studioSource: studioSource,
             studioSourceIsCrop: studioSourceIsCrop,
             studioNeckline: studioNeckline,
-            studioState: studioState
+            studioState: studioState,
+            studioFailure: studioFailure
         )
     }
 }
@@ -140,4 +199,5 @@ struct StudioPhotos {
     let studioSourceIsCrop: Bool?
     let studioNeckline: String?
     let studioState: StudioState?
+    let studioFailure: String?
 }

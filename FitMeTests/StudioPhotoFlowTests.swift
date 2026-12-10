@@ -10,7 +10,7 @@ import Testing
 struct StudioPhotoFlowTests {
     let container = try! Persistence.makeInMemoryContainer()
 
-    private func model(
+    func model(
         studio: FakeStudio?,
         consent: AIConsent = .allowed,
         processor: FakePhotoProcessor = FakePhotoProcessor(hasStudioSource: true),
@@ -26,11 +26,11 @@ struct StudioPhotoFlowTests {
         )
     }
 
-    private func drafts() throws -> [CaptureDraft] {
+    func drafts() throws -> [CaptureDraft] {
         try container.mainContext.fetch(FetchDescriptor<CaptureDraft>(sortBy: [SortDescriptor(\.createdAt)]))
     }
 
-    private func records() throws -> [ItemRecord] {
+    func records() throws -> [ItemRecord] {
         try container.mainContext.fetch(FetchDescriptor<ItemRecord>())
     }
 
@@ -284,6 +284,8 @@ struct StudioPhotoFlowTests {
 
         #expect(draft.studioState == .failed)
         #expect(record.studioState == .failed)
+        #expect(draft.studioFailureKind == .interrupted)
+        #expect(record.studioFailureKind == .interrupted)
     }
 
     @Test func aClosetPieceWhoseDrawingFailedCanTryAgain() async throws {
@@ -320,7 +322,7 @@ struct StudioPhotoFlowTests {
         #expect(record.studioState == nil)
     }
 
-    private var shopPage: ProductPage {
+    var shopPage: ProductPage {
         // The snapshot has a photo, so it always parses.
         ProductPage(snapshot: PageSnapshot(
             url: "https://shop.test/p/tee",
@@ -399,6 +401,7 @@ extension StudioPhotoFlowTests {
         capture.restore(record, to: change.previous)
 
         #expect(record.studioState == .failed)
+        #expect(record.studioFailureKind == .interrupted)
         #expect(record.cutout == phone)
     }
 

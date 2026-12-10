@@ -29,6 +29,7 @@ final class CaptureDraft: StudioPhotoHolding {
     var studioSourceIsCrop: Bool?
     var studioNeckline: String?
     var studioState: StudioState?
+    var studioFailure: String?
     var colors: [StoredColor]
     var tags: ItemTags?
     /// SHA-256 of the original image, to skip photos that were already added.
