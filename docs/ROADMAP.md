@@ -288,7 +288,8 @@ From his own first run of the App Store app.
 - [ ] The app's tests on GitHub's Mac: boot the simulator in its own step first (8 of the 21 to 25 minutes are a
       connection timeout to it, and run 182 died of it); then look at the 10-minute build from nothing
 - [ ] The bug fixes Nadav sends next
-- [ ] 1.0.2 to the App Store, when he asks
+- [x] 1.0.2 cut (tagged 2026-12-10, after Nadav tried β build 183: "It worked", "release")
+- [ ] 1.0.2 approved, submitted and through App Review (Nadav's steps)
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

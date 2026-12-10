@@ -2151,6 +2151,24 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## 1.0.2 is cut (2026-12-10)
+
+- **Nadav, after testing β build 183 on his iPhone ("It worked"): "No more bugs for now, release".** Tagged
+  `v1.0.2` on `bd0602a` with `make release VERSION=1.0.2`, after `make lint test` and `make verify-release` passed
+  here on that code. 1.0.1 was tagged and uploaded the same day but never submitted; 1.0.2 replaces it.
+- **In it, against 1.0.0 in the store:** 1.0.1's changes (the example before the first photos, one AI screen,
+  shorter Settings, adding a piece while its studio photo is made), the reason under a failed studio photo, the
+  hold's app half (a studio photo that didn't arrive is picked up, counted once), and colors from the studio photo.
+  The proxy it needs is already on production (the hold, the totals, tagging at 500).
+- **The pipeline:** the tag's run is 185 (checks, then the production approval, then the upload). The `main` run
+  the release commit started (184) was cancelled by the session to leave GitHub's scarce Macs to the tag's run; its
+  checks were the same and its β build wasn't needed.
+- **Nadav's steps:** approve the production deploy in GitHub Actions once the checks are green; in App Store
+  Connect add the "Other Diagnostic Data" row to App Privacy ([APP_PRIVACY.md](APP_PRIVACY.md)), make version
+  1.0.2, pick the build, paste "What's New" from [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md), submit.
+- **Not verified:** the Production job of the rewritten pipeline (this is its first tag); the Release build on a
+  phone; what App Review says.
+
 ## The pipeline: β uploads alongside the checks (2026-12-10)
 
 - **Why:** Nadav: "Is there a way to make the deployment process any faster? I feel like it takes a lot of time",
