@@ -118,6 +118,8 @@ struct StoreUpgradeStudioTests {
         let draft = try #require(try container.mainContext.fetch(FetchDescriptor<CaptureDraft>()).first)
         #expect(draft.studioFailureKind == .mismatch)
         #expect(draft.studioResent == true, "a drawing sent again at launch stays marked on disk")
+        #expect(draft.attempt?.id == "0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C")
+        #expect(record.studioAttempt == "not an attempt this build can read" && record.attempt == nil)
     }
 
     /// In its own scope so the container is closed before the store is opened again.
@@ -134,6 +136,8 @@ struct StoreUpgradeStudioTests {
         draft.studioFailure = StudioFailure.mismatch.rawValue
         draft.studioResent = true
         record.studioResent = false
+        draft.studioAttempt = #"{"id":"0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C","background":"white"}"#
+        record.studioAttempt = "not an attempt this build can read"
         container.mainContext.insert(record)
         container.mainContext.insert(draft)
         try container.mainContext.save()
@@ -169,6 +173,7 @@ struct StoreUpgradeStudioTests {
         #expect(draft.studioState == nil)
         #expect(record.studioFailure == nil && draft.studioFailure == nil)
         #expect(record.studioResent == nil && draft.studioResent == nil)
+        #expect(record.studioAttempt == nil && draft.studioAttempt == nil)
 
         record.acceptStudio(Data("studio".utf8))
         draft.studioState = .failed

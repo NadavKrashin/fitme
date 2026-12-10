@@ -40,6 +40,8 @@ final class ItemRecord: StudioPhotoHolding {
     var studioState: StudioState?
     var studioFailure: String?
     var studioResent: Bool?
+    /// `StudioAttempt` as JSON text (see `StudioPhotoHolding.attempt`).
+    var studioAttempt: String?
     /// SHA-256 of the photo this item was created from, so adding the same photo again is skipped.
     var sourceFingerprint: String?
     /// Set when the item was matched to its product page online.

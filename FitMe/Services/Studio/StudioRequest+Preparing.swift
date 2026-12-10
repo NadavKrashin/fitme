@@ -33,9 +33,12 @@ extension StudioRequest {
             neckline: source.neckline,
             stillWanted: stillWanted
         )
+        return (request, reference(for: source))
+    }
+
+    /// What a drawing of `source` is measured against for added colors.
+    static func reference(for source: StudioSource) -> StudioReference {
         // A crop holds the sheet the piece lies on; a cutout source, only the piece, as the phone cut it out.
-        let reference: StudioReference = source.isCrop ? .crop(source.image) : source.phoneCutout
-            .map(StudioReference.piece) ?? .crop(source.image)
-        return (request, reference)
+        source.isCrop ? .crop(source.image) : source.phoneCutout.map(StudioReference.piece) ?? .crop(source.image)
     }
 }

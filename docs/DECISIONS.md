@@ -5,6 +5,25 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: Each try at a studio photo has an attempt, kept until the proxy has answered for it
+
+- **Context:** the app half of the hold. The proxy draws an attempt once and refuses it with other inputs.
+- **Decision:**
+  - A try's attempt (a UUID and the inputs as sent: background, category, name, neckline) is stored on the piece and
+    saved before every send. Asking again sends the stored inputs, never what the piece says now.
+  - A job is piece + photo + attempt everywhere, so an older try can't send, land or clean up for a newer one.
+  - Asked again by itself: every 5 s while the proxy says "in progress" (48 times, about 4 minutes, the proxy's own
+    window); once after no answer (a `URLError`, or a 5xx with no error type, which is the gateway's and not the
+    proxy's); at every launch while the piece is pending.
+  - No answer after that fails the piece but keeps the attempt, and so does a launch with studio photos turned off:
+    the next tap asks for the same attempt. Every answer from the proxy itself ends the attempt.
+  - `studioResent` now means "the one automatic replacement attempt was used": made when the proxy says the attempt
+    is gone or doesn't match, or at launch for a pending piece from a build before attempts. A second "gone" fails
+    the piece. A tap is the owner's own ask and starts fresh.
+  - The receipt goes only after the reply was dealt with and saved (kept, rejected, unreadable, or dropped with the
+    change that dropped it saved). An unsaved result stays pending and is picked up again for free.
+- **Not chosen:** a background `URLSession` (the hold makes it unnecessary); storing `check` (always true).
+
 ### 2026-12-10: A studio photo the phone didn't confirm is held 24 hours, in KV, under an attempt id
 
 - **Context:** a drawing the phone never received was counted and could only be had by paying again. Nadav: "Hold

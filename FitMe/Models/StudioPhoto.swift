@@ -59,9 +59,12 @@ protocol StudioPhotoHolding: AnyObject {
     /// Why the last studio photo failed (`StudioFailure`'s raw value), while `studioState` is `.failed`. Kept as text
     /// so a kind dropped from the set later reads as nil instead of failing the store.
     var studioFailure: String? { get set }
-    /// True while a pending drawing is the one automatic second send, made at launch for a drawing the last run lost.
-    /// Saved before it's sent: a launch that finds it still pending fails it instead of sending a third.
+    /// True once this try used its one automatic replacement attempt: made at launch for a drawing a build before
+    /// attempts lost, or when the proxy says an attempt is gone. Saved before it's sent; another gone answer then fails
+    /// the piece instead of drawing (and counting) a third time.
     var studioResent: Bool? { get set }
+    /// The current try's `StudioAttempt`, as JSON text; read through `attempt`.
+    var studioAttempt: String? { get set }
 }
 
 extension StudioPhotoHolding {
@@ -101,13 +104,19 @@ extension StudioPhotoHolding {
         studioState = isTooClose ? .tooClose : source == nil ? .notEligible : nil
         studioFailure = nil
         studioResent = nil
+        studioAttempt = nil
     }
 
     /// No studio photo came of it, with why, when the app can tell.
-    func failStudio(_ failure: StudioFailure?) {
+    /// - Parameter keepingAttempt: No answer came, so the proxy may have drawn it: the next try asks for the same
+    ///   attempt, which costs nothing if it did.
+    func failStudio(_ failure: StudioFailure?, keepingAttempt: Bool = false) {
         studioState = .failed
         studioFailure = failure?.rawValue
         studioResent = nil
+        if !keepingAttempt {
+            studioAttempt = nil
+        }
     }
 
     /// What's said under a piece with no studio photo, when there's something to say.
@@ -153,6 +162,7 @@ extension StudioPhotoHolding {
         studioState = .done
         studioFailure = nil
         studioResent = nil
+        studioAttempt = nil
     }
 
     /// A source that may never be sent (a crop that may show a face): dropped, and no studio photo offered for it.
@@ -163,6 +173,7 @@ extension StudioPhotoHolding {
         studioState = .notEligible
         studioFailure = nil
         studioResent = nil
+        studioAttempt = nil
     }
 
     /// Switches between the studio photo and the phone's.
@@ -182,6 +193,7 @@ extension StudioPhotoHolding {
         studioState = other.studioState
         studioFailure = other.studioFailure
         studioResent = other.studioResent
+        studioAttempt = other.studioAttempt
     }
 
     var studioPhotos: StudioPhotos {
@@ -194,7 +206,8 @@ extension StudioPhotoHolding {
             studioNeckline: studioNeckline,
             studioState: studioState,
             studioFailure: studioFailure,
-            studioResent: studioResent
+            studioResent: studioResent,
+            studioAttempt: studioAttempt
         )
     }
 }
@@ -210,4 +223,5 @@ struct StudioPhotos {
     let studioState: StudioState?
     let studioFailure: String?
     let studioResent: Bool?
+    let studioAttempt: String?
 }

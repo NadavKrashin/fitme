@@ -31,6 +31,8 @@ final class CaptureDraft: StudioPhotoHolding {
     var studioState: StudioState?
     var studioFailure: String?
     var studioResent: Bool?
+    /// `StudioAttempt` as JSON text (see `StudioPhotoHolding.attempt`).
+    var studioAttempt: String?
     var colors: [StoredColor]
     var tags: ItemTags?
     /// SHA-256 of the original image, to skip photos that were already added.

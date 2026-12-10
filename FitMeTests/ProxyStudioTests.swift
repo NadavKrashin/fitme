@@ -50,6 +50,34 @@ struct ProxyStudioTests {
         #expect(body["check"] as? Bool == true, "the app always asks for the judge")
     }
 
+    @Test func sendsTheAttemptWhenThereIsOne() async throws {
+        let transport = RecordingTransport(body: judgedSame)
+        var withAttempt = request
+        withAttempt.attempt = "0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C"
+
+        _ = try await studio(transport).render(withAttempt)
+
+        let sent = try #require(await transport.requests.first?.httpBody)
+        let body = try #require(try JSONSerialization.jsonObject(with: sent) as? [String: Any])
+        #expect(body.count == 6)
+        #expect(body["attempt"] as? String == "0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C")
+    }
+
+    /// The receipt: the attempt alone, signed over its exact bytes like every request, to `/v1/studio/received`.
+    @Test func sendsTheReceiptSigned() async throws {
+        let transport = RecordingTransport(body: "{}")
+
+        await studio(transport).received(attempt: "0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C")
+
+        let sent = try #require(await transport.requests.first)
+        #expect(await transport.requests.count == 1)
+        #expect(sent.url?.absoluteString == "https://proxy.test/v1/studio/received")
+        #expect(sent.httpMethod == "POST")
+        #expect(sent.httpBody == Data(#"{"attempt":"0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C"}"#.utf8))
+        #expect(sent.value(forHTTPHeaderField: "x-api-key") == "signed")
+        #expect(sent.timeoutInterval == 10)
+    }
+
     /// The judge's codes come through for the log; a code the app doesn't know is dropped, and no verdict at all is
     /// "unavailable", never a pass.
     @Test func readsADifferentPieceAndAMissingVerdict() async throws {

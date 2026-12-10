@@ -157,7 +157,7 @@ extension StudioPhotoFlowTests {
             activity: FakeAppActivity(),
             transport: RecordingTransport(body: ""),
             context: container.mainContext,
-            saveBeforeResending: { context in
+            saveStudio: { context in
                 let isFirst = saves.withLock { count in
                     count += 1
                     return count == 1
@@ -177,8 +177,8 @@ extension StudioPhotoFlowTests {
         #expect(states.contains { $0 == (.failed, .interrupted) })
     }
 
-    /// More lost drawings than slots, and the app closed again while the first three are on their way: the ones
-    /// still queued were never sent, so the next launch sends them.
+    /// More lost drawings than slots, and the app closed again while the first three are on their way: each now has
+    /// an attempt, so the next launch asks for all four again with theirs, which the proxy draws at most once.
     @Test func aDrawingQueuedButNeverSentIsSentAtTheNextLaunch() async throws {
         for _ in 0 ..< 4 {
             _ = try pendingDraft()
@@ -190,6 +190,7 @@ extension StudioPhotoFlowTests {
 
         // The next launch, reading what the first left on disk.
         let relaunched = ModelContext(container)
+        let given = try relaunched.fetch(FetchDescriptor<CaptureDraft>()).compactMap(\.attempt?.id)
         let nextRun = FakeStudio()
         await CaptureModel(
             processor: FakePhotoProcessor(hasStudioSource: true),
@@ -201,10 +202,11 @@ extension StudioPhotoFlowTests {
             context: relaunched
         ).resumePending()
 
-        #expect(nextRun.requests.count == 1)
+        #expect(given.count == 4)
+        #expect(Set(nextRun.requests.compactMap(\.attempt)) == Set(given))
+        #expect(Set(firstRun.requests.compactMap(\.attempt)).isSubset(of: Set(given)))
         let states = try relaunched.fetch(FetchDescriptor<CaptureDraft>()).map(\.studioState)
-        #expect(states.filter { $0 == .done }.count == 1)
-        #expect(states.filter { $0 == .failed }.count == 3, "the three already sent again aren't sent a third time")
+        #expect(states.allSatisfy { $0 == .done })
         firstRun.releaseAll()
         await resuming.value
     }
@@ -271,8 +273,6 @@ extension StudioPhotoFlowTests {
 @Test func theAppKnowsWhenItHostsTests() {
     #expect(AppEnvironment.isHostingTests)
 }
-
-private struct SaveFailed: Error {}
 
 /// A renderer that calls `peek` before it draws.
 private struct PeekingStudio: StudioRendering {

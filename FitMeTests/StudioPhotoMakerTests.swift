@@ -90,7 +90,7 @@ struct StudioPhotoMakerTests {
         let job = try #require(maker.job(for: draft, id: draft.draftID, category: nil, name: nil, colors: []))
 
         #expect(!maker.mayStart(job))
-        maker.land(StudioPhotoMaker.Outcome(id: job.id, fingerprint: job.fingerprint, cutout: Data("studio".utf8)))
+        maker.land(StudioPhotoMaker.Outcome(job, cutout: Data("studio".utf8)))
 
         #expect(draft.studioState == .pending)
         #expect(draft.cutout == phone)

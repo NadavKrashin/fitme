@@ -77,6 +77,9 @@ final class FakeStudio: StudioRendering, Sendable {
         var verdict = StudioVerdict.same
         var drawing = 0
         var mostAtOnce = 0
+        /// Thrown by the next sends, one each, before `error`.
+        var queued: [any Error] = []
+        var receipts: [String] = []
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -100,6 +103,20 @@ final class FakeStudio: StudioRendering, Sendable {
 
     var requests: [StudioRequest] {
         state.withLock { $0.requests }
+    }
+
+    /// The next sends fail with these, one each, in order; then drawings go as set.
+    func answer(_ errors: [any Error]) {
+        state.withLock { $0.queued += errors }
+    }
+
+    /// The attempts the proxy was told the phone has, in order.
+    var receipts: [String] {
+        state.withLock { $0.receipts }
+    }
+
+    func received(attempt: String) async {
+        state.withLock { $0.receipts.append(attempt) }
     }
 
     /// The most drawings that were ever on their way at once.
@@ -141,8 +158,11 @@ final class FakeStudio: StudioRendering, Sendable {
                 continuation.resume()
             }
         }
-        let (error, verdict) = state.withLock { state -> (ClaudeError?, StudioVerdict) in
+        let (error, verdict) = state.withLock { state -> ((any Error)?, StudioVerdict) in
             state.drawing -= 1
+            if !state.queued.isEmpty {
+                return (state.queued.removeFirst(), state.verdict)
+            }
             return (state.error, state.verdict)
         }
         if let error {

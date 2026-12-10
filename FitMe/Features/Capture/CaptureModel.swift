@@ -52,7 +52,8 @@ final class CaptureModel {
     /// - Parameters:
     ///   - studio: Nil when this build can't make studio photos.
     ///   - activity: Background time for studio photos in flight.
-    ///   - saveBeforeResending: How the marks on drawings sent again at launch are saved.
+    ///   - saveStudio: How the studio photo maker saves; tests pass one that fails.
+    ///   - pause: How the maker waits before asking again for a drawing still being made; tests don't wait.
     init(
         processor: any PhotoProcessing,
         tagger: any TaggingService,
@@ -61,7 +62,8 @@ final class CaptureModel {
         activity: any AppActivity,
         transport: any HTTPTransport,
         context: ModelContext,
-        saveBeforeResending: @escaping (ModelContext) throws -> Void = { try $0.save() }
+        saveStudio: @escaping (ModelContext) throws -> Void = { try $0.save() },
+        pause: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.processor = processor
         self.tagger = tagger
@@ -71,7 +73,8 @@ final class CaptureModel {
             processor: processor,
             activity: activity,
             context: context,
-            saveBeforeResending: saveBeforeResending
+            saveStudio: saveStudio,
+            pause: pause
         )
         self.transport = transport
         self.context = context

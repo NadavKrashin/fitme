@@ -5,8 +5,11 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
-- **A studio photo isn't lost when you leave FitMe.** One being made keeps going for a short while after you
-  switch apps, and one cut off by closing FitMe is made again the next time you open it.
+- **A studio photo isn't lost when you leave FitMe, and isn't counted twice.** One being made keeps going for a
+  short while after you switch apps. If the app is closed or the connection drops before it arrives, FitMe asks for
+  the same one again and gets the photo that was already made, instead of using up another of the month's photos.
+- **Privacy policy:** a finished studio photo is held on FitMe's server for up to 24 hours only when your iPhone
+  didn't confirm it arrived, and FitMe may send a piece's photo again by itself to ask for one that didn't arrive.
 - **A failed studio photo says why.** Under the piece, instead of one sentence for everything: it didn't match
   your piece, FitMe couldn't tell, the month's or the day's studio photos were used up, studio photos were paused,
   the studio wasn't available, or the photo wasn't finished.

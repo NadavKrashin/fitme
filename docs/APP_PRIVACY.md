@@ -71,10 +71,14 @@ and the caller's IP). This is a new data type for App Privacy, **Other Diagnosti
 tracking: add the row above in App Store Connect once the proxy with the record is on production. The app's
 `PrivacyInfo.xcprivacy` gets the same type with the next app release.
 
-**Sent again after a closed app (2026-12-10)**: a piece whose studio photo was on its way when the app was closed is
-sent again once, by itself, at the next launch (`StudioPhotoMaker.lostJobs`), under the same two permissions checked
-right before the send. Before this a piece's photo went again only on a tap. `site/privacy.html` says so. No change
-to the declared data types or to the App Store Connect answers: the same photo goes to the same recipients.
+**Sent again without a tap (2026-12-10)**: a piece's photo used to go again only on a tap. Now the app also asks
+again by itself for a studio photo that didn't arrive: after a dropped connection, while the proxy says it is still
+being made (every 5 seconds, up to 4 minutes), and at each launch while the piece is still waiting
+(`StudioPhotoMaker.ask`, `lostJobs`). Each ask carries the same crop and the try's attempt id, under the same two
+permissions checked right before the send. The proxy forwards the crop to Google and Anthropic only when it has no
+drawing for that attempt; otherwise it answers from what it made. One automatic replacement attempt is made when the
+proxy says an attempt is gone. `site/privacy.html` says so. No change to the declared data types or to the App Store
+Connect answers: the same photo goes to the same recipients.
 
 **Held studio photos (2026-12-10)**: Nadav asked to "hold their images only if it failed reaching the phone", for
 "24 hours". When the phone sends no receipt within 20 seconds of the reply (or had disconnected before it), the

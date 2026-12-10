@@ -16,6 +16,9 @@ struct StudioRequest: Sendable {
     /// Whether the piece still wants this drawing, asked right before each send: its draft may have been discarded or
     /// given another photo while the request was being signed.
     var stillWanted: @Sendable () async -> Bool = { true }
+    /// The app's `StudioAttempt` id, sent so a drawing the phone didn't receive can be asked for again for free. Nil
+    /// sends none (the ingestion runner).
+    var attempt: String?
 }
 
 /// What Claude, asked by the proxy, said of a drawing next to the photo it was drawn from.
@@ -53,6 +56,12 @@ struct StudioDrawing: Sendable {
 /// Claude judge the drawing.
 protocol StudioRendering: Sendable {
     func render(_ request: StudioRequest) async throws -> StudioDrawing
+    /// Tells the proxy the phone has dealt with the attempt's reply, so it doesn't hold the drawing. Best effort.
+    func received(attempt: String) async
+}
+
+extension StudioRendering {
+    func received(attempt _: String) async {}
 }
 
 enum StudioPhotoError: Error, Equatable {
@@ -93,8 +102,16 @@ struct ProxyStudio: StudioRendering {
         let category: String?
         let name: String?
         let neckline: String?
-        /// Asks the proxy to have Claude judge the drawing; proxies from before the judge refuse it.
+        /// Asks the proxy to have Claude judge the drawing; proxies from before the judge refuse it. Always true, so
+        /// it's the same on every ask for one attempt (the proxy compares it).
         let check: Bool
+        /// Left out when nil.
+        let attempt: String?
+    }
+
+    /// The receipt's body: the attempt alone, or the proxy refuses it.
+    private struct Receipt: Encodable {
+        let attempt: String
     }
 
     private struct Reply: Decodable {
@@ -120,7 +137,8 @@ struct ProxyStudio: StudioRendering {
             category: request.category?.rawValue,
             name: request.name.flatMap(Self.sendableName),
             neckline: request.neckline?.rawValue,
-            check: true
+            check: true,
+            attempt: request.attempt
         ))
         let consent = consent
         let stillWanted = request.stillWanted
@@ -143,6 +161,26 @@ struct ProxyStudio: StudioRendering {
             throw StudioPhotoError.noImage
         }
         return StudioDrawing(image: image, verdict: Self.verdict(decoded.verdict))
+    }
+
+    /// Tells the proxy the phone has dealt with the attempt's reply (`POST /v1/studio/received`), so it throws the
+    /// drawing away instead of holding it. Signed like every request; it costs nothing, so it doesn't wait for the
+    /// foreground. Best effort: once, briefly, a failure only logged (the proxy then keeps the drawing a while).
+    func received(attempt: String) async {
+        do {
+            let body = try JSONEncoder().encode(Receipt(attempt: attempt))
+            let receipt = endpoint.appending(path: "received")
+            _ = try await SignedRequest(access: access, transport: transport)
+                .post(body, to: receipt, feature: "studio", timeout: 10)
+        } catch {
+            // Only the kind of failure: never what the proxy said.
+            let why = switch error {
+            case let ClaudeError.api(status, _, _): "the proxy answered \(status)"
+            case let error as URLError: "couldn't reach the proxy (\(error.code.rawValue))"
+            default: "\(type(of: error))"
+            }
+            Logger.studio.notice("The proxy wasn't told a studio photo arrived: \(why, privacy: .public)")
+        }
     }
 
     private static func verdict(_ verdict: ReplyVerdict?) -> StudioVerdict {
@@ -180,5 +218,9 @@ struct ConsentGatedStudio: StudioRendering {
     func render(_ request: StudioRequest) async throws -> StudioDrawing {
         guard consent.studioMaySend else { throw StudioPhotoError.consentNeeded }
         return try await inner.render(request)
+    }
+
+    func received(attempt: String) async {
+        await inner.received(attempt: attempt)
     }
 }

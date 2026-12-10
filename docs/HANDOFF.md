@@ -2150,6 +2150,44 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## The hold, app half: a studio photo that didn't arrive is asked for again, not redrawn (2026-12-10)
+
+- **What changed** ([DECISIONS.md](DECISIONS.md), 2026-12-10): each try carries an attempt (`StudioAttempt`, stored
+  on `ItemRecord`/`CaptureDraft` as `studioAttempt`); `StudioPhotoMaker.ask` asks again while the proxy is still
+  drawing, once after no answer, and at launch (`lostJobs`); `ProxyStudio.received` tells the proxy once the reply is
+  saved. With the proxy half (below) a drawing lost on the way is no longer counted twice.
+- **How it was made:** brief checked with Codex, written by the builder tests first, reviewed here line by line and
+  by Codex twice. Fixed after the first review: a dropped reply is confirmed only after the change that dropped it
+  is saved; a 5xx without an error type is "no answer", keeping the attempt; a launch with studio photos off keeps
+  the attempt; the in-progress limit covers the proxy's whole window (48 asks).
+- **Checked:** `make lint test` (the engine's 407 tests, the app's suite "Test Succeeded", the proxy's 232) and
+  `make verify-release`, run here on the final code. In the Simulator (iPhone 18 Pro Max, the Debug build against
+  staging): tapped Make a studio photo on a skirt, killed the app 3 s later (the piece was pending with its attempt
+  on disk), reopened it 6 s after that. The staging log shows one drawing (`same`, then `studio_receipt` `stored`
+  after the 20 s wait), four `in_progress` answers 5 s apart, one `held` pickup, and the receipt (`received`). The
+  piece was `done` with its studio photo 30 s after reopening. One drawing was made and counted.
+- **Not verified:** a real iPhone, and App Attest (the Simulator signs with an install ID); backgrounding instead of
+  killing; the connection dropping mid-request; a gone attempt and its replacement against the real proxy (unit
+  tests only); the 24-hour expiry; production with a real phone.
+- **Known, left alone** (Codex's second review; each can cost one more counted drawing in a rare case, none loses a
+  photo): a replacement attempt that got no answer loses its mark, so a later tap may replace it again (a tap is the
+  owner's ask); turning studio photos off during the seconds an ask is being signed clears the attempt; a failed
+  save right before re-asking a kept attempt clears it. Also: a reply dropped because the piece then held a shop
+  photo is confirmed to the proxy, so an Undo afterwards fails the piece and a new try is a new drawing; after a
+  `401` re-attest the proxy sees a new device and draws the attempt again.
+- **Each ask re-sends the crop** (the proxy checks it is the same request), up to 48 times while a drawing is in
+  progress. Only the proxy receives the repeats. The privacy texts say the photo may be sent again without a tap.
+- **Release order:** the proxy half is already on production, so an app build with this can ship. Nothing here is in
+  an App Store release yet; it reaches the β build with this push.
+- **Next for the builder, briefs written and checked with Codex, in the session's scratchpad (not the repo):**
+  1. **A piece's colors from its studio photo.** Nadav's recording: a "Brown leather biker jacket" with three blue
+     swatches, listed under "Denim blue". He confirmed it was photographed worn. Cause: `ImagePipeline.cutOut`
+     measures colors over everything lifted inside the piece's box, so other clothes are mixed in. Plan: when a
+     studio photo is kept, measure the colors from its cut-out and keep the phone's palette in a new `phoneColors`;
+     repair existing pieces once at launch; stop `ItemDetailView` and the draft review writing a stale palette back;
+     add colors to Insights' task key. This reverses "stored colors stay the phone's" (2026-12-05); log it.
+  2. **Usage totals** (below).
+
 ## The server holds a studio photo the phone didn't confirm: proxy half (2026-12-10)
 
 - **What Nadav asked:** "Hold their images only if it failed reaching the phone", for "24 hours".
@@ -2181,10 +2219,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   with more than 30 s of drawing left (Cloudflare stops the work: the attempt turns "gone" and the app pays for a
   new one; a known limit); App Attest callers (staging was tested with an install ID); what the app does with any of
   it, since **the app half isn't written**.
-- **Next:** the app half. Its brief is drafted and checked with Codex, with two placeholders to fill from the proxy
-  as built (the error types `studio_in_progress` 409, `attempt_gone` 410, `attempt_mismatch` 409, and the receipt
-  call). It is in the session's scratchpad, not the repo: if that is gone, rewrite it from the DECISIONS entry.
-  Until the app half ships, nothing sends an attempt and nothing is ever held.
+- **The app half** is the section above.
 - **Privacy texts** for the hold and for the automatic second send are in `site/privacy.html` and
   [APP_PRIVACY.md](APP_PRIVACY.md); by this session's reading the App Store Connect answers don't change.
 - **Usage tracking: Nadav chose "Totals only".** Apple shows download counts, never who; the bills are on
