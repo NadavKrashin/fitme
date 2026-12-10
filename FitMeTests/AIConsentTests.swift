@@ -62,21 +62,20 @@ struct AIConsentTests {
         #expect(UserDefaultsAIConsent(suiteName: suite).read() == .allowed)
     }
 
-    @Test @MainActor func theChatAsksItsOwnQuestion() {
+    @Test @MainActor func theChatHasItsOwnAnswer() {
         let store = ConsentBox(.allowed)
         let model = AIConsentModel(store: store)
-        #expect(model.isChatQuestionOpen)
+        #expect(model.chatConsent == .notAsked)
         #expect(!model.chatMaySend)
 
         model.answerChat(allowed: true)
         #expect(store.chat == .allowed)
-        #expect(!model.isChatQuestionOpen)
         #expect(model.chatMaySend)
         #expect(AIConsentModel(store: store).chatMaySend)
 
         model.answerChat(allowed: false)
         #expect(!model.chatMaySend)
-        #expect(!model.isChatQuestionOpen)
+        #expect(store.chat == .declined)
     }
 
     /// Claude off stops the chat; on again, the chat is as it was, without asking again.
@@ -105,14 +104,14 @@ struct AIConsentTests {
         #expect(!ClaudeError.consentNeeded.isRetryable)
     }
 
-    /// Studio photos go to Google: their own question, asked whatever the answer about Claude, and kept apart.
-    @Test @MainActor func studioPhotosAskTheirOwnQuestion() {
+    /// Studio photos go to Google: their own answer, whatever the answer about Claude, and kept apart.
+    @Test @MainActor func studioPhotosHaveTheirOwnAnswer() {
         let suite = "AIConsentTests-\(UUID().uuidString)"
         defer { UserDefaults().removePersistentDomain(forName: suite) }
         let store = UserDefaultsAIConsent(suiteName: suite)
         store.write(.declined)
         let model = AIConsentModel(store: store)
-        #expect(model.isStudioQuestionOpen)
+        #expect(model.studioConsent == .notAsked)
         #expect(!model.isStudioAllowed)
 
         model.answerStudio(allowed: true)
@@ -121,12 +120,12 @@ struct AIConsentTests {
         #expect(store.readChat() == .notAsked)
 
         model.answerStudio(allowed: false)
-        #expect(!model.isStudioQuestionOpen)
+        #expect(model.studioConsent == .declined)
         #expect(store.readStudio() == .declined)
     }
 
-    /// The studio question changed to name Claude's check of each drawing: a yes to the question before it is asked
-    /// again, and until it's answered nothing is sent; a no stays a no.
+    /// The studio question changed to name Claude's check of each drawing: a yes to the question before it counts as
+    /// never asked, so the update's explanation is owed and nothing is sent until it's answered; a no stays a no.
     @Test @MainActor func aYesToTheStudioQuestionBeforeTheClaudeCheckIsAskedAgain() {
         let suite = "AIConsentTests-\(UUID().uuidString)"
         defer { UserDefaults().removePersistentDomain(forName: suite) }
@@ -137,7 +136,8 @@ struct AIConsentTests {
 
         #expect(store.readStudio() == .notAsked)
         #expect(!store.studioMaySend)
-        #expect(AIConsentModel(store: store).shouldAskStudio)
+        #expect(AIConsentModel(store: store).hasUnansweredFeatures)
+        #expect(AIConsentModel(store: store).owedExplanation == .update)
 
         AIConsentModel(store: store).answerStudio(allowed: true)
         #expect(store.readStudio() == .allowed)
@@ -170,20 +170,174 @@ struct AIConsentTests {
         #expect(store.readStudio() == .declined)
     }
 
-    /// Codex review: a studio photo is drawn from Claude's box, so with Claude off it can't be made; its question
-    /// waits, and nothing is sent even if it was allowed before.
+    /// Codex review: a studio photo is drawn from Claude's box, so with Claude off it can't be made; nothing is owed
+    /// about it, and nothing is sent even if it was allowed before.
     @Test @MainActor func studioPhotosNeedClaude() {
-        let store = ConsentBox(.declined, studio: .notAsked)
+        let store = ConsentBox(.declined, chat: .declined, studio: .notAsked)
         let model = AIConsentModel(store: store)
-        #expect(!model.shouldAskStudio)
+        #expect(!model.hasUnansweredFeatures)
+        #expect(!model.studioMaySend)
 
         model.answer(allowed: true)
-        #expect(model.shouldAskStudio)
+        #expect(model.hasUnansweredFeatures)
+        #expect(!model.studioMaySend)
         model.answerStudio(allowed: true)
         #expect(model.studioMaySend)
 
         model.answer(allowed: false)
         #expect(!model.studioMaySend)
         #expect(!store.studioMaySend)
+    }
+
+    // MARK: One explanation, everything on
+
+    @Test @MainActor func continueTurnsEverythingOn() {
+        let store = ConsentBox(.notAsked)
+        let model = AIConsentModel(store: store)
+        #expect(model.owedExplanation == .firstRun)
+
+        model.turnOn()
+
+        #expect((store.value, store.chat, store.studio) == (.allowed, .allowed, .allowed))
+        #expect(model.chatMaySend)
+        #expect(model.studioMaySend)
+        #expect(store.studioMaySend)
+        #expect(model.owedExplanation == nil)
+    }
+
+    /// A no is changed only by its own switch.
+    @Test @MainActor func continueKeepsANoAsANo() {
+        let store = ConsentBox(.declined, chat: .declined, studio: .declined)
+        let model = AIConsentModel(store: store)
+
+        model.turnOn()
+
+        #expect(store.value == .allowed)
+        #expect(store.chat == .declined)
+        #expect(store.studio == .declined)
+        #expect(!model.chatMaySend)
+        #expect(!model.studioMaySend)
+        #expect(model.owedExplanation == nil)
+    }
+
+    /// "Continue without AI" says nothing about the chat or studio photos: a later Continue (AI turned on in
+    /// Settings) turns them on.
+    @Test @MainActor func continueWithoutAILeavesTheRestForLater() {
+        let store = ConsentBox(.notAsked)
+        let model = AIConsentModel(store: store)
+
+        model.answer(allowed: false)
+
+        #expect((store.value, store.chat, store.studio) == (.declined, .notAsked, .notAsked))
+        #expect(model.owedExplanation == nil, "nothing to explain while AI is off")
+        #expect(model.isAnyFeatureUnasked)
+        #expect(!model.chatMaySend)
+        #expect(!model.studioMaySend)
+
+        model.turnOn()
+        #expect((store.value, store.chat, store.studio) == (.allowed, .allowed, .allowed))
+        #expect(!model.isAnyFeatureUnasked)
+    }
+
+    @Test(arguments: [
+        (AIConsent.notAsked, AIConsent.notAsked, AIConsent.notAsked, false),
+        (.declined, .notAsked, .notAsked, false),
+        (.declined, .allowed, .notAsked, false),
+        (.allowed, .notAsked, .allowed, true),
+        (.allowed, .allowed, .notAsked, true),
+        (.allowed, .declined, .notAsked, true),
+        (.allowed, .notAsked, .notAsked, true),
+        (.allowed, .allowed, .allowed, false),
+        (.allowed, .declined, .declined, false),
+        (.allowed, .allowed, .declined, false),
+    ])
+    @MainActor func unansweredFeaturesNeedClaudeAllowed(
+        claude: AIConsent,
+        chat: AIConsent,
+        studio: AIConsent,
+        expected: Bool
+    ) {
+        let model = AIConsentModel(store: ConsentBox(claude, chat: chat, studio: studio))
+        #expect(model.hasUnansweredFeatures == expected)
+        #expect(model.owedExplanation == (claude == .notAsked ? .firstRun : expected ? .update : nil))
+    }
+
+    /// Someone who updated from 1.0: the update's Continue and Not now answer only what was never asked.
+    @Test @MainActor func theUpdateAnswersOnlyWhatWasNeverAsked() {
+        let yes = ConsentBox(.allowed, chat: .declined, studio: .notAsked)
+        AIConsentModel(store: yes).answerUnasked(allowed: true)
+        #expect((yes.value, yes.chat, yes.studio) == (.allowed, .declined, .allowed))
+
+        let no = ConsentBox(.allowed, chat: .notAsked, studio: .allowed)
+        let model = AIConsentModel(store: no)
+        model.answerUnasked(allowed: false)
+        #expect((no.value, no.chat, no.studio) == (.allowed, .declined, .allowed))
+        #expect(!model.chatMaySend)
+        #expect(model.studioMaySend)
+        #expect(model.owedExplanation == nil)
+    }
+
+    /// The update's Continue sends the photos that waited for studio photos; a Continue that leaves them off doesn't.
+    @Test @MainActor func theUpdatesContinueLetsWaitingStudioPhotosGo() {
+        let waiting = AIConsentModel(store: ConsentBox(.allowed, chat: .allowed, studio: .notAsked))
+        #expect(waiting.turnsOnStudio { $0.answerUnasked(allowed: true) })
+
+        let refused = AIConsentModel(store: ConsentBox(.allowed, chat: .notAsked, studio: .declined))
+        #expect(!refused.turnsOnStudio { $0.answerUnasked(allowed: true) })
+
+        let fresh = AIConsentModel(store: ConsentBox(.notAsked))
+        #expect(fresh.turnsOnStudio { $0.turnOn() })
+    }
+
+    /// Through the stored keys: the earlier studio key's yes still reads as never asked, so Continue turns studio
+    /// photos on; its no is kept as a no.
+    @Test @MainActor func theEarlierStudioAnswerAfterContinue() {
+        let suite = "AIConsentTests-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults(suiteName: suite)
+        let store = UserDefaultsAIConsent(suiteName: suite)
+
+        defaults?.set(AIConsent.allowed.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
+        #expect(store.readStudio() == .notAsked)
+        AIConsentModel(store: store).turnOn()
+        #expect(store.readStudio() == .allowed)
+
+        defaults?.removeObject(forKey: UserDefaultsAIConsent.studioKey)
+        defaults?.set(AIConsent.declined.rawValue, forKey: UserDefaultsAIConsent.earlierStudioKey)
+        #expect(store.readStudio() == .declined)
+        AIConsentModel(store: store).turnOn()
+        #expect(store.readStudio() == .declined)
+        #expect(!store.studioMaySend)
+    }
+
+    /// Someone who allowed Claude in 1.0 and is sent back to onboarding's AI step: it shows the update's version, and
+    /// its "Not now" keeps Claude on and answers only what was never asked (Codex review, 2026-12-10).
+    @Test @MainActor func onboardingsAIStepShowsTheUpdateToSomeoneWhoAllowedClaude() {
+        #expect(AIExplanation.onOnboarding(owed: .update) == .update)
+        #expect(AIExplanation.onOnboarding(owed: .firstRun) == .firstRun)
+        #expect(AIExplanation.onOnboarding(owed: nil) == .firstRun)
+
+        let store = ConsentBox(.allowed)
+        let model = AIConsentModel(store: store)
+        model.decline(AIExplanation.onOnboarding(owed: model.owedExplanation))
+        #expect((store.value, store.chat, store.studio) == (.allowed, .declined, .declined))
+    }
+
+    @Test @MainActor func eachVersionsButtonsDoWhatTheySay() {
+        let firstYes = ConsentBox(.notAsked, chat: .declined)
+        AIConsentModel(store: firstYes).accept(.firstRun)
+        #expect((firstYes.value, firstYes.chat, firstYes.studio) == (.allowed, .declined, .allowed))
+
+        let firstNo = ConsentBox(.notAsked)
+        AIConsentModel(store: firstNo).decline(.firstRun)
+        #expect((firstNo.value, firstNo.chat, firstNo.studio) == (.declined, .notAsked, .notAsked))
+
+        let updateYes = ConsentBox(.allowed, chat: .declined)
+        AIConsentModel(store: updateYes).accept(.update)
+        #expect((updateYes.value, updateYes.chat, updateYes.studio) == (.allowed, .declined, .allowed))
+
+        let updateNo = ConsentBox(.allowed, studio: .allowed)
+        AIConsentModel(store: updateNo).decline(.update)
+        #expect((updateNo.value, updateNo.chat, updateNo.studio) == (.allowed, .declined, .allowed))
     }
 }

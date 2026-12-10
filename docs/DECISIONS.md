@@ -5,6 +5,32 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: AI is explained on one screen and on from the start; its switches sit behind one Settings row
+
+- **Context:** Nadav, after using FitForMe 1.0 from the App Store: "No need for all the AI knobs in the settings. A
+  regular user wont understand it and will get overwhelmed". Asked how Settings should look: "One row, rest
+  inside, everything is on by default (remove from onboarding, just show the explanation and say that you can turn
+  it off in the settings)". He also asked "Cant we change the privacy policy?": it can, and did; what can't go is
+  a way to turn AI off inside the app.
+- **One screen replaces three questions.** "FitMe uses AI" (`AIExplanationView`) says what goes to Claude and to
+  Google. "Continue" turns on tagging, studio photos and the stylist chat together. This supersedes the chat's own
+  permission (2026-12-04) and the studio question on first photos (2026-12-05): both are told on that screen and
+  switched in Settings.
+- **"Continue without AI" stays, small, under Continue.** App Review 5.1.2(i) asks for explicit permission before
+  personal data goes to a third-party AI, and 1.0.0 was approved with the questions in place. Nadav chose this
+  over a lone Continue button when told a lone button could get the update rejected.
+- **Three switches remain, on a page behind one row** ("AI and privacy"): all of it, the chat, studio photos.
+  Studio photos go to another company than Claude, so they keep their own off switch.
+- **A "no" is never turned into a "yes".** A declined chat or studio answer survives the update. Someone who
+  allowed Claude in 1.0 and was never asked the rest sees the screen once ("Continue" or "Not now"). Turning AI on
+  in Settings with something never asked shows the screen first.
+- **Plan reviewed with Codex.** It added: the Settings master switch must not grant what was never asked without
+  the screen; a first run paused after the AI step must come back to it; the screen has to name the trip, the
+  taste and the chat history among what is sent.
+- **Code reviewed with Codex.** It added: onboarding's AI step shows the update's version to someone who allowed
+  Claude in 1.0, so its "Not now" can't switch Claude off; and the screen says that photos already waiting to be
+  reviewed get studio photos too, since Continue sends them.
+
 ### 2026-12-09: The first App Store version is 1.0.0
 
 - **Context:** earlier the same day Nadav chose to submit 0.9.5, then 0.9.6 after women's closets, as the first

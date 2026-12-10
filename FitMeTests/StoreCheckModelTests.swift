@@ -136,7 +136,7 @@ struct StoreCheckModelTests: StoreCheckTesting {
 
     @Test func messagesUseCapturesWordsWithThisScreensWayOut() {
         #expect(StoreCheckModel.message(for: ClaudeError.consentNeeded, access: .proxy)
-            == "Claude is off. Turn it on in Settings, or fill in the details yourself.")
+            == "AI is off. Turn it on in Settings, or fill in the details yourself.")
         #expect(StoreCheckModel.message(
             for: ClaudeError.api(status: 429, type: "allowance_exceeded", message: nil),
             access: .proxy

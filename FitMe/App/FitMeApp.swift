@@ -38,7 +38,7 @@ struct FitMeApp: App {
         _onboarding = State(initialValue: OnboardingModel(
             store: UserDefaultsOnboarding(),
             hasClothes: hasClothes,
-            hasAnsweredAI: dependencies.aiConsent.read() != .notAsked
+            owedAIExplanation: consent.owedExplanation
         ))
         _capture = State(initialValue: CaptureModel(
             processor: dependencies.photoProcessor,

@@ -102,10 +102,11 @@ private struct ScreenshotTemperatureUnit: TemperatureUnitStoring {
     func write(_: TemperatureUnit) {}
 }
 
-/// Claude and the chat allowed; studio photos asked as in the app, so their question can be seen, but answered in
-/// memory only: a demo "Allow" or "Not now" never changes the owner's real answer.
+/// Everything allowed, as after the explanation's Continue: unanswered, studio photos would put the update's
+/// explanation over every store screenshot. A switch turned in the demo's Settings is kept in memory only, so it never
+/// changes the owner's real answer.
 final class ScreenshotConsent: AIConsentStoring, Sendable {
-    private let studio = OSAllocatedUnfairLock(initialState: AIConsent.notAsked)
+    private let studio = OSAllocatedUnfairLock(initialState: AIConsent.allowed)
 
     func read() -> AIConsent {
         .allowed

@@ -6,8 +6,23 @@ struct StudioPhotoControls: View {
     @Environment(AIConsentModel.self) private var consent
     @Environment(CaptureModel.self) private var capture
     let piece: any StudioPhotoHolding
+    let place: Place
     let make: () async -> Void
-    @State private var isAsking = false
+
+    /// Where the piece is. A draft added to the closet before its studio photo finishes still gets it; the owner asked
+    /// whether it does (2026-12-10, "Check if the studio photo works if i add to closet before it finishes loading"),
+    /// so the draft's note says so.
+    enum Place {
+        case draft
+        case closet
+
+        var pendingNote: String {
+            switch self {
+            case .draft: "Making a studio photo… You can add this piece now. The photo will follow it into your closet."
+            case .closet: "Making a studio photo…"
+            }
+        }
+    }
 
     var body: some View {
         if piece.studioCutout != nil {
@@ -22,7 +37,7 @@ struct StudioPhotoControls: View {
         } else if piece.studioState == .pending {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Making a studio photo…")
+                Text(place.pendingNote)
             }
             .font(.footnote)
             .foregroundStyle(Theme.inkMuted)
@@ -59,28 +74,12 @@ struct StudioPhotoControls: View {
 
     /// A way to make one: the button, or where to turn studio photos on.
     @ViewBuilder private var maker: some View {
-        if consent.studioConsent == .declined || !consent.isAllowed {
-            // Off, or Claude off (the studio photo needs it): only Settings turns them on.
-            Text("Studio photos are off. Turn them on in Settings.")
+        if consent.studioMaySend {
+            Button("Make a studio photo") { Task { await make() } }
+                .buttonStyle(.pill(.quiet))
         } else {
-            Button("Make a studio photo") {
-                if consent.studioMaySend {
-                    Task { await make() }
-                } else {
-                    isAsking = true
-                }
-            }
-            .buttonStyle(.pill(.quiet))
-            // On the button, not the screen: the sheet opens from the view it's attached to.
-            .sheet(isPresented: $isAsking) {
-                StudioConsentView { allowed in
-                    consent.answerStudio(allowed: allowed)
-                    isAsking = false
-                    if allowed {
-                        Task { await make() }
-                    }
-                }
-            }
+            // Off, never answered, or Claude off (the studio photo needs it): only Settings turns them on.
+            Text("Studio photos are off. Turn them on in Settings.")
         }
     }
 }

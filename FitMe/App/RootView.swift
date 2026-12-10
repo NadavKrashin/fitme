@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AIConsentModel.self) private var consent
+    @Environment(CaptureModel.self) private var capture
     @Environment(OnboardingModel.self) private var onboarding
     @Environment(AppNavigation.self) private var navigation
     @Environment(TemperatureUnitModel.self) private var temperatureUnit
@@ -32,9 +33,14 @@ struct RootView: View {
         .fullScreenCover(isPresented: .constant(!onboarding.isDone)) {
             OnboardingView()
         }
-        // Onboarding asks this; the sheet only covers a choice that went missing since.
-        .sheet(isPresented: .constant(onboarding.isDone && consent.consent == .notAsked)) {
-            AIConsentView { consent.answer(allowed: $0) }
+        // Onboarding shows the first explanation; this covers an answer that went missing since, and someone who
+        // updated from 1.0, which asked about the chat and studio photos only when they were first used.
+        .sheet(item: .constant(onboarding.isDone ? consent.owedExplanation : nil)) { kind in
+            AIExplanationView(kind: kind) {
+                consent.answer(sendingWaitingPhotosWith: capture) { $0.accept(kind) }
+            } onDecline: {
+                consent.decline(kind)
+            }
         }
         // The phone's temperature unit may have changed in its settings while FitMe was in the background.
         .onChange(of: scenePhase) {

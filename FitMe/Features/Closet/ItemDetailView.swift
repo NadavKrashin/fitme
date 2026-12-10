@@ -34,7 +34,7 @@ struct ItemDetailView: View {
             // Its own row, below the photo it switches: a button in the header's row would never fire, since the
             // row gives its taps to "Outfits with this".
             Section {
-                StudioPhotoControls(piece: record) { await capture.makeStudioPhoto(for: record) }
+                StudioPhotoControls(piece: record, place: .closet) { await capture.makeStudioPhoto(for: record) }
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())

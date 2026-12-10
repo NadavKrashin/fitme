@@ -70,7 +70,7 @@ struct ChatFailureTests {
     }
 
     @Test func claudeTurnedOffMeanwhileSaysSo() {
-        #expect(ChatFailure(ClaudeError.consentNeeded).message == "Claude is off. Turn it on in Settings to chat.")
+        #expect(ChatFailure(ClaudeError.consentNeeded).message == "AI is off. Turn it on in Settings to chat.")
     }
 
     /// The proxy's answers for photos it will never take together (`validate.ts`, `handler.ts`): sending the same

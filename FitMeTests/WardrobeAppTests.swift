@@ -24,7 +24,7 @@ struct WardrobeAppTests {
         recorder.statedTaste.wrappedValue.wardrobe = .womenswear
         #expect(OnboardingView.canLeaveStyleStep(recorder.profile().preferences.wardrobe))
 
-        let relaunched = OnboardingModel(store: store, hasClothes: false, hasAnsweredAI: true)
+        let relaunched = OnboardingModel(store: store, hasClothes: false, owedAIExplanation: nil)
         let stored = FeedbackRecorder(context: ModelContext(container)).profile().preferences
         #expect(relaunched.step == .style)
         #expect(stored.wardrobe == .womenswear)

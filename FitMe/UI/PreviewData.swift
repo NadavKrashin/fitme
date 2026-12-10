@@ -120,7 +120,11 @@ enum PreviewData {
     static let temperatureUnit = TemperatureUnitModel(store: PreviewTemperatureUnit(), locale: .current)
 
     /// Previews skip onboarding.
-    static let onboardingDone = OnboardingModel(store: PreviewOnboarding(), hasClothes: true, hasAnsweredAI: true)
+    static let onboardingDone = OnboardingModel(
+        store: PreviewOnboarding(),
+        hasClothes: true,
+        owedAIExplanation: nil
+    )
     static let chatModel = AppDependencies.preview().makeChatModel(
         context: container.mainContext,
         consent: AIConsentModel(store: PreviewConsent())

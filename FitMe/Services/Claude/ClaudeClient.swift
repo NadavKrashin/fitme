@@ -45,7 +45,7 @@ enum ClaudeError: Error, Equatable {
         case .unavailable:
             "Claude isn't set up in this version of FitMe. You can still tag by hand."
         case .consentNeeded:
-            "Claude is off. Turn it on in Settings, or tag by hand."
+            "AI is off. Turn it on in Settings, or tag by hand."
         case .api(_, "allowance_exceeded"?, _):
             "You've used this month's AI allowance. It resets on the 1st; you can still tag by hand."
         case .api(_, "ai_paused"?, _):

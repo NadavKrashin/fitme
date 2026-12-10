@@ -10,8 +10,8 @@ enum AIConsent: String, Sendable {
 }
 
 /// The general permission, and the stylist chat's own: the chat sends more (what the user writes, and photos that
-/// may show them), so it asks again, also of people who allowed Claude. Studio photos send photos of clothes to
-/// another company's AI (Google's), so they have their own permission too, whatever the answer about Claude.
+/// may show them), so it has its own switch. Studio photos send photos of clothes to another company's AI
+/// (Google's), so they have their own too. A no to either outlives any later yes to Claude.
 protocol AIConsentStoring: Sendable {
     func read() -> AIConsent
     func write(_ consent: AIConsent)
@@ -77,8 +77,8 @@ struct UserDefaultsAIConsent: AIConsentStoring {
     }
 }
 
-/// The choices as the UI sees them: Claude asked once on first launch, the chat the first time it's opened, studio
-/// photos the first time photos are added; all changeable in Settings.
+/// The choices as the UI sees them. One explanation turns all three on at once (the owner, 2026-12-10: "everything is
+/// on by default"); each is changeable in Settings, under AI and privacy.
 @MainActor
 @Observable
 final class AIConsentModel {
@@ -104,16 +104,6 @@ final class AIConsentModel {
         isAllowed && isStudioAllowed
     }
 
-    /// The studio question, asked only once Claude is on: without Claude there's nothing to draw from.
-    var shouldAskStudio: Bool {
-        isAllowed && isStudioQuestionOpen
-    }
-
-    /// The studio question, still to be asked.
-    var isStudioQuestionOpen: Bool {
-        studioConsent == .notAsked
-    }
-
     func answerStudio(allowed: Bool) {
         studioConsent = allowed ? .allowed : .declined
         store.writeStudio(studioConsent)
@@ -123,11 +113,6 @@ final class AIConsentModel {
     /// the chat checks this before it sends.
     var chatMaySend: Bool {
         isAllowed && chatConsent == .allowed
-    }
-
-    /// The chat's question, still to be asked.
-    var isChatQuestionOpen: Bool {
-        chatConsent == .notAsked
     }
 
     func answerChat(allowed: Bool) {
@@ -144,13 +129,85 @@ final class AIConsentModel {
         store.write(consent)
     }
 
+    /// The explanation's Continue: Claude on, and the chat and studio photos on unless they were turned off before. A
+    /// no is changed only by its own switch.
+    func turnOn() {
+        answer(allowed: true)
+        answerUnasked(allowed: true)
+    }
+
+    /// Claude allowed, but the chat or studio photos never asked: someone who updated from 1.0, which asked them
+    /// apart, when they were first used.
+    var hasUnansweredFeatures: Bool {
+        isAllowed && isAnyFeatureUnasked
+    }
+
+    /// The chat or studio photos never asked, whatever Claude's answer. After "Continue without AI" both are: turning
+    /// AI on in Settings then shows the explanation first, as its Continue is what turns them on.
+    var isAnyFeatureUnasked: Bool {
+        chatConsent == .notAsked || studioConsent == .notAsked
+    }
+
+    /// Answers the chat and studio photos where they were never asked; an answer already given stays.
+    func answerUnasked(allowed: Bool) {
+        if chatConsent == .notAsked {
+            answerChat(allowed: allowed)
+        }
+        if studioConsent == .notAsked {
+            answerStudio(allowed: allowed)
+        }
+    }
+
+    /// Which explanation is still owed: the first one while Claude's answer is missing, the one about what's new
+    /// while the chat or studio photos are unanswered, or none.
+    var owedExplanation: AIExplanation? {
+        if consent == .notAsked {
+            return .firstRun
+        }
+        return hasUnansweredFeatures ? .update : nil
+    }
+
+    /// The explanation's Continue: a first run turns everything on, the update only what was never asked.
+    func accept(_ kind: AIExplanation) {
+        switch kind {
+        case .firstRun: turnOn()
+        case .update: answerUnasked(allowed: true)
+        }
+    }
+
+    /// The explanation's quiet way out. The update's "Not now" keeps the Claude someone allowed in 1.0.
+    func decline(_ kind: AIExplanation) {
+        switch kind {
+        case .firstRun: answer(allowed: false)
+        case .update: answerUnasked(allowed: false)
+        }
+    }
+
     /// Gives `answer` (a switch turned in Settings), and says whether it let studio photos be sent where they couldn't
     /// be before: the studio switch on, or Claude on again with studio photos allowed. The photos that waited for it
-    /// go then, as they do when the question is answered yes.
+    /// go then.
     func turnsOnStudio(answering answer: (AIConsentModel) -> Void) -> Bool {
         let couldSend = studioMaySend
         answer(self)
         return !couldSend && studioMaySend
+    }
+}
+
+/// The two versions of the AI explanation: a first run's, and the one for someone who updated from 1.0 (Claude
+/// allowed, the chat and studio photos never asked).
+enum AIExplanation: Identifiable {
+    case firstRun
+    case update
+
+    var id: Self {
+        self
+    }
+
+    /// The version onboarding's AI step shows: the update's to someone who allowed Claude in 1.0 and is sent back to
+    /// the step, so its way out can't turn Claude off; the first run's otherwise, also to someone who came Back to
+    /// the step with nothing owed.
+    static func onOnboarding(owed: AIExplanation?) -> AIExplanation {
+        owed ?? .firstRun
     }
 }
 

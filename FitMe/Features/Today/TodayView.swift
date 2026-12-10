@@ -291,7 +291,7 @@ struct OutfitPlanner: View {
                         .buttonStyle(.pill(.accent))
                 } else {
                     // Offering the button and then failing would read as broken: say what it needs instead.
-                    Text("It's off because AI is off. Turn on Use Claude in Settings to try it.")
+                    Text("It's off because AI is off. Turn it on in Settings, under AI and privacy.")
                         .font(.footnote)
                         .foregroundStyle(Theme.inkMuted)
                     Button("Open Settings") { navigation.tab = .settings }

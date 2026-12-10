@@ -102,28 +102,28 @@ Order:
 
 FitForMe needs no account and has no sign-in.
 
-To try it: on first launch, tap Get started, then Allow AI (or Continue without AI) for Claude, then Use my
-location (or Not now). On "What do you like to wear?" choose Men's, Women's or Both, which Continue waits for.
-Then Take photos or Choose from library and add a few clothing photos (a shirt, trousers and shoes will do, or a
-dress and shoes). The first time photos are added, a
-second screen asks about studio photos: Allow studio photos, or Not now. With Claude allowed, each photo is tagged
-automatically; with it off, you tag by hand. Suggestions appear on Today once the closet has a top, a bottom and
-shoes. Trips → Plan a trip packs a bag for any city and dates.
+To try it: on first launch, tap Get started. The second screen, "FitMe uses AI", says what is sent to which AI
+service: tap Continue to allow it, or Continue without AI. Then Use my location (or Not now). On "What do you
+like to wear?" choose Men's, Women's or Both, which Continue waits for. Then Take photos or Choose from library
+and add a few clothing photos (a shirt, trousers and shoes will do, or a dress and shoes). With AI on, each photo
+is tagged automatically; with it off, you tag by hand. Suggestions appear on Today once the closet has a top, a
+bottom and shoes. Trips → Plan a trip packs a bag for any city and dates.
 
-The app uses two AI services and asks first, on three permission screens. Nothing is sent until the user allows
-it, and each can be turned off in Settings → AI.
+The app uses two AI services and asks first, on that one screen. Nothing is sent before the user taps Continue
+there. Settings → AI and privacy has a switch for all of it, and one each for the stylist chat and for studio
+photos.
 
-Claude (Anthropic), asked on "Before you start": tags clothing photos, writes the stylist's picks on Today,
-checks a packed bag in Trips, and reads a shop photo in Closet → + → Check before you buy.
+Claude (Anthropic): tags clothing photos, writes the stylist's picks on Today, checks a packed bag in Trips, and
+reads a shop photo in Closet → + → Check before you buy.
 
-The stylist chat (also Claude), asked on "Before you chat" before the first message: the speech-bubble button at
-the top of Today. It sends what the user writes, descriptions of their clothes and any photos they attach. It is
-a one-to-one conversation with the AI about clothes. There is no messaging between users and nothing is
-published. The conversation is stored on the device, and New chat deletes it.
+The stylist chat (also Claude): the speech-bubble button at the top of Today. It sends what the user writes,
+descriptions of their clothes and any photos they attach. It is a one-to-one conversation with the AI about
+clothes. There is no messaging between users and nothing is published. The conversation is stored on the device,
+and New chat deletes it.
 
-Studio photos (an image model from Google), asked on "Studio photos" the first time photos are added: redraws
-the photo of each new piece as a product-style photo. Only the area around the piece is sent. Claude then
-compares the result with the user's photo, and the user's own photo is kept when they differ.
+Studio photos (an image model from Google): redraws the photo of each new piece as a product-style photo. Only
+the area around the piece is sent. Claude then compares the result with the user's photo, and the user's own
+photo is kept when they differ.
 
 All of these go through our own server, which holds the API keys and limits how much each device can use in a
 month. Location is asked for only when the user taps "Use my location", and the calendar only when they tap "Use

@@ -262,6 +262,15 @@ Nadav: "Support women first", before the App Store submission.
 - [ ] A women's demo closet and store screenshots
 - [ ] More than one piece of jewelry, belts on dresses
 
+## After 1.0: Nadav's first three (2026-12-10)
+
+From his own first run of the App Store app.
+
+- [x] An example on "Add your first clothes": a photo on a bed and the studio photo made of it, with three tips
+- [x] A piece added before its studio photo is ready still gets it (checked), and the review screen says so
+- [x] One "AI and privacy" row in Settings; one screen explains AI, on from the start, with "Continue without AI"
+- [ ] Release it (1.0.1) when Nadav asks; the new App Review notes are in the listing file
+
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
 A network for fits where anyone can make a shared look from their own closet. Plan, decisions and open questions:

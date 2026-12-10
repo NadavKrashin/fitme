@@ -6,7 +6,7 @@ to the agent. Details per milestone are in [LAUNCH_PLAN.md](LAUNCH_PLAN.md).
 ## 1. Housekeeping (5 minutes)
 
 1. **Quit Xcode** (⌘Q). It holds a lock on `FitMe.xcodeproj` that makes command-line builds and tests hang.
-2. **Try the latest FitMe β** from TestFlight: the outfit changes, the "Before you start" screen and onboarding.
+2. **Try the latest FitMe β** from TestFlight: the outfit changes, the "FitMe uses AI" screen and onboarding.
 3. **Read the privacy policy** at https://nadavkrashin.github.io/fitme/privacy.html. It's in your name.
    → Tell the agent anything to change, and whether contact should stay "open a GitHub issue" or be an email address.
 

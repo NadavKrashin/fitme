@@ -1927,7 +1927,83 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Not verified:** a download from the store and the app's first run from it; searching the store by name;
   1.0.0 on a real phone; the listing and screenshots as the page shows them on a phone.
 
+## After 1.0: an example, the studio photo explained, one AI row (2026-12-10)
+
+- **What Nadav asked,** after his own first run of the App Store app: "Show an example of how to add clothes on
+  onboarding", "Check if the studio photo works if i add to closet before it finishes loading. Also explain the
+  studio photo better", and "No need for all the AI knobs in the settings. A regular user wont understand it and
+  will get overwhelmed". On the AI switches he chose: "One row, rest inside, everything is on by default (remove
+  from onboarding, just show the explanation and say that you can turn it off in the settings)", and, told that a
+  lone Continue could get an update rejected, "Continue + small opt-out". The decision is in
+  [DECISIONS.md](DECISIONS.md).
+- **The studio photo check:** a piece added before its studio photo is ready still gets it. It did before this
+  work: the photo is found by the piece, in the review screen or in the closet
+  (`StudioPhotoFlowTests.aDrawingThatArrivesAfterAddToClosetLandsOnThePiece`), and it was seen in the Simulator on
+  the 1.0.0 code, added about ten seconds after tagging. If the app is closed before the photo arrives, the piece
+  shows "Make a studio photo". A piece added with studio photos off can get one later the same way, one at a time.
+- **What changed:**
+  - **One screen, "FitMe uses AI"** (`AIExplanationView`), replaces the three questions (`AIConsentView`,
+    `ChatConsentView`, `StudioConsentView`). It names what goes to Claude and to Google. On a first run "Continue"
+    turns on the details, studio photos and the chat; "Continue without AI" is under it, small.
+  - **Someone who updated from 1.0** with Claude allowed and the chat or studio photos never asked sees the screen
+    once, as a sheet: "Continue" turns on what was never asked, "Not now" leaves those off. A "no" given in 1.0
+    stays a "no" either way.
+  - **Settings** has one row, "AI and privacy" (On or Off). Behind it: Use AI, Stylist chat, Studio photos with the
+    example pair, the privacy policy. Turning Use AI on with something never asked shows the screen first.
+  - **"Add your first clothes"** shows the example (`AddClothesExample`): a photo of a jacket on a bed and, when
+    studio photos would be made, the studio photo the app made of that same photo. Under it, what happens to each
+    photo, and three tips. The jacket photo is generated; no photo of Nadav's is in the repo.
+  - **The review screen** says under a piece whose studio photo is still being made: "You can add this piece now.
+    The photo will follow it into your closet."
+  - **Where a question used to open** (the chat, the review screen, a piece), there is now a line pointing at
+    Settings when that part is off.
+  - **Docs that go with it:** the privacy policy on the site (true for 1.0 and for this), App Privacy notes, and
+    new App Review notes in [APP_STORE_LISTING.md](store/APP_STORE_LISTING.md). The site publishes on push.
+- **How it was made:** plan checked with Codex, built by the builder, reviewed line by line here and by Codex
+  (twice). The reviews turned up seven things, all fixed:
+  - Codex: the onboarding AI step could switch off the Claude a 1.0 user had allowed (someone who closed 1.0
+    mid-onboarding, then updated). That step now shows the update's version, whose "Not now" keeps Claude.
+  - Codex: the screen didn't say the chat sends the conversation so far.
+  - Codex, second pass: "Continue" also sends the photos already waiting in "Photos to review" for studio
+    photos, and the screen didn't say so. It does now (a sentence added here, not by the builder).
+  - Here: the studio tile was only filled in its middle; two intro texts weren't true in every case ("on from
+    the start" shown after a Settings switch, and to someone who had turned the chat off); a comment claimed
+    something nobody reported; a helper sat in the wrong file.
+- **Checked:** `make lint test` (407 app tests by Swift Testing's count, the proxy's 173) and `make verify-release`
+  on the final code. In the Simulator (iPhone 18 Pro Max, Debug build of FitMe β):
+  - The test app as 1.0 left it (Claude allowed, chat never asked): the update sheet came up at launch; "Not
+    now" closed it, left the chat off and studio photos on.
+  - Settings: the one row, the page behind it with AI on and with AI off, and Use AI turned on from off: the
+    screen came up, and its "Continue without AI" closed it with nothing changed.
+  - A clean install: Welcome, "FitMe uses AI", "Continue without AI", weather, style, "Add your first clothes"
+    with the photo alone and the no-AI line, at the default text size and at a large accessibility size.
+  - A clean install started with the two answers Nadav gave for this test app (Claude and studio photos, passed
+    as launch arguments, the chat unanswered): onboarding opened on the update's version of the screen, "Not
+    now" went on, and "Add your first clothes" showed the pair with the studio photo.
+  - A new photo added from the library: the review screen showed "Making a studio photo… You can add this piece
+    now. The photo will follow it into your closet."; added at once, and the closet showed its studio photo a
+    few seconds later.
+  - The test app's data was copied out and put back around the clean installs; it now has 22 pieces.
+- **Not verified:**
+  - "Continue" was never tapped on any version of the screen: it turns the chat on, and in the test app that
+    yes is Nadav's (he gave it for Claude and for studio photos only). What it does is covered by tests
+    (`AIConsentTests`), not seen.
+  - Photos waiting in "Photos to review" going out on Continue: the rule is tested (`turnsOnStudio`), the
+    sending wasn't seen.
+  - Dark mode, a small iPhone, VoiceOver, and a build that can't make studio photos.
+  - A real update from the App Store's 1.0 to this build, and any of it on a phone.
+  - Left as found: the test suites leave empty `…Tests-<uuid>.plist` files in the Simulator app's Preferences
+    folder. Harmless, older than this work.
+- **Not released.** This is on `main` and goes to FitMe β with the next staging build. It reaches the App Store
+  only with a release (1.0.1), which Nadav hasn't asked for. When he does, the App Review notes in App Store
+  Connect need replacing with the new ones from the listing file; that is his to paste.
+
 ## Next steps, in order
+
+0. **The new first run:** Nadav tries it on FitMe β when the staging build is in: the "FitMe uses AI" screen on
+   an update (his phone has the chat or studio photos answered already, so he may not see it; a delete and
+   reinstall shows the first-run version), Settings → AI and privacy, and "Add your first clothes". Then, if he
+   wants it in the App Store, he asks for 1.0.1 and pastes the new App Review notes.
 
 0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy
    with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.

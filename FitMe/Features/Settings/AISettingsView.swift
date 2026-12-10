@@ -1,0 +1,152 @@
+import SwiftUI
+
+/// The AI switches, one page in from Settings: Claude, the chat and studio photos each keep their own answer, but most
+/// people only need the first (the owner, 2026-12-10: "A regular user wont understand it and will get overwhelmed").
+struct AISettingsView: View {
+    @Environment(\.dependencies) private var dependencies
+    @Environment(AIConsentModel.self) private var consent
+    @Environment(CaptureModel.self) private var capture
+    /// Holds the API key for a build that uses one; nil until Settings has made it.
+    let settings: SettingsModel?
+    @State private var isExplaining = false
+
+    var body: some View {
+        Form {
+            Group {
+                Section {
+                    Toggle(isOn: Binding(get: { consent.isAllowed }, set: switchAI)) {
+                        switchLabel(
+                            "Use AI",
+                            "Claude, Anthropic's AI, fills in the details of clothes you add or check before you buy, "
+                                + "and powers the stylist. Off, you fill in the details yourself; outfit suggestions "
+                                + "still work."
+                        )
+                    }
+                    // Its own answer, kept while AI is off: on again, the chat is as it was.
+                    Toggle(isOn: Binding(
+                        get: { consent.chatMaySend },
+                        set: { consent.answerChat(allowed: $0) }
+                    )) {
+                        switchLabel(
+                            "Stylist chat",
+                            "What you write, the conversation so far and any photos you attach go to Claude."
+                        )
+                    }
+                    .disabled(!consent.isAllowed)
+                    if dependencies.studio != nil {
+                        studio
+                    }
+                }
+                Section {
+                    Link("Privacy policy", destination: PrivacyLinks.policy)
+                }
+                switch dependencies.claudeAccess {
+                case .ownKey:
+                    if let settings {
+                        APIKeySection(model: settings)
+                    }
+                case .unavailable:
+                    Section {
+                        Text("AI isn't set up in this version. You can still fill in the details by hand.")
+                            .foregroundStyle(Theme.inkMuted)
+                    }
+                case .proxy:
+                    EmptyView()
+                }
+            }
+            .editorialRow()
+        }
+        .editorialCanvas()
+        .tint(Theme.terracotta)
+        .navigationTitle("AI and privacy")
+        .navigationBarTitleDisplayMode(.inline)
+        // The chat and studio photos were never asked: Use AI turns them on only through the explanation.
+        .sheet(isPresented: $isExplaining) {
+            AIExplanationView(kind: .firstRun) {
+                consent.answer(sendingWaitingPhotosWith: capture) { $0.turnOn() }
+                isExplaining = false
+            } onDecline: {
+                isExplaining = false
+            }
+        }
+    }
+
+    /// Its own answer (it's another company's AI), kept while AI is off. Claude finds the piece it's drawn from, so
+    /// with AI off it can't be on.
+    private var studio: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle(isOn: Binding(
+                get: { consent.studioMaySend },
+                set: { allowed in
+                    consent.answer(sendingWaitingPhotosWith: capture) { $0.answerStudio(allowed: allowed) }
+                }
+            )) {
+                switchLabel(
+                    "Studio photos",
+                    consent.isAllowed
+                        ? "Each piece you add is drawn again as a clean photo by Gemini, Google's AI, and Claude "
+                        + "checks it's the same piece. Off, FitMe cleans up your photos on your iPhone."
+                        : "Needs Use AI on: Claude finds the piece in each photo."
+                )
+            }
+            .disabled(!consent.isAllowed)
+            AddClothesExample(showsStudio: true)
+                .padding(.vertical, 4)
+        }
+    }
+
+    private func switchAI(_ isOn: Bool) {
+        if isOn, consent.isAnyFeatureUnasked {
+            isExplaining = true
+        } else {
+            consent.answer(sendingWaitingPhotosWith: capture) { $0.answer(allowed: isOn) }
+        }
+    }
+
+    private func switchLabel(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
+        }
+    }
+}
+
+/// For a build that calls Claude with the owner's own key.
+private struct APIKeySection: View {
+    @Bindable var model: SettingsModel
+
+    var body: some View {
+        Section {
+            if let hint = model.savedKeyHint {
+                LabeledContent("Saved key", value: hint)
+                Button("Remove key", role: .destructive, action: model.removeKey)
+            }
+            SecureField(model.savedKeyHint == nil ? "Paste API key" : "Replace API key", text: $model.apiKeyDraft)
+                .textContentType(.password)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+            Button("Save key", action: model.saveKey)
+                .disabled(!model.canSave)
+            if let error = model.errorMessage {
+                Text(error).foregroundStyle(Theme.terracotta)
+            }
+        } header: {
+            Text("Claude API key")
+        } footer: {
+            Text("Used for tagging items and styling advice. Stored only in this device's Keychain.")
+        }
+    }
+}
+
+#if DEBUG
+#Preview {
+    NavigationStack {
+        AISettingsView(settings: nil)
+    }
+    .environment(\.dependencies, .preview())
+    .environment(PreviewData.captureModel)
+    .environment(AIConsentModel(store: PreviewConsent()))
+}
+#endif

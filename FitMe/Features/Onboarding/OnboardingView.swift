@@ -2,7 +2,7 @@ import FitEngine
 import SwiftData
 import SwiftUI
 
-/// The first run: what FitMe does, the AI question, the weather, the person's taste, and the first clothes.
+/// The first run: what FitMe does, the AI explanation, the weather, the person's taste, and the first clothes.
 struct OnboardingView: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(\.modelContext) private var modelContext
@@ -18,8 +18,13 @@ struct OnboardingView: View {
         Group {
             switch onboarding.step {
             case .welcome: welcome
-            case .ai: AIConsentView { allowed in
-                    consent.answer(allowed: allowed)
+            case .ai:
+                let kind = AIExplanation.onOnboarding(owed: consent.owedExplanation)
+                AIExplanationView(kind: kind) {
+                    consent.accept(kind)
+                    onboarding.advance()
+                } onDecline: {
+                    consent.decline(kind)
                     onboarding.advance()
                 }
             case .weather: weather
@@ -150,17 +155,35 @@ struct OnboardingView: View {
     }
 
     private var closet: some View {
-        page(
+        let example = Self.closetExample(
+            isAIOn: consent.isAllowed,
+            studioMaySend: consent.studioMaySend,
+            buildMakesStudio: dependencies.studio != nil
+        )
+        return page(
             mark: .symbol("camera"),
             title: "Add your first clothes",
             message: "Three photos are enough for a first outfit: a top, bottoms and shoes. "
                 + (Wardrobe(chosen: wardrobe).dressAndShoes.map { $0 + " " } ?? "")
-                + "Take them now or choose photos you already have. "
-                + (consent.isAllowed
-                    ? "FitMe removes the background and fills in the details for you to check. "
-                    : "FitMe removes the background, and you fill in the details. ")
-                + "Plain backgrounds work best."
+                + "Take them now or choose photos you already have."
         ) {
+            AddClothesExample(showsStudio: example.showsStudio)
+            Text(example.line)
+                .foregroundStyle(Theme.inkMuted)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Self.photoTips, id: \.self) { tip in
+                    Label {
+                        Text(tip)
+                    } icon: {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(Theme.terracotta)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink)
+                }
+            }
+        } actions: {
             Button("Take photos") { start(.camera) }
                 .buttonStyle(.pill(.primary))
             Button("Choose from library") { start(.library) }
@@ -170,6 +193,37 @@ struct OnboardingView: View {
                 .padding(.top, 4)
         }
     }
+
+    /// What the closet step's example shows: the studio photo FitMe would make, when it would make one.
+    enum ClosetExample: Equatable {
+        case studioPhoto
+        case aiWithoutStudio
+        case noAI
+
+        var showsStudio: Bool {
+            self == .studioPhoto
+        }
+
+        /// The line under the example: what happens to each photo.
+        var line: String {
+            switch self {
+            case .studioPhoto: "FitMe turns each photo into a clean picture and fills in the details for you to check."
+            case .aiWithoutStudio: "FitMe removes the background and fills in the details for you to check."
+            case .noAI: "FitMe removes the background, and you fill in the details."
+            }
+        }
+    }
+
+    /// A studio photo needs permission to send and a build that can make one; without either, the details can still
+    /// be filled in while AI is on.
+    static func closetExample(isAIOn: Bool, studioMaySend: Bool, buildMakesStudio: Bool) -> ClosetExample {
+        if studioMaySend, buildMakesStudio {
+            return .studioPhoto
+        }
+        return isAIOn ? .aiWithoutStudio : .noAI
+    }
+
+    static let photoTips = ["One piece per photo", "The whole piece in the picture", "Any background works"]
 
     private func start(_ source: AddSource) {
         onboarding.finish()

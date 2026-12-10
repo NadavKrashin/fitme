@@ -36,7 +36,7 @@ struct UserDefaultsOnboarding: OnboardingStoring {
     }
 }
 
-/// A first run in five steps: what FitMe does, the AI question, the weather (location asked only on a tap), the
+/// A first run in five steps: what FitMe does, the AI explanation, the weather (location asked only on a tap), the
 /// colors and styles the person likes (Your style, which can be skipped), and the first clothes. Each permission is
 /// asked when its reason is on screen, never all at once on launch.
 @MainActor
@@ -53,18 +53,25 @@ final class OnboardingModel {
     /// Where a launch finds the first run:
     /// - **Clothes in the closet:** someone who used FitMe before onboarding existed. They skip it.
     /// - **A step on record:** a first run that was closed part way. It goes on from that step, whatever was
-    ///   answered on it: going Back to the AI question and reopening the app there both show the question.
-    /// - **Nothing on record, the AI question answered:** a first run left on a build that didn't record its step,
-    ///   or an empty closet from before onboarding. Either way the rest of the run is what's missing.
+    ///   answered on it: going Back to the AI step and reopening the app there both show it. A step past the AI one
+    ///   while its explanation is still owed goes back to it: "Take photos" would otherwise finish the run and open
+    ///   the camera as the explanation's sheet appears.
+    /// - **Nothing on record, the AI explanation answered:** a first run left on a build that didn't record its
+    ///   step, or an empty closet from before onboarding. Either way the rest of the run is what's missing.
     /// - **Nothing at all:** a new user.
-    init(store: any OnboardingStoring, hasClothes: Bool, hasAnsweredAI: Bool) {
+    init(store: any OnboardingStoring, hasClothes: Bool, owedAIExplanation: AIExplanation?) {
         self.store = store
         if hasClothes, !store.isDone() {
             store.markDone()
         }
         isDone = store.isDone()
         let reached = store.savedStep().flatMap(Step.init(rawValue:))
-        step = reached ?? (hasAnsweredAI ? .weather : .welcome)
+        step = switch (reached, owedAIExplanation) {
+        case let (reached?, owed): owed != nil && reached.rawValue > Step.ai.rawValue ? .ai : reached
+        case (nil, .firstRun): .welcome
+        case (nil, .update): .ai
+        case (nil, nil): .weather
+        }
         if !isDone, reached != step {
             store.save(step: step.rawValue)
         }

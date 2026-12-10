@@ -95,7 +95,7 @@ enum ChatFailure: Equatable {
         case .unreadable: "The stylist's answer couldn't be read. Try again."
         case .missingKey: "Add your Claude API key in Settings to chat."
         case .unavailable: "The chat isn't set up in this version of FitMe."
-        case .claudeOff: "Claude is off. Turn it on in Settings to chat."
+        case .claudeOff: "AI is off. Turn it on in Settings to chat."
         case .offline: "Couldn't reach the stylist. Check your connection, then try again."
         case .tooLong: "That message is too long. Shorten it and send again."
         case .unusablePhoto: "Couldn't use that photo. Try another one."

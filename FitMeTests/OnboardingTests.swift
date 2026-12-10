@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import FitMe
 
 @MainActor
@@ -26,8 +27,12 @@ struct OnboardingTests {
         }
     }
 
-    private func launch(_ flag: Flag, hasClothes: Bool = false, hasAnsweredAI: Bool = false) -> OnboardingModel {
-        OnboardingModel(store: flag, hasClothes: hasClothes, hasAnsweredAI: hasAnsweredAI)
+    private func launch(
+        _ flag: Flag,
+        hasClothes: Bool = false,
+        owed: AIExplanation? = .firstRun
+    ) -> OnboardingModel {
+        OnboardingModel(store: flag, hasClothes: hasClothes, owedAIExplanation: owed)
     }
 
     @Test func aNewUserWalksThroughEachStepOnce() {
@@ -69,7 +74,7 @@ struct OnboardingTests {
 
         let midRun = Flag()
         midRun.step = OnboardingModel.Step.closet.rawValue
-        #expect(launch(midRun, hasClothes: true, hasAnsweredAI: true).isDone)
+        #expect(launch(midRun, hasClothes: true, owed: nil).isDone)
     }
 
     /// Answering the AI question and then closing the app must not end the first run: the next launch goes on from
@@ -82,7 +87,7 @@ struct OnboardingTests {
         firstLaunch.advance()
         #expect(firstLaunch.step == .weather)
 
-        let secondLaunch = launch(flag, hasAnsweredAI: true)
+        let secondLaunch = launch(flag, owed: nil)
         #expect(!secondLaunch.isDone)
         #expect(secondLaunch.step == .weather)
         secondLaunch.advance()
@@ -100,7 +105,7 @@ struct OnboardingTests {
     /// onboarding who never added clothes.
     @Test func aRunWithNoStepOnRecordGoesOnAfterTheAIQuestion() {
         let flag = Flag()
-        let model = launch(flag, hasAnsweredAI: true)
+        let model = launch(flag, owed: nil)
         #expect(!model.isDone)
         #expect(model.step == .weather)
         #expect(flag.step == OnboardingModel.Step.weather.rawValue)
@@ -117,8 +122,77 @@ struct OnboardingTests {
 
         model.back()
         #expect(model.step == .ai)
-        #expect(launch(flag, hasAnsweredAI: true).step == .ai)
-        #expect(!launch(flag, hasAnsweredAI: true).isDone)
+        #expect(launch(flag, owed: nil).step == .ai)
+        #expect(!launch(flag, owed: nil).isDone)
+    }
+
+    /// A run closed past the AI step with its explanation still owed goes back to it: from the last step, "Take
+    /// photos" would finish the run and open the camera as the explanation's sheet appears.
+    @Test(arguments: [AIExplanation.firstRun, .update])
+    func aRunPastTheAIStepWithItsExplanationOwedGoesBackToIt(owed: AIExplanation) {
+        for step in [OnboardingModel.Step.weather, .style, .closet] {
+            let flag = Flag()
+            flag.step = step.rawValue
+            let model = launch(flag, owed: owed)
+            #expect(model.step == .ai, "\(step)")
+            #expect(flag.step == OnboardingModel.Step.ai.rawValue)
+            #expect(!model.isDone)
+        }
+    }
+
+    /// With nothing owed the run goes on where it was; before the AI step it does either way.
+    @Test func aRunResumesWhereItWasWhenNothingIsOwed() {
+        for step in OnboardingModel.Step.allCases {
+            let flag = Flag()
+            flag.step = step.rawValue
+            #expect(launch(flag, owed: nil).step == step)
+        }
+        let atWelcome = Flag()
+        atWelcome.step = OnboardingModel.Step.welcome.rawValue
+        #expect(launch(atWelcome, owed: .update).step == .welcome)
+        #expect(launch(Flag(), owed: .update).step == .ai, "nothing on record, Claude allowed, the rest never asked")
+    }
+
+    // MARK: Add your first clothes
+
+    /// The studio photo is shown only when FitMe would make one; the line under the example says what happens to
+    /// each photo in each case.
+    @Test func theClosetStepShowsWhatFitMeWouldMake() {
+        let studio = OnboardingView.closetExample(isAIOn: true, studioMaySend: true, buildMakesStudio: true)
+        #expect(studio == .studioPhoto)
+        #expect(studio.showsStudio)
+        #expect(studio.line
+            == "FitMe turns each photo into a clean picture and fills in the details for you to check.")
+
+        let studioOff = OnboardingView.closetExample(isAIOn: true, studioMaySend: false, buildMakesStudio: true)
+        let noStudioInThisBuild = OnboardingView.closetExample(
+            isAIOn: true,
+            studioMaySend: true,
+            buildMakesStudio: false
+        )
+        for example in [studioOff, noStudioInThisBuild] {
+            #expect(example == .aiWithoutStudio)
+            #expect(!example.showsStudio)
+            #expect(example.line == "FitMe removes the background and fills in the details for you to check.")
+        }
+
+        let aiOff = OnboardingView.closetExample(isAIOn: false, studioMaySend: false, buildMakesStudio: true)
+        #expect(aiOff == .noAI)
+        #expect(!aiOff.showsStudio)
+        #expect(aiOff.line == "FitMe removes the background, and you fill in the details.")
+    }
+
+    /// The example is in every build, not only the demo's.
+    @Test(arguments: ["ExamplePhoto", "ExampleStudio"])
+    func theExamplePicturesAreBundled(name: String) throws {
+        let image = try #require(UIImage(named: name, in: .main, with: nil))
+        #expect(image.size.width > 0)
+    }
+
+    @Test func aDraftsStudioNoteSaysItCanBeAddedNow() {
+        #expect(StudioPhotoControls.Place.draft.pendingNote
+            == "Making a studio photo… You can add this piece now. The photo will follow it into your closet.")
+        #expect(StudioPhotoControls.Place.closet.pendingNote == "Making a studio photo…")
     }
 
     @Test func theStepIsStoredInUserDefaults() {

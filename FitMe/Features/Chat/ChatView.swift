@@ -6,16 +6,15 @@ struct ChatView: View {
     @Environment(ChatModel.self) private var model
     @Environment(AIConsentModel.self) private var consent
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.dismiss) private var dismiss
     /// Today's weather, when FitMe has a forecast.
     let weather: Weather?
 
     var body: some View {
         Group {
             if !consent.isAllowed {
-                off("Claude is off. Turn it on in Settings to chat with the stylist.")
-            } else if consent.chatConsent == .declined {
-                off("The stylist chat is off. You can allow it in Settings.")
+                off("AI is off. Turn it on in Settings to chat with the stylist.")
+            } else if !consent.chatMaySend {
+                off("The stylist chat is off. Turn it on in Settings.")
             } else {
                 ChatConversation(model: model, weather: weather)
             }
@@ -29,14 +28,6 @@ struct ChatView: View {
             if consent.chatMaySend, !model.messages.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     DeleteConversationButton(kind: .newChat, model: model)
-                }
-            }
-        }
-        .sheet(isPresented: .constant(consent.isAllowed && consent.isChatQuestionOpen)) {
-            ChatConsentView { allowed in
-                consent.answerChat(allowed: allowed)
-                if !allowed {
-                    dismiss()
                 }
             }
         }

@@ -50,7 +50,7 @@ extension StoreCheckModel {
         case let .api(401, type, _) where access != .ownKey && !ClaudeError.attestationFailures.contains(type ?? ""):
             "Claude isn't available right now. You can still \(yourself)."
         case .unavailable: "Claude isn't set up in this version of FitMe. You can still \(yourself)."
-        case .consentNeeded: "Claude is off. Turn it on in Settings, or \(yourself)."
+        case .consentNeeded: "AI is off. Turn it on in Settings, or \(yourself)."
         case .api(_, "allowance_exceeded"?, _):
             "You've used this month's AI allowance. It resets on the 1st; you can still \(yourself)."
         case .api(_, "ai_paused"?, _): "FitMe's AI features are paused for now. You can still \(yourself)."

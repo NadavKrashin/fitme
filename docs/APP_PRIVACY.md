@@ -53,9 +53,10 @@ the declared data types: photos that may show the user were already declared for
 ## Related settings
 
 - **Encryption:** `ITSAppUsesNonExemptEncryption = NO` (HTTPS only), already in `FitMe/Info.plist`.
-- **AI consent (guideline 5.1.2(i)):** a "Before you start" sheet on first launch asks before anything goes to Claude
-  (`AIConsentView`); every Claude request is refused until the user allows it (`ConsentGatedAccess`); Settings → AI
-  turns it on and off.
+- **AI consent (guideline 5.1.2(i)):** one screen on first launch, "FitMe uses AI" (`AIExplanationView`), says what
+  goes to Claude and to Google before anything is sent. "Continue" allows all of it; "Continue without AI" allows
+  none. Every Claude request is refused until the user allows it (`ConsentGatedAccess`); Settings → AI and privacy
+  turns all of it, the chat alone or studio photos alone, on and off. (1.0.0 asked on three separate screens.)
 - **Age rating:** answer the questionnaire with no objectionable content, and "unrestricted web access: yes" for
   Find online's browser. FitMe has no user-to-user chat and publishes nothing a user writes; its stylist chat is
   one person and an AI talking about clothes. How to answer for that is in

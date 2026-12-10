@@ -9,7 +9,6 @@ struct InboxView: View {
     static let photoTip = "One piece per photo. FitMe cleans up the light and background."
 
     @Environment(CaptureModel.self) private var capture
-    @Environment(AIConsentModel.self) private var consent
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \CaptureDraft.createdAt) private var drafts: [CaptureDraft]
     @State private var path: [String] = []
@@ -49,18 +48,6 @@ struct InboxView: View {
                 }
             }
             .editorialCanvas()
-            // Asked the first time photos come in. Photos tagged meanwhile wait, and are sent once it's a yes. The
-            // sheet
-            // can't be swiped away (`StudioConsentView` disables it) and "Not now" is an answer, so the question closes
-            // only by being answered, as Claude's and the chat's do.
-            .sheet(isPresented: .constant(isAskingStudio)) {
-                StudioConsentView { allowed in
-                    consent.answerStudio(allowed: allowed)
-                    if allowed {
-                        Task { await capture.makeWaitingStudioPhotos() }
-                    }
-                }
-            }
             .navigationTitle("Photos to review")
             .navigationDestination(for: String.self) { id in
                 if let draft = drafts.first(where: { $0.draftID == id }) {
@@ -96,10 +83,6 @@ struct InboxView: View {
     /// "Add 3 ready items": the photos whose details are filled in, added without opening each.
     static func addAllTitle(_ ready: Int) -> String {
         ready == 0 ? "Add ready items" : "Add \(ready) ready \(ready == 1 ? "item" : "items")"
-    }
-
-    private var isAskingStudio: Bool {
-        consent.shouldAskStudio && capture.canMakeStudioPhotos && (!drafts.isEmpty || capture.importing > 0)
     }
 
     private var readyDrafts: [CaptureDraft] {
@@ -183,7 +166,7 @@ struct DraftReviewView: View {
             Section {
                 ItemThumbnail(item: item, image: draft.cutout, size: 220)
                     .frame(maxWidth: .infinity)
-                StudioPhotoControls(piece: draft) { await capture.makeStudioPhoto(for: draft) }
+                StudioPhotoControls(piece: draft, place: .draft) { await capture.makeStudioPhoto(for: draft) }
                 if let error = draft.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(Theme.terracotta)
                 }

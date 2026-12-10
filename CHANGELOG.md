@@ -5,6 +5,16 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+- **One screen about AI, not three questions.** A first run now explains on one screen what FitMe sends to
+  Claude and to Google, and Continue turns it all on: details filled in, studio photos and the stylist chat.
+  "Continue without AI" is under it. The separate questions before the first chat and the first photos are gone.
+  If you updated from 1.0 and were never asked about one of them, FitMe shows the screen once.
+- **Settings is shorter.** The AI switches moved behind one row, "AI and privacy".
+- **An example before your first photos.** "Add your first clothes" shows a photo of a jacket on a bed and the
+  clean studio photo FitMe makes of it, with three tips.
+- **A piece can be added before its studio photo is ready.** The review screen now says so: the photo follows
+  the piece into your closet.
+
 ## [1.0.0] - 2026-12-09
 
 - **Women's staples have photos.** In Insights, the ballet flats, pumps, sandals, tailored trousers, midi skirt,
