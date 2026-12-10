@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-10
+
 - **A studio photo isn't lost when you leave FitMe, and isn't counted twice.** One being made keeps going for a
   short while after you switch apps. If the app is closed or the connection drops before it arrives, FitMe asks for
   the same one again and gets the photo that was already made, instead of using up another of the month's photos.
