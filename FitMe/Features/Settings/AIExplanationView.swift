@@ -42,10 +42,12 @@ struct AIExplanationView: View {
                         + "occasion, the weather and the trip. In the chat it also gets what you write, the "
                         + "conversation so far, and photos you attach, which may show you."
                 )
-                Text("Your calendar's event titles never leave your iPhone, and the weather only uses your "
-                    + "approximate location.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.inkMuted)
+                Text(
+                    "Your calendar's event titles never leave your iPhone, and the weather only uses your "
+                        + "approximate location."
+                )
+                .font(.subheadline)
+                .foregroundStyle(Theme.inkMuted)
                 Text("Without AI you fill in the details yourself, and outfit suggestions still work.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkMuted)

@@ -298,8 +298,10 @@ private struct DayPlanCard: View {
             .foregroundStyle(Theme.inkMuted)
             if !hints.isEmpty {
                 Label {
-                    Text("From your calendar: " + hints.map { "\($0.title) (\($0.occasion.title))" }
-                        .joined(separator: ", "))
+                    Text(
+                        "From your calendar: " + hints.map { "\($0.title) (\($0.occasion.title))" }
+                            .joined(separator: ", ")
+                    )
                 } icon: {
                     Image(systemName: "calendar").foregroundStyle(Theme.terracotta)
                 }

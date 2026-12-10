@@ -101,8 +101,10 @@ struct StoreCheckResultView: View {
                 Button("Bought it") { model.buy() }
                     .buttonStyle(.pill(.primary))
                     // While edited details are judged, the verdict on screen is still the last one's.
-                    .disabled(model.purchase == .added || model.isRejudging
-                        || piece.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(
+                        model.purchase == .added || model.isRejudging
+                            || piece.name.trimmingCharacters(in: .whitespaces).isEmpty
+                    )
             }
         }
         .frame(maxWidth: .infinity)

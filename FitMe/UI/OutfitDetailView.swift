@@ -72,11 +72,13 @@ struct OutfitDetailView: View {
                         if let swapping = offered {
                             additions(swapping: swapping, recordsByID: recordsByID)
                         } else if swapping != nil {
-                            Text("This outfit is no longer one of the suggestions, so its pieces can't be swapped "
-                                + "here.")
-                                .font(.footnote)
-                                .foregroundStyle(Theme.inkMuted)
-                                .padding(.top, 8)
+                            Text(
+                                "This outfit is no longer one of the suggestions, so its pieces can't be swapped "
+                                    + "here."
+                            )
+                            .font(.footnote)
+                            .foregroundStyle(Theme.inkMuted)
+                            .padding(.top, 8)
                         }
                     }
                     .card()

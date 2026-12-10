@@ -214,10 +214,12 @@ private struct CapsuleReviewCard: View {
                 .foregroundStyle(Theme.ink)
             switch model.review {
             case .idle:
-                Text("Claude looks over the whole bag against your days: anything missing, a day that needs a "
-                    + "better outfit, or something you could leave at home.")
-                    .font(.callout)
-                    .foregroundStyle(Theme.inkMuted)
+                Text(
+                    "Claude looks over the whole bag against your days: anything missing, a day that needs a "
+                        + "better outfit, or something you could leave at home."
+                )
+                .font(.callout)
+                .foregroundStyle(Theme.inkMuted)
                 Button("Check my bag") { Task { await model.askForReview(closet: closet, unit: temperatureUnit.unit) } }
                     .buttonStyle(.pill(.accent))
             case .loading:

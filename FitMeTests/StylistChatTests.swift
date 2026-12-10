@@ -138,8 +138,8 @@ struct StylistChatTests {
     @Test func theTasteStatedIsToldAndNothingElse() async throws {
         let taste = StylePreferences(lovedColors: [.navy], avoidedColors: [.pink], styles: [.classic], fit: .relaxed)
         let system = try #require(try await sent(brief: brief(preferences: taste)).json["system"] as? String)
-        #expect(system.contains("The user's taste: loves navy; avoids pink; leans classic in style; prefers a "
-                + "relaxed fit."))
+        let stated = "The user's taste: loves navy; avoids pink; leans classic in style; prefers a relaxed fit."
+        #expect(system.contains(stated))
         let fitted = StylePreferences(fit: .fitted)
         let fittedSystem = try #require(try await sent(brief: brief(preferences: fitted)).json["system"] as? String)
         #expect(fittedSystem.contains("The user's taste: prefers a fitted cut."))
@@ -293,7 +293,7 @@ struct StylistChatTests {
         #expect(closet.pieces(numbered: [count + 1]) == nil)
     }
 
-    @Test func anEmptyMessageWithoutAPhotoIsNotSent() async throws {
+    @Test func anEmptyMessageWithoutAPhotoIsNotSent() async {
         let transport = RecordingTransport(body: messagesResponse(text: Self.emptyAnswer))
         let chat = ClaudeStylistChat(client: ClaudeClient(
             access: OwnKeyAccess(apiKey: { "sk-test" }),
@@ -306,7 +306,7 @@ struct StylistChatTests {
         #expect(await transport.requests.isEmpty)
     }
 
-    @Test func aMessageOverTheBudgetIsNotSent() async throws {
+    @Test func aMessageOverTheBudgetIsNotSent() async {
         let transport = RecordingTransport(body: messagesResponse(text: Self.emptyAnswer))
         let chat = ClaudeStylistChat(client: ClaudeClient(
             access: OwnKeyAccess(apiKey: { "sk-test" }),
@@ -397,12 +397,14 @@ extension StylistChatTests {
     }
 
     @Test func theSameClothesTwiceAreShownOnce() throws {
-        let reply = try decode([proposal([1, 2, 3], why: "First."), proposal([1, 2, 3, 8], why: "Again.")]
-            .joined(separator: ","))
+        let reply = try decode(
+            [proposal([1, 2, 3], why: "First."), proposal([1, 2, 3, 8], why: "Again.")]
+                .joined(separator: ",")
+        )
         #expect(reply.outfits.map(\.why) == ["First."])
     }
 
-    @Test func anUnknownOccasionOrUnreadableJSONIsAnError() throws {
+    @Test func anUnknownOccasionOrUnreadableJSONIsAnError() {
         let party = answer(proposal([1, 2, 3], "party"))
         #expect(throws: unreadable(.notTheSchema(what: "dataCorrupted at outfits[0].occasion", length: party.count))) {
             try decode(proposal([1, 2, 3], "party"))

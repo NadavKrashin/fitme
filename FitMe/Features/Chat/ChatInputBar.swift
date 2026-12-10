@@ -33,8 +33,11 @@ struct ChatInputBar: View {
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel("Attach a photo")
-                .accessibilityHint(model
-                    .photosLeft == 0 ? "\(ChatModel.maxPhotos) photos are attached, the most a message can carry." : "")
+                .accessibilityHint(
+                    model
+                        .photosLeft == 0 ? "\(ChatModel.maxPhotos) photos are attached, the most a message can carry." :
+                        ""
+                )
                 .disabled(!canAttach)
                 // Anchored to this button, where the dialog appears.
                 .chatPhotoSource(isPresented: $isChoosingPhoto, model: model)

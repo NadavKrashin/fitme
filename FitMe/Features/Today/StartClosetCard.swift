@@ -15,11 +15,13 @@ struct StartClosetCard: View {
             Text("Outfits start with your clothes")
                 .font(Theme.title(22))
                 .foregroundStyle(Theme.ink)
-            Text("Three photos are enough to start: a top, bottoms and shoes. "
-                + (wardrobe.dressAndShoes.map { $0 + " " } ?? "")
-                + "FitMe then suggests what to wear for today's weather.")
-                .font(.callout)
-                .foregroundStyle(Theme.inkMuted)
+            Text(
+                "Three photos are enough to start: a top, bottoms and shoes. "
+                    + (wardrobe.dressAndShoes.map { $0 + " " } ?? "")
+                    + "FitMe then suggests what to wear for today's weather."
+            )
+            .font(.callout)
+            .foregroundStyle(Theme.inkMuted)
             HStack(spacing: 10) {
                 Button("Take photos") { navigation.addClothes(.camera) }
                     .buttonStyle(.pill(.accent))

@@ -65,7 +65,7 @@ struct ClaudeClientTests {
 
     /// A turn cancelled while the request is being authorized (App Attest registering takes a second or two) is
     /// never posted: a deleted chat message, photo and all, isn't sent and uses no allowance.
-    @Test func aCancelledRequestIsNotPosted() async throws {
+    @Test func aCancelledRequestIsNotPosted() async {
         let access = GatedAccess()
         let transport = RecordingTransport(body: messagesResponse(text: "{}"))
         let client = ClaudeClient(access: access, transport: transport)

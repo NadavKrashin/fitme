@@ -33,10 +33,12 @@ struct StyleView: View {
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
-                Text("FitMe orders outfits by style rules, by what you tell it here, and by what it learns from "
-                    + "your ♥, ✕ and \"Wear this\".")
-                    .font(.callout)
-                    .foregroundStyle(Theme.inkMuted)
+                Text(
+                    "FitMe orders outfits by style rules, by what you tell it here, and by what it learns from "
+                        + "your ♥, ✕ and \"Wear this\"."
+                )
+                .font(.callout)
+                .foregroundStyle(Theme.inkMuted)
                 told(profile, closet: Array(itemsByID.values))
                 learned(profile, itemsByID: itemsByID, image: image)
                 hiddenOutfits(hidden, image: image)
@@ -89,10 +91,12 @@ struct StyleView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("These change the order of suggestions. A color you avoid can still appear when little else suits "
-                + "the day.")
-                .font(.footnote)
-                .foregroundStyle(Theme.inkMuted)
+            Text(
+                "These change the order of suggestions. A color you avoid can still appear when little else suits "
+                    + "the day."
+            )
+            .font(.footnote)
+            .foregroundStyle(Theme.inkMuted)
         }
         .card()
     }
@@ -170,8 +174,10 @@ struct StyleView: View {
                     toast = Toast(symbol: "arrow.counterclockwise", message: "FitMe starts fresh")
                 }
             } message: {
-                Text("Everything learned from your reactions goes, and outfits you hid can be suggested again. What "
-                    + "you told FitMe, your saved outfits and your wear history stay.")
+                Text(
+                    "Everything learned from your reactions goes, and outfits you hid can be suggested again. What "
+                        + "you told FitMe, your saved outfits and your wear history stay."
+                )
             }
     }
 

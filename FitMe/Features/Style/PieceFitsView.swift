@@ -18,10 +18,12 @@ struct PieceFitsView: View {
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                Text("Tap how each piece is cut. \(regular) of \(rows.count) say Regular, which is also what a "
-                    + "piece gets when nobody looked. Saved when you leave.")
-                    .font(.callout)
-                    .foregroundStyle(Theme.inkMuted)
+                Text(
+                    "Tap how each piece is cut. \(regular) of \(rows.count) say Regular, which is also what a "
+                        + "piece gets when nobody looked. Saved when you leave."
+                )
+                .font(.callout)
+                .foregroundStyle(Theme.inkMuted)
                 if edits.saveFailed {
                     Label(
                         "Couldn't save your last changes. They're kept here; leave this screen to try again.",

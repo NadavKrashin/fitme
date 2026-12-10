@@ -13,10 +13,12 @@ struct CalendarHintsCard: View {
                 Label("Plans today?", systemImage: "calendar")
                     .font(Theme.title(18))
                     .foregroundStyle(Theme.ink)
-                Text("FitMe can look at today's calendar and pick the occasion for you. Event titles stay on your "
-                    + "phone.")
-                    .font(.callout)
-                    .foregroundStyle(Theme.inkMuted)
+                Text(
+                    "FitMe can look at today's calendar and pick the occasion for you. Event titles stay on your "
+                        + "phone."
+                )
+                .font(.callout)
+                .foregroundStyle(Theme.inkMuted)
                 HStack(spacing: 10) {
                     Button("Use my calendar") { Task { await model.connectCalendar() } }
                         .buttonStyle(.pill(.accent))

@@ -25,9 +25,11 @@ struct AddClothesExample: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement()
-        .accessibilityLabel(showsStudio
-            ? "A denim jacket photographed on a bed, and the same jacket as a clean studio photo."
-            : "A denim jacket photographed on a bed.")
+        .accessibilityLabel(
+            showsStudio
+                ? "A denim jacket photographed on a bed, and the same jacket as a clean studio photo."
+                : "A denim jacket photographed on a bed."
+        )
     }
 
     /// The two pictures share one shape and width, so the pair reads as before and after.
