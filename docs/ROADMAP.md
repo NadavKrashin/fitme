@@ -289,7 +289,8 @@ From his own first run of the App Store app.
       connection timeout to it, and run 182 died of it); then look at the 10-minute build from nothing
 - [ ] The bug fixes Nadav sends next
 - [x] 1.0.2 cut (tagged 2026-12-10, after Nadav tried β build 183: "It worked", "release")
-- [ ] 1.0.2 approved, submitted and through App Review (Nadav's steps)
+- [x] 1.0.2 approved and uploaded (Release build 185, 2026-12-10)
+- [ ] 1.0.2 submitted and through App Review (Nadav's steps)
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

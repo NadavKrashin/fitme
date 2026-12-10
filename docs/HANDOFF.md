@@ -2165,12 +2165,14 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   checks were the same and its β build wasn't needed.
 - **Run 185's checks went green on the third try (18:33 UTC), two hours after the tag.** First try: the job hit
   its 45-minute limit. Second: "not acquired by Runner". Third: passed in 25 minutes. Both failures were GitHub's
-  Macs, no test failed. The run now waits for Nadav's approval of "Deploy Production".
+  Macs, no test failed.
+- **Nadav approved; Release build 185 (1.0.2) is uploaded to App Store Connect** (18:42 UTC; the job took 5.5
+  minutes). That is the rewritten pipeline's Production job working end to end on its first tag.
 - **Nadav's steps:** approve the production deploy in GitHub Actions once the checks are green; in App Store
   Connect add the "Other Diagnostic Data" row to App Privacy ([APP_PRIVACY.md](APP_PRIVACY.md)), make version
   1.0.2, pick the build, paste "What's New" from [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md), submit.
-- **Not verified:** the Production job of the rewritten pipeline (this is its first tag); the Release build on a
-  phone; what App Review says.
+- **Not verified:** the Release build on a phone; whether Apple's processing mail brings a warning; what App
+  Review says. Not done yet (Nadav's): the App Privacy row, the version page, submitting.
 
 ## The pipeline: β uploads alongside the checks (2026-12-10)
 
