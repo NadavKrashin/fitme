@@ -2177,7 +2177,9 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   the 1.0.1 changes. Its upload job was dropped twice-over by GitHub (see above) and went through on a re-run of
   the cancelled job at 16:14 UTC, in 7 minutes once a Mac took it. The checks of the same run passed. **Nadav
   tests it before 1.0.2** ("Test first"): start a studio photo, close the app, reopen, the photo arrives; the brown
-  jacket lists as brown. Not done yet.
+  jacket lists as brown. **He tested β build 183 on his iPhone the same day: "It worked."** That is the first run of
+  the hold's app half with App Attest and on a real phone. Not known here: which of the two checks he ran, or on
+  which piece. "What's New" in the store listing is written for 1.0.2; the release waits for his word.
 - **Mind:** a β build can now be out from a commit whose checks fail on GitHub; read `gh run list` after a push as
   before. Docs-only pushes show no run at all.
 

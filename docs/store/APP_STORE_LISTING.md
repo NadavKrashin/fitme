@@ -3,9 +3,10 @@
 What to paste into App Store Connect → FitForMe → the version being submitted and App Information. Lengths are checked by
 `scripts/check-listing.py` (Apple's limits in brackets). Privacy answers are in [../APP_PRIVACY.md](../APP_PRIVACY.md).
 
-**This text is for 1.0.1, the version to submit.** Against 1.0.0 three things changed: "What's New in This
-Version" (new, below), the last paragraph of the description (the AI features no longer each ask; one screen
-explains them), and the App Review notes.
+**This text is for 1.0.2, the version to submit.** 1.0.1 was built and never submitted (held on 2026-12-10 to ship
+with the fixes after it), so against 1.0.0, the version in the store, three things changed: "What's New in This
+Version" (below, 1.0.1's changes and 1.0.2's together), the last paragraph of the description (the AI features no
+longer each ask; one screen explains them), and the App Review notes.
 
 ## App Information
 
@@ -83,7 +84,7 @@ clothes yourself.
 **Privacy policy URL:** https://nadavkrashin.github.io/fitme/privacy.html
 **Copyright:** 2026 Nadav Krashin
 
-**What's New in This Version** [4000] (1.0.1):
+**What's New in This Version** [4000] (1.0.2):
 
 - An example before your first photos: a photo of a jacket on a bed and the clean studio photo made from it, with
   three tips.
@@ -91,6 +92,12 @@ clothes yourself.
   without AI" skips them. The separate questions are gone.
 - Settings is shorter: the AI switches are behind one row, "AI and privacy".
 - You can add a piece to your closet while its studio photo is still being made. The photo follows it.
+- A studio photo isn't lost if you leave FitMe before it arrives. The app picks it up the next time you open it,
+  and it counts once.
+- When a studio photo can't be made, FitMe now says why.
+- A piece's colors come from its studio photo. A jacket photographed while worn no longer takes the colors of the
+  clothes under it, and pieces you already have are corrected by themselves.
+- More automatic tagging: 500 pieces a month instead of 200.
 
 ## Screenshots
 
