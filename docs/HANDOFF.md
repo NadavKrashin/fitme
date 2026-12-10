@@ -2163,6 +2163,9 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **The pipeline:** the tag's run is 185 (checks, then the production approval, then the upload). The `main` run
   the release commit started (184) was cancelled by the session to leave GitHub's scarce Macs to the tag's run; its
   checks were the same and its β build wasn't needed.
+- **Run 185's checks went green on the third try (18:33 UTC), two hours after the tag.** First try: the job hit
+  its 45-minute limit. Second: "not acquired by Runner". Third: passed in 25 minutes. Both failures were GitHub's
+  Macs, no test failed. The run now waits for Nadav's approval of "Deploy Production".
 - **Nadav's steps:** approve the production deploy in GitHub Actions once the checks are green; in App Store
   Connect add the "Other Diagnostic Data" row to App Privacy ([APP_PRIVACY.md](APP_PRIVACY.md)), make version
   1.0.2, pick the build, paste "What's New" from [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md), submit.
