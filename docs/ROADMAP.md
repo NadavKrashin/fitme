@@ -292,7 +292,9 @@ From his own first run of the App Store app.
 - [x] 1.0.2 approved and uploaded (Release build 185, 2026-12-10)
 - [x] 1.0.2 submitted for review (Nadav, 2026-12-10)
 - [ ] 1.0.2 through App Review and live
-- [ ] An Instagram ad (plan: [AD_PLAN.md](AD_PLAN.md), with Codex, 2026-12-10; the first cut waits for Nadav's word)
+- [x] An Instagram ad: planned with Codex and a first cut built in `marketing/ad/` (2026-12-10)
+- [ ] The ad, before it runs: Nadav's view of the first cut, the music, Apple's badge artwork, 1440x2560, a look
+      on an iPhone in Reels and Stories; then a women's version and the travel ad
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 

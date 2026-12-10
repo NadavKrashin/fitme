@@ -11,7 +11,7 @@ on:
     tags: ["v*"]
     # A push that changes only notes or the site builds nothing: no run. Tags always run (GitHub doesn't apply path
     # filters to them). The site has its own workflow (pages.yml).
-    paths-ignore: ["docs/**", "**/*.md", "site/**"]
+    paths-ignore: ["docs/**", "**/*.md", "site/**", "marketing/**"]
   workflow_dispatch:
 
 concurrency:

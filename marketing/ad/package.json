@@ -1,0 +1,16 @@
+{
+  "name": "fitforme-ad",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The FitForMe Instagram ad, rendered from code.",
+  "scripts": {
+    "audio": "node audio.js",
+    "render": "node render.js",
+    "check": "node check.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "puppeteer-core": "^26.1.0"
+  }
+}

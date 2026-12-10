@@ -71,7 +71,7 @@ How it's wired:
 | `deploy` | `v*` tags, after `checks` and `proxy` | Uses the `production` environment, which waits for **manual approval**. Runs `scripts/deploy.sh`, which archives, re-checks Release for demo data, and uploads to TestFlight. |
 
 What starts a run, and what stops one (2026-12-10):
-- A push that changes only `docs/**`, `.md` files or `site/**` starts **no run** (the site has `pages.yml`). Tags
+- A push that changes only `docs/**`, `.md` files, `site/**` or `marketing/**` starts **no run** (the site has `pages.yml`). Tags
   always run. If `make release` is given a version already stamped in `project.yml`, its commit changes only the
   changelog: the tag's Production run still happens, the `main` run and its β build don't.
 - A newer push to `main` **cancels** the run before it. A tag's run is never cancelled.

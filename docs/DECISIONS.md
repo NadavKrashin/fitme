@@ -5,6 +5,20 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: The Instagram ad is made in code, from the real app
+
+- **Context:** Nadav asked for a snappy motion-graphics ad for Instagram. The options were generated video, a
+  design tool, or code.
+- **Decision:** the ad is a web page whose picture depends only on the frame number, rendered frame by frame and
+  encoded with ffmpeg (`marketing/ad/`). It shows the real app on the demo closet and the app's own pictures, in
+  the app's colors. It opens on a finished outfit ("You already own this outfit."), per Codex's review of the
+  first plan. The app gets no ad or analytics SDK: downloads are counted with App Store campaign links.
+- **Why:** it costs nothing, every number and screen is the app's own, the two openings and the short cut come
+  from one timeline, and a check can prove on every frame that no word sits under Instagram's buttons.
+- **Consequences:** app screens appear as flat captures (Apple's rules bar drawn or tilted iPhones); the music is
+  made in code until Nadav picks a track; Apple's badge artwork is not in the repo yet. Pushes that only touch
+  `marketing/**` start no pipeline run.
+
 ### 2026-12-10: Staging uploads to TestFlight without waiting for the checks
 
 - **Context:** about 40 minutes from push to TestFlight, most of it the app's tests before the upload began.

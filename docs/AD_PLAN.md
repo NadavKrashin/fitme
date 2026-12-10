@@ -1,7 +1,10 @@
 # Ad plan: FitForMe on Instagram
 
 Nadav asked (2026-12-10) for an ad for Instagram: "snappy, trendy, motion graphics", planned with Codex. This is
-the plan. Nothing is built yet.
+the plan. **A first cut is built** (2026-12-10, "Lets go"): the code is in [`marketing/ad/`](../marketing/ad/)
+and its README has the commands. Three videos come out: the 15-second ad with each opening, and a 6-second cut.
+Two things in it are stand-ins: the music (a beat made in code) and the App Store badge (plain words, with room
+left for Apple's artwork). The timings below are the built ones.
 
 ## What the ad has to do
 
@@ -33,11 +36,14 @@ Music at 120 beats a minute, so a beat every half second; every cut and every wo
 
 | Time | What you see | Words on screen |
 |---|---|---|
-| 0 to 2 s | Cream paper. A striped tee, a denim jacket, jeans and white sneakers snap into an outfit, one per beat, like paper cut-outs. The words are there from the first frame. | **You already own this outfit.** |
-| 2 to 4.5 s | The denim jacket lying on a bed, full screen. A paper-tear snap, and it is the clean studio photo on cream. | **It starts with a photo.** |
-| 4.5 to 8.5 s | The app's Today screen with the same outfit. A slow push-in; a terracotta hand-drawn circle lands on the weather (19°, 10% rain). | **Dressed for today's weather.** |
-| 8.5 to 11.5 s | The outfit's pieces. A tap on Swap, and the tee flips to another top. Hold the new outfit. | **Not feeling it? Swap a piece.** |
-| 11.5 to 15 s | End card, held: the logo, the name, the App Store badge (still). | **FitForMe** · Outfits from clothes you own |
+| 0 to 2 s | Cream paper. A striped tee, a denim jacket, jeans and white sneakers snap into an outfit that fills the frame, complete in under a second, like paper cut-outs. The words are there from the first frame. | **You already own this outfit.** |
+| 2 to 4.5 s | Butter paper. The denim jacket lying on a bed, as a photo print. It is whisked away and the clean studio photo lands in its place. | **It starts with a photo.** |
+| 4.5 to 8 s | Sage paper. The app's Today screen with the same outfit, nearly full width. A slow push-in; a terracotta hand-drawn loop lands on the weather (19°, 10% rain). | **Dressed for today's weather.** |
+| 8 to 11.5 s | Butter paper. Close on the outfit's list: a tap on Swap, the other tops appear, a tap on the rust polo. Then the outfit itself, and the polo takes the tee's place. | **Not feeling it? Swap a piece.** |
+| 11.5 to 15 s | Cream paper. The end card, held: the icon, the name, the line, the store line; the outfit's pieces along the bottom. | **FitForMe** · Outfits from clothes you own · Free on the App Store |
+
+Each cut is a quick paper wipe to the next color, one word of each headline is terracotta, and every landing
+falls on the beat.
 
 - **Caption (44 characters at most in Reels):** "Outfits from the clothes you already own."
 - **Small print on screen** during the app beats: "Sequences shortened." On the end card: Apple's trademark credit.

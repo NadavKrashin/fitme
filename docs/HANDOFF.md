@@ -2151,13 +2151,32 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
-## An Instagram ad is planned (2026-12-10)
+## The Instagram ad: a first cut is built (2026-12-10)
 
-- Nadav asked for an ad for Instagram ("snappy, trendy, motion graphics"), planned with Codex. The plan is
-  [AD_PLAN.md](AD_PLAN.md): one 15-second Reel that opens on a finished outfit ("You already own this outfit."),
-  made in code from the demo closet and real captures, run as a traffic campaign with App Store campaign links.
-- Codex cut the first draft from seven beats to five and moved the outfit to the front; details in the plan.
-- **Nothing is built.** Waiting for his word, and his choices: men's or women's closet, the music.
+- **Asked:** Nadav wanted an ad for Instagram ("snappy, trendy, motion graphics"), planned with Codex, then said
+  "Lets go". The plan is [AD_PLAN.md](AD_PLAN.md); the ad is code in [`marketing/ad/`](../marketing/ad/) (its
+  README has the commands and where every picture and font comes from).
+- **What it is:** one page whose picture depends only on the frame number, stepped in headless Chrome and encoded
+  with ffmpeg. `npm run render` makes `out/fitforme-ad-a.mp4` ("You already own this outfit."),
+  `out/fitforme-ad-b.mp4` ("Same closet. New outfit.") and `out/fitforme-ad-6s.mp4` (for Stories), 1080x1920;
+  `out/` is not in git. Five beats: the outfit, the photo that becomes a studio photo, Today with the weather, a
+  swap, the end card. The app screens are real captures on the demo closet, taken in the Simulator in screenshot
+  mode (`-FitMeScreenshots`).
+- **How it was made:** the builder wrote it in three passes. The first cut was too small and too calm (the app
+  screens under half the frame's width); my review and Codex's agreed, and the second cut fixed it. Codex's second
+  review found the smaller things (headlines spliced during the wipes, opening B showing A's words for six frames,
+  the logo landing behind a wipe).
+- **Checked:** `npm run check` passes here: each file's size, length, codecs, a regular 30 fps, a clean decode, no
+  edit list (Meta rejects them), and on all 1,080 frames every word, the logo and the point of each app beat
+  inside Instagram's safe area. I looked at the contact sheets and at the frames around every landing and wipe.
+- **Not verified:** nobody has heard the soundtrack (made in code, checked by its levels only) or watched the
+  videos playing; nothing has been seen on a phone inside Instagram or uploaded to Meta.
+- **Stand-ins:** the music (Nadav picks a track, or keeps this one), and the App Store badge: the end card says
+  "Free on the App Store" in plain words with room left, because Apple's badge artwork has to be downloaded from
+  Apple and that waits for his OK. With the badge the credit line must also name the Apple logo.
+- **Still his to decide:** a women's version (the demo closet is mostly menswear), the music, budget and
+  countries. Before it runs: render at 1440x2560 (`SCALE=1.3333333`), check it on an iPhone in Reels and Stories.
+- **The pipeline:** pushes that only touch `marketing/**` start no run, like notes.
 
 ## 1.0.2 is cut (2026-12-10)
 

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FitForMe ad</title>
+<!--
+  The whole ad is one timeline: renderFrame(frame, variant) sets every element from the frame number alone.
+  No timers, no CSS animation or transition, no Date, no unseeded randomness: the same frame always gives
+  the same picture, so render.js can step it and check.js can measure it.
+  Layout is in CSS pixels on a 1080x1920 stage; render.js sets the device scale for bigger output.
+
+  Marks the check reads:
+    data-safe="text"   words: inside the safe area, never overlapping other words or a picture
+    data-safe="image"  the logo: inside the safe area
+    data-safe="point"  an invisible box over the point of an app beat: inside the safe area while it is shown
+    data-cover="name"  the opaque part of a picture (a cut-out's content box, a card, the print, the logo)
+-->
+<style>
+  @font-face {
+    font-family: 'AdSerif';
+    src: url('node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2') format('woff2-variations');
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'AdSans';
+    src: url('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+  :root {
+    --cream: #F6F1E9;
+    --card: #FFFDF9;
+    --ink: #2C2C2A;
+    --muted: #7A6B5D;
+    --terracotta: #B4532A;
+    --sage: #E3E8DA;
+    --butter: #F3E3C3;
+  }
+  html, body { margin: 0; padding: 0; background: var(--cream); overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--cream); }
+  /* The grain lies over every paper color. */
+  #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 50; pointer-events: none; }
+  .scene { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  #s1, #s5 { background: var(--cream); }
+  #s2, #s4 { background: var(--butter); }
+  #s3 { background: var(--sage); }
+  #wipeShadow { position: absolute; left: 0; top: 0; width: 34px; height: 1920px; z-index: 40; pointer-events: none;
+    background: linear-gradient(to right, rgba(60, 40, 20, 0.16), rgba(60, 40, 20, 0)); transform-origin: 0 50%; }
+
+  .headline {
+    position: absolute; left: 92px; top: 292px;
+    display: inline-block; white-space: nowrap;
+    font-family: 'AdSerif', serif; font-weight: 500; font-size: 114px; line-height: 1.0;
+    letter-spacing: -0.028em; color: var(--ink);
+    font-variation-settings: 'opsz' 72;
+    z-index: 5;
+  }
+  .headline.low { top: 318px; }
+  .tc { color: var(--terracotta); }
+  .hl { position: relative; display: inline-block; }
+  .underline { position: absolute; overflow: visible; }
+  .underline path { fill: none; stroke: var(--terracotta); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .cut { position: absolute; left: 0; top: 0; }
+  .cut img { display: block; width: 100%; height: 100%; }
+  .content { position: absolute; }
+
+  .print { position: absolute; left: 0; top: 0; background: #FFFFFF; box-sizing: border-box;
+    padding: 20px 20px 64px 20px; box-shadow: 0 18px 40px rgba(60, 40, 20, 0.22), 0 2px 4px rgba(60, 40, 20, 0.12); }
+  .print img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  .cardwrap { position: absolute; left: 0; top: 0; }
+  .card { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 34px; background: var(--card);
+    box-shadow: 0 28px 64px rgba(60, 40, 20, 0.22), 0 3px 8px rgba(60, 40, 20, 0.10); }
+  .card img { position: absolute; display: block; }
+  .overlay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .mark { fill: none; stroke: var(--terracotta); stroke-linecap: round; stroke-linejoin: round; }
+  .point { position: absolute; visibility: hidden; }
+
+  .smallprint { position: absolute; left: 70px; top: 274px; z-index: 6;
+    font-family: 'AdSans', sans-serif; font-size: 24px; line-height: 1.2; font-weight: 460; color: var(--muted);
+    white-space: nowrap; }
+
+  .centerline { position: absolute; left: 0; width: 1080px; text-align: center; }
+  .centerline > span { display: inline-block; white-space: nowrap; }
+  #endName { font-family: 'AdSerif', serif; font-weight: 520; font-size: 158px; line-height: 1.0; letter-spacing: -0.03em;
+    color: var(--ink); font-variation-settings: 'opsz' 72; }
+  #endTag { font-family: 'AdSerif', serif; font-weight: 440; font-size: 62px; line-height: 1.1; letter-spacing: -0.012em;
+    color: var(--ink); font-variation-settings: 'opsz' 48; }
+  #endStore { font-family: 'AdSans', sans-serif; font-weight: 600; font-size: 40px; line-height: 1.2; color: var(--ink);
+    letter-spacing: -0.005em; }
+  #endLegal { font-family: 'AdSans', sans-serif; font-weight: 420; font-size: 24px; line-height: 1.2; color: var(--muted); }
+  #logo { border-radius: 22.4%; box-shadow: 0 22px 44px rgba(150, 60, 20, 0.25), 0 3px 8px rgba(60, 40, 20, 0.12); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Beat 1: the opening. Two variants share the picture; only the headline differs. -->
+  <div class="scene" id="s1">
+    <div class="cut" id="tee" data-src="../../FitMe/DemoData/Images/demo-t05.png"></div>
+    <div class="cut" id="jacket" data-src="../../FitMe/DemoData/Images/demo-o01.png"></div>
+    <div class="cut" id="jeans" data-src="../../FitMe/DemoData/Images/demo-b02.png"></div>
+    <div class="cut" id="sneakers" data-src="../../FitMe/DemoData/Images/demo-s01.png"></div>
+    <svg class="overlay" id="burst1" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+    <div class="headline" id="h1a" data-safe="text">You already <span class="tc">own</span><br><span class="hl">this outfit.<svg class="underline"><path pathLength="1"/></svg></span></div>
+    <div class="headline" id="h1b" data-safe="text">Same closet.<br><span class="hl"><span class="tc">New</span> outfit.<svg class="underline"><path pathLength="1"/></svg></span></div>
+  </div>
+
+  <!-- Beat 2: the photo, then the studio cut-out. -->
+  <div class="scene" id="s2">
+    <div class="cut" id="studio" data-src="../../FitMe/Resources/Assets.xcassets/ExampleStudio.imageset/example-studio.png"></div>
+    <svg class="overlay" id="burst2" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+    <div class="print" id="print" data-cover="print"><img src="../../FitMe/Resources/Assets.xcassets/ExamplePhoto.imageset/example-photo.jpg" alt=""></div>
+    <div class="headline" id="h2" data-safe="text">It starts<br>with a <span class="tc">photo</span>.</div>
+  </div>
+
+  <!-- Beat 3: today. -->
+  <div class="scene" id="s3">
+    <div class="cardwrap" id="todayWrap">
+      <div class="card" id="todayCard" data-cover="todayCard"><img id="todayImg" src="assets/captures/today.png" alt=""></div>
+      <svg class="overlay" id="todayOverlay"><path class="mark" id="weatherLoop" pathLength="1" stroke-width="9"/></svg>
+      <div class="point" id="pointWeather" data-safe="point"></div>
+    </div>
+    <div class="smallprint" id="short3" data-safe="text">Sequences shortened.</div>
+    <div class="headline low" id="h3" data-safe="text">Dressed for<br>today&#8217;s <span class="tc">weather</span>.</div>
+  </div>
+
+  <!-- Beat 4: the swap, in two crops. Each crop keeps one position and scale for every capture it shows,
+       so only the app's own change is seen. -->
+  <div class="scene" id="s4">
+    <div class="cardwrap" id="rowWrap">
+      <div class="card" id="rowCard" data-cover="rowCard">
+        <img id="rowBefore" src="assets/captures/outfit-before.png" alt="">
+        <img id="rowChoices" src="assets/captures/outfit-choices.png" alt="">
+      </div>
+      <svg class="overlay" id="rowOverlay"></svg>
+      <div class="point" id="pointSwap" data-safe="point"></div>
+      <div class="point" id="pointPolo" data-safe="point"></div>
+    </div>
+    <div class="cardwrap" id="collageWrap">
+      <div class="card" id="collageCard" data-cover="collageCard">
+        <img id="collageBefore" src="assets/captures/outfit-before.png" alt="">
+        <img id="collageAfter" src="assets/captures/outfit-after.png" alt="">
+      </div>
+      <svg class="overlay" id="collageOverlay"></svg>
+      <div class="point" id="pointTop" data-safe="point"></div>
+    </div>
+    <div class="smallprint" id="short4" data-safe="text">Sequences shortened.</div>
+    <div class="headline low" id="h4" data-safe="text">Not feeling it?<br><span class="tc">Swap</span> a piece.</div>
+  </div>
+
+  <!-- Beat 5: the end card. The App Store badge artwork goes in the gap under the store line later. -->
+  <div class="scene" id="s5">
+    <img class="cut" id="logo" src="../../FitMe/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png" alt="" data-safe="image" data-cover="logo">
+    <div class="centerline" id="endNameLine"><span id="endName" data-safe="text">FitForMe</span></div>
+    <div class="centerline" id="endTagLine"><span id="endTag" data-safe="text">Outfits from clothes you own</span></div>
+    <div class="centerline" id="endStoreLine"><span id="endStore" data-safe="text">Free on the App Store</span></div>
+    <div class="centerline" id="endLegalLine"><span id="endLegal" data-safe="text">Apple and App Store are trademarks of Apple Inc.</span></div>
+    <div class="cut" id="endTee" data-src="../../FitMe/DemoData/Images/demo-t05.png"></div>
+    <div class="cut" id="endJeans" data-src="../../FitMe/DemoData/Images/demo-b02.png"></div>
+    <div class="cut" id="endJacket" data-src="../../FitMe/DemoData/Images/demo-o01.png"></div>
+    <div class="cut" id="endSneakers" data-src="../../FitMe/DemoData/Images/demo-s01.png"></div>
+  </div>
+
+  <div id="wipeShadow"></div>
+  <canvas id="grain" width="1080" height="1920"></canvas>
+</div>
+
+<script>
+'use strict';
+
+// ---- Timeline constants (frames at 30 fps; a beat is 15 frames) ----
+const FPS = 30;
+const TOTAL = 450;
+const SHORT_TOTAL = 180;
+const SHORT_HOLD_END = 75;
+const SHORT_OPENING = 'a';   // which opening the 6 s cut uses     // the 6 s cut holds the opening to frame 74, then plays the end card
+const CUTS = [0, 60, 135, 240, 345];   // where beats 1-5 start
+const END_START = 345;
+const SAFE = { left: 65, top: 269, right: 1015, bottom: 1248 };
+
+// The opaque part of each cut-out inside its square image (left, top, right, bottom margins as fractions),
+// measured from the PNGs' alpha. The check uses these, not the transparent square, to find words a
+// picture covers.
+const CONTENT = {
+  'demo-t05.png': [0.059, 0.098, 0.059, 0.098],
+  'demo-o01.png': [0.059, 0.086, 0.059, 0.086],
+  'demo-b02.png': [0.250, 0.059, 0.250, 0.059],
+  'demo-s01.png': [0.059, 0.279, 0.059, 0.279],
+  'example-studio.png': [0.059, 0.090, 0.059, 0.090],
+};
+
+// ---- Small helpers ----
+function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+function easeOut(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
+function byId(id) { return document.getElementById(id); }
+function show(el, on) { el.style.display = on ? '' : 'none'; }
+function visible(el, on) { el.style.visibility = on ? 'visible' : 'hidden'; }
+
+// Stop-motion pose index: each pose is held two frames (15 poses a second), counted from the move's start.
+function poseIndex(f, start) { return Math.floor((f - start) / 2); }
+
+// A cut-out "slap": it arrives big and tilted and settles in four poses. Its impact (the squash, pose 2)
+// is two frames after it starts, so a slap meant to hit on frame F starts at F - 2.
+const SLAP = [
+  { s: 1.25, r: -9, lift: 1.0 },
+  { s: 0.95, r: 3.5, lift: 0.0 },
+  { s: 1.03, r: -1.2, lift: 0.25 },
+  { s: 1.0, r: 0, lift: 0.0 },
+];
+function slapAt(f, impact) {
+  if (f < impact - 2) return null;
+  return SLAP[Math.min(SLAP.length - 1, poseIndex(f, impact - 2))];
+}
+// Cards slap more gently and grow from their top edge, so they never swing up into the headline.
+const CARD_SLAP = [
+  { s: 1.08, r: -2.5 },
+  { s: 0.97, r: 1.0 },
+  { s: 1.01, r: -0.4 },
+  { s: 1.0, r: 0 },
+];
+// Cards that come in with a wipe rise into place.
+const CARD_RISE = [
+  { dy: 150, r: 2.5 },
+  { dy: 34, r: 0.8 },
+  { dy: -10, r: -0.4 },
+  { dy: 0, r: 0 },
+];
+function cardRise(f, start) {
+  const k = poseIndex(f, start);
+  return k < CARD_RISE.length ? CARD_RISE[k] : CARD_RISE[CARD_RISE.length - 1];
+}
+
+function shadowFor(lift) {
+  const y = 10 + 34 * lift;
+  const blur = 12 + 26 * lift;
+  const a = 0.20 - 0.05 * lift;
+  return `drop-shadow(0 ${y.toFixed(1)}px ${blur.toFixed(1)}px rgba(60, 40, 20, ${a.toFixed(3)}))`;
+}
+
+// Place an element by its centre, with rotation (degrees) and scale.
+function place(el, cx, cy, w, h, rot, scale) {
+  el.style.width = w + 'px';
+  el.style.height = h + 'px';
+  el.style.left = (cx - w / 2) + 'px';
+  el.style.top = (cy - h / 2) + 'px';
+  el.style.transform = `rotate(${rot}deg) scale(${scale})`;
+}
+
+// Seeded random, so the paper grain and the hand-drawn wobbles are the same on every frame and every run.
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function paintGrain() {
+  const c = byId('grain');
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(c.width, c.height);
+  const rnd = mulberry32(20261210);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = rnd();
+    const dark = v < 0.5;
+    img.data[i] = dark ? 90 : 255;
+    img.data[i + 1] = dark ? 70 : 255;
+    img.data[i + 2] = dark ? 50 : 250;
+    img.data[i + 3] = Math.floor(Math.abs(v - 0.5) * 2 * 16);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// A hand-drawn loop: an ellipse that wobbles a little and overshoots its start, like a pen circling something.
+function loopPath(cx, cy, rx, ry, seed) {
+  const rnd = mulberry32(seed);
+  const p1 = rnd() * 6.28, p2 = rnd() * 6.28;
+  const start = -2.6;
+  const sweep = Math.PI * 2 * 1.1;
+  const n = 90;
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const a = start + sweep * t;
+    const grow = 1 + 0.05 * t;
+    const x = cx + Math.cos(a) * rx * grow * (1 + 0.02 * Math.sin(3 * a + p1));
+    const y = cy + Math.sin(a) * ry * grow * (1 + 0.06 * Math.cos(2 * a + p2)) - 6 * t;
+    d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+  }
+  return d;
+}
+
+// Burst: short terracotta strokes radiating from a point, for "something just landed".
+function burstLines(cx, cy, inner, outer, count, startAngle, spread) {
+  let d = '';
+  for (let i = 0; i < count; i++) {
+    const a = startAngle + spread * (count === 1 ? 0.5 : i / (count - 1));
+    d += `M${(cx + Math.cos(a) * inner).toFixed(1)} ${(cy + Math.sin(a) * inner).toFixed(1)} ` +
+         `L${(cx + Math.cos(a) * outer).toFixed(1)} ${(cy + Math.sin(a) * outer).toFixed(1)} `;
+  }
+  return d;
+}
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(parent, tag, attrs) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  parent.appendChild(el);
+  return el;
+}
+
+// Two poses out, then a short hold, then gone.
+function drawBurst(svg, f, start, fans, width = 8) {
+  svg.innerHTML = '';
+  if (f < start || f >= start + 16) return;
+  const grow = poseIndex(f, start) === 0 ? 0.7 : 1;
+  for (const b of fans) {
+    svgEl(svg, 'path', { class: 'mark', 'stroke-width': width,
+      d: burstLines(b.x, b.y, b.inner * grow, b.outer * grow, b.n, b.a, b.spread) });
+  }
+}
+
+// ---- Cut-outs: an image plus an invisible box over its opaque part ----
+function buildCut(el) {
+  const src = el.dataset.src;
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  el.appendChild(img);
+  const [l, t, r, b] = CONTENT[src.split('/').pop()];
+  const box = document.createElement('div');
+  box.className = 'content';
+  box.dataset.cover = el.id;
+  Object.assign(box.style, { left: (l * 100) + '%', top: (t * 100) + '%', right: (r * 100) + '%', bottom: (b * 100) + '%' });
+  el.appendChild(box);
+}
+
+function slapCut(el, spec, pose) {
+  if (!pose) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  place(el, spec.x, spec.y, spec.size, spec.size, spec.r + pose.r, pose.s);
+  el.style.filter = shadowFor(pose.lift);
+}
+
+// ---- Captures shown as flat cards: one crop (in capture pixels) and one scale per card ----
+// Every card is 860 px wide, its top just under the headline.
+const CARD_TOP = 590;
+const CARD_S = 860 / 1220;
+const TODAY = { cropX: 50, cropY: 420, cropW: 1220, cropH: Math.ceil((1920 - CARD_TOP) / CARD_S), s: CARD_S };
+// The row is cropped to the app's own white list card, so the card's edge is the app's edge.
+const ROW = { cropX: 62, cropY: 1828, cropW: 1196, cropH: 1040, s: 860 / 1196 };
+const COLLAGE = { cropX: 50, cropY: 420, cropW: 1220, cropH: 1280, s: CARD_S };
+
+function layoutCard(spec, wrap, card, imgs, overlay) {
+  const s = spec.s;
+  const w = spec.cropW * s, h = spec.cropH * s;
+  wrap.style.width = w + 'px';
+  wrap.style.height = h + 'px';
+  wrap.style.left = (540 - w / 2) + 'px';
+  wrap.style.top = CARD_TOP + 'px';
+  wrap.style.transformOrigin = '50% 0%';
+  card.style.width = w + 'px';
+  card.style.height = h + 'px';
+  for (const img of imgs) {
+    img.style.width = (1320 * s) + 'px';
+    img.style.height = (2868 * s) + 'px';
+    img.style.left = (-spec.cropX * s) + 'px';
+    img.style.top = (-spec.cropY * s) + 'px';
+  }
+  overlay.setAttribute('width', w);
+  overlay.setAttribute('height', h);
+  overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
+}
+// A point in capture pixels to a point in the card's own coordinates.
+function inCard(spec, x, y) { return [(x - spec.cropX) * spec.s, (y - spec.cropY) * spec.s]; }
+// Put an invisible point box over a rectangle given in capture pixels.
+function placePoint(el, spec, x0, y0, x1, y1) {
+  const [a, b] = inCard(spec, x0, y0);
+  const [c, d] = inCard(spec, x1, y1);
+  Object.assign(el.style, { left: a + 'px', top: b + 'px', width: (c - a) + 'px', height: (d - b) + 'px' });
+}
+
+// ---- One-time layout (fixed geometry; nothing here depends on the frame) ----
+// Opening: a flat-lay that fills the width, laid out like the app (tee top left, jeans under it, jacket and
+// sneakers to the right). Impacts: the tee has landed on frame 0, then 8, 15 and 23.
+const OUTFIT = {
+  tee: { x: 318, y: 772, size: 520, r: -3, impact: -10 },
+  jacket: { x: 782, y: 820, size: 470, r: 3, impact: 8 },
+  jeans: { x: 322, y: 1172, size: 520, r: 1.5, impact: 15 },
+  sneakers: { x: 778, y: 1262, size: 420, r: -4, impact: 23 },
+};
+// The print and the jacket inside it.
+const PRINT = { cx: 540, top: 560, w: 760, photoH: 720 * 876 / 660, r: -4 };
+PRINT.h = 20 + PRINT.photoH + 64;
+PRINT.cy = PRINT.top + PRINT.h / 2;
+const STUDIO = { x: 540, y: 1000, size: 780, r: 0, impact: 90 };
+// End card: the outfit again, as decoration along the bottom, below the safe area.
+const END_PIECES = {
+  endTee: { x: 190, y: 1500, size: 360, r: -8, impact: 382 },
+  endJeans: { x: 432, y: 1580, size: 420, r: 4, impact: 390 },
+  endJacket: { x: 680, y: 1480, size: 350, r: 6, impact: 397 },
+  endSneakers: { x: 900, y: 1600, size: 330, r: -6, impact: 405 },
+};
+
+let refs = {};
+let ready = false;
+
+// The hand-drawn underline is laid out in real pixels (a stretched viewBox would make the stroke uneven
+// and break the draw-on dash).
+function layoutUnderline(hl, seed) {
+  const svg = hl.querySelector('.underline');
+  const w = hl.offsetWidth * 1.04, h = 40;
+  svg.style.left = (-hl.offsetWidth * 0.02) + 'px';
+  svg.style.top = (hl.offsetHeight * 0.86) + 'px';
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const rnd = mulberry32(seed);
+  const y0 = 16 + rnd() * 4, y1 = 10 + rnd() * 6, y2 = 18 + rnd() * 4, y3 = 8 + rnd() * 4;
+  svg.querySelector('path').setAttribute('d',
+    `M4 ${y0.toFixed(1)} C ${(w * 0.25).toFixed(1)} ${(y1 + 6).toFixed(1)}, ${(w * 0.45).toFixed(1)} ${y1.toFixed(1)}, ` +
+    `${(w * 0.6).toFixed(1)} ${y2.toFixed(1)} S ${(w * 0.9).toFixed(1)} ${(y3 + 4).toFixed(1)}, ${(w - 4).toFixed(1)} ${y3.toFixed(1)}`);
+}
+
+function setup() {
+  paintGrain();
+  layoutUnderline(byId('h1a').querySelector('.hl'), 11);
+  layoutUnderline(byId('h1b').querySelector('.hl'), 12);
+
+  // Today: the weather card sits at x 60-1255, y 468-705 in today.png.
+  layoutCard(TODAY, byId('todayWrap'), byId('todayCard'), [byId('todayImg')], byId('todayOverlay'));
+  const [wx0, wy0] = inCard(TODAY, 60, 468);
+  const [wx1, wy1] = inCard(TODAY, 1255, 705);
+  byId('weatherLoop').setAttribute('d',
+    // A touch narrower than the weather card, so with the push-in (1.06) the pen stays inside x 65-1015.
+    loopPath((wx0 + wx1) / 2, (wy0 + wy1) / 2, 404, (wy1 - wy0) / 2 + 26, 7));
+  placePoint(byId('pointWeather'), TODAY, 60, 468, 1255, 705);
+
+  // The row: Swap on the top's row in outfit-before.png (x 986-1211, y 1973-2090), and the rust polo's tile
+  // in outfit-choices.png (x 776-1024, y 2231-2480).
+  layoutCard(ROW, byId('rowWrap'), byId('rowCard'), [byId('rowBefore'), byId('rowChoices')], byId('rowOverlay'));
+  placePoint(byId('pointSwap'), ROW, 986, 1973, 1211, 2090);
+  placePoint(byId('pointPolo'), ROW, 776, 2231, 1024, 2480);
+  const ro = byId('rowOverlay');
+  const [sx, sy] = inCard(ROW, 1098, 2032);
+  const [px, py] = inCard(ROW, 900, 2356);
+  refs.swapRing = svgEl(ro, 'circle', { class: 'mark', cx: sx, cy: sy, r: 70, 'stroke-width': 8 });
+  refs.swapRing2 = svgEl(ro, 'circle', { class: 'mark', cx: sx, cy: sy, r: 70, 'stroke-width': 6 });
+  refs.poloRing = svgEl(ro, 'circle', { class: 'mark', cx: px, cy: py, r: 100, 'stroke-width': 8 });
+  refs.poloRing2 = svgEl(ro, 'circle', { class: 'mark', cx: px, cy: py, r: 100, 'stroke-width': 6 });
+
+  // The collage: the top's place is x 222-612, y 534-890 in both outfit captures.
+  layoutCard(COLLAGE, byId('collageWrap'), byId('collageCard'),
+    [byId('collageBefore'), byId('collageAfter')], byId('collageOverlay'));
+  // The whole top, collar to hem: the polo reaches y 521-908, the tee a little less.
+  placePoint(byId('pointTop'), COLLAGE, 222, 521, 612, 908);
+  const [tx, ty] = inCard(COLLAGE, 417, 712);
+  refs.topBurst = { x: tx, y: ty };
+
+  const print = byId('print');
+  print.style.width = PRINT.w + 'px';
+  print.style.height = PRINT.h + 'px';
+
+  // End card geometry. About 300x100 px is left free under the store line (y 1000-1100) for Apple's badge.
+  byId('endNameLine').style.top = '632px';
+  byId('endTagLine').style.top = '818px';
+  byId('endStoreLine').style.top = '936px';
+  byId('endLegalLine').style.top = '1192px';
+}
+
+// ---- Wipes: each cut brings the next paper across on a slight diagonal, in three poses ----
+const WIPE_POSES = [0.3, 0.6, 0.88];
+const WIPE_LEAN = 240;   // how much further the top edge is than the bottom edge, in px
+function wipeEdge(f, cut) {
+  const k = poseIndex(f, cut);
+  if (k >= WIPE_POSES.length) return null;
+  return WIPE_POSES[k] * (1080 + WIPE_LEAN) - WIPE_LEAN / 2;   // the edge's x at mid-height
+}
+
+function sceneOf(f) {
+  let s = 1;
+  for (let i = 0; i < CUTS.length; i++) if (f >= CUTS[i]) s = i + 1;
+  return s;
+}
+
+// ---- The frame function ----
+// prevScene/prevFrame override what shows under a wipe (the 6 s cut wipes from the opening to the end card).
+function renderFrame(frame, variant, prevScene, prevFrame) {
+  if (!ready) throw new Error('renderFrame was called before the page was ready (fonts and pictures loaded).');
+  const f = frame;
+  const scene = sceneOf(f);
+  const cut = CUTS[scene - 1];
+  const edge = scene > 1 ? wipeEdge(f, cut) : null;
+  const under = edge === null ? null : (prevScene || scene - 1);
+
+  for (let i = 1; i <= 5; i++) {
+    const el = byId('s' + i);
+    show(el, i === scene || i === under);
+    el.style.zIndex = i === scene ? '2' : '1';
+    el.style.clipPath = '';
+  }
+  const shadow = byId('wipeShadow');
+  if (under !== null) {
+    const top = edge + WIPE_LEAN / 2, bottom = edge - WIPE_LEAN / 2;
+    byId('s' + scene).style.clipPath = `polygon(0px 0px, ${top}px 0px, ${bottom}px 1920px, 0px 1920px)`;
+    shadow.style.display = '';
+    shadow.style.transform = `translateX(${edge}px) skewX(${(-Math.atan(WIPE_LEAN / 1920) * 180 / Math.PI).toFixed(3)}deg)`;
+    renderScene(under, prevFrame !== undefined ? prevFrame : cut - 1, variant);
+  } else {
+    shadow.style.display = 'none';
+  }
+  renderScene(scene, f, variant);
+}
+
+function renderScene(scene, f, variant) {
+  if (scene === 1) renderOpening(f, variant);
+  if (scene === 2) renderPhoto(f);
+  if (scene === 3) renderToday(f);
+  if (scene === 4) renderSwap(f);
+  if (scene === 5) renderEnd(f);
+}
+
+// Words land with a two-pose drop, so they arrive with the cut-outs' stop-motion feel. A beat's headline
+// arrives once its wipe has finished: arriving with the wipe, the old and new headlines were spliced into
+// fragments along the paper's edge ("It stalready own").
+const WORDS_AFTER_WIPE = 6;
+function wordsIn(el, f, start) {
+  if (f < start) { visible(el, false); return; }
+  visible(el, true);
+  el.style.transform = `translateY(${poseIndex(f, start) === 0 ? 14 : 0}px)`;
+}
+
+function renderOpening(f, variant) {
+  const hA = byId('h1a'), hB = byId('h1b');
+  show(hA, variant !== 'b');
+  show(hB, variant === 'b');
+  const h = variant === 'b' ? hB : hA;
+  const path = h.querySelector('.underline path');
+  path.style.strokeDasharray = '1';
+  path.style.strokeDashoffset = String(1 - easeOut((f - 30) / 13));
+  visible(h.querySelector('.underline'), f >= 30);
+
+  for (const id of Object.keys(OUTFIT)) slapCut(byId(id), OUTFIT[id], slapAt(f, OUTFIT[id].impact));
+  // In the gaps around the flat-lay, where they can be seen whole.
+  drawBurst(byId('burst1'), f, 30, [
+    { x: 175, y: 1150, inner: 24, outer: 100, n: 3, a: Math.PI * 0.84, spread: Math.PI * 0.32 },
+    { x: 960, y: 1110, inner: 24, outer: 84, n: 3, a: -Math.PI * 0.08, spread: Math.PI * 0.32 },
+    { x: 560, y: 1420, inner: 24, outer: 100, n: 3, a: Math.PI * 0.34, spread: Math.PI * 0.32 },
+  ]);
+}
+
+function renderPhoto(f) {
+  wordsIn(byId('h2'), f, 60 + WORDS_AFTER_WIPE);
+  const print = byId('print');
+  // From 84 the print is whisked off to the right in stepped poses, gone before the cut-out hits at 90.
+  const WHISK = [
+    { dx: 14, dy: 12, r: -2, s: 1.02 },
+    { dx: 420, dy: 50, r: 9, s: 1.0 },
+  ];
+  const k = poseIndex(f, 84);
+  if (f < 84) {
+    show(print, true);
+    place(print, PRINT.cx, PRINT.cy, PRINT.w, PRINT.h, PRINT.r, 1);
+  } else if (k < WHISK.length) {
+    const w = WHISK[k];
+    show(print, true);
+    place(print, PRINT.cx + w.dx, PRINT.cy + w.dy, PRINT.w, PRINT.h, PRINT.r + w.r, w.s);
+  } else {
+    show(print, false);
+  }
+  slapCut(byId('studio'), STUDIO, slapAt(f, STUDIO.impact));
+  drawBurst(byId('burst2'), f, 90, [
+    { x: 150, y: 700, inner: 36, outer: 140, n: 3, a: Math.PI * 1.02, spread: Math.PI * 0.42 },
+    { x: 930, y: 700, inner: 36, outer: 140, n: 3, a: -Math.PI * 0.44, spread: Math.PI * 0.42 },
+    { x: 140, y: 1300, inner: 36, outer: 130, n: 3, a: Math.PI * 0.6, spread: Math.PI * 0.4 },
+    { x: 940, y: 1300, inner: 36, outer: 130, n: 3, a: 0, spread: Math.PI * 0.4 },
+  ], 10);
+}
+
+function renderToday(f) {
+  wordsIn(byId('h3'), f, 135 + WORDS_AFTER_WIPE);
+  wordsIn(byId('short3'), f, 135 + WORDS_AFTER_WIPE);
+  const rise = cardRise(f, 135);
+  // After it lands, a slow smooth push-in (the camera, not the paper, so it is not stepped).
+  const push = lerp(1.0, 1.06, easeInOut((f - 141) / (239 - 141)));
+  byId('todayWrap').style.transform = `translateY(${rise.dy}px) rotate(${rise.r}deg) scale(${push})`;
+  const loop = byId('weatherLoop');
+  loop.style.strokeDasharray = '1';
+  loop.style.strokeDashoffset = String(1 - easeInOut((f - 165) / 18));
+  visible(loop, f >= 165);
+  visible(byId('pointWeather'), f >= 165);
+}
+
+function ring(el, f, start, r0, r1) {
+  // A tap ring: grows and fades over five poses (ten frames).
+  const k = poseIndex(f, start);
+  if (f < start || k > 4) { visible(el, false); return; }
+  const t = k / 4;
+  visible(el, true);
+  el.setAttribute('r', lerp(r0, r1, t).toFixed(1));
+  el.style.opacity = String(1 - 0.8 * t);
+}
+
+function renderSwap(f) {
+  // The row (240-284): Swap is tapped, the other tops appear, the rust polo is tapped.
+  wordsIn(byId('h4'), f, 240 + WORDS_AFTER_WIPE);
+  wordsIn(byId('short4'), f, 240 + WORDS_AFTER_WIPE);
+  const rowWrap = byId('rowWrap');
+  show(rowWrap, f < 285);
+  const rise = cardRise(f, 240);
+  rowWrap.style.transform = `translateY(${rise.dy}px) rotate(${rise.r}deg)`;
+  show(byId('rowBefore'), f < 262);
+  show(byId('rowChoices'), f >= 262);
+  // The Swap rings stop when the capture changes at 262: that button then reads "Close".
+  ring(refs.swapRing, f < 262 ? f : -1, 255, 70, 104);
+  ring(refs.swapRing2, f < 262 ? f : -1, 259, 70, 104);
+  ring(refs.poloRing, f, 270, 100, 134);
+  ring(refs.poloRing2, f, 274, 100, 134);
+  visible(byId('pointSwap'), f >= 248 && f < 262);
+  // The polo is the point until the collage card's first pose covers it at 283.
+  visible(byId('pointPolo'), f >= 262 && f < 283);
+
+  // The collage (285-344): lands on the row, then the top changes to the polo at 300.
+  const cw = byId('collageWrap');
+  const k = poseIndex(f, 283);
+  if (f < 283) {
+    show(cw, false);
+  } else {
+    show(cw, true);
+    const p = CARD_SLAP[Math.min(CARD_SLAP.length - 1, k)];
+    cw.style.transform = `rotate(${p.r}deg) scale(${p.s})`;
+  }
+  show(byId('collageBefore'), f < 300);
+  show(byId('collageAfter'), f >= 300);
+  visible(byId('pointTop'), f >= 292);
+  const b = refs.topBurst;
+  // Out to the left only: upwards they would run into the headline, rightwards onto the jacket.
+  drawBurst(byId('collageOverlay'), f, 300, [
+    { x: b.x, y: b.y, inner: 160, outer: 215, n: 4, a: Math.PI * 0.8, spread: Math.PI * 0.4 },
+  ], 8);
+}
+
+function renderEnd(f) {
+  const logo = byId('logo');
+  // The logo hits at 352, the first beat-aligned frame after the wipe has cleared (an impact under the
+  // wipe was never seen). Centred low enough that its big tilted first pose stays inside the safe area.
+  const pose = slapAt(f, 352);
+  if (!pose) {
+    show(logo, false);
+  } else {
+    show(logo, true);
+    place(logo, 540, 462, 260, 260, pose.r, pose.s);
+  }
+  wordsIn(byId('endNameLine'), f, 360);
+  wordsIn(byId('endTagLine'), f, 367);
+  wordsIn(byId('endStoreLine'), f, 375);
+  wordsIn(byId('endLegalLine'), f, 375);
+  for (const id of Object.keys(END_PIECES)) slapCut(byId(id), END_PIECES[id], slapAt(f, END_PIECES[id].impact));
+}
+
+// ---- Variants: which master frame each output frame shows ----
+function sourceFrame(variant, f) {
+  if (variant === 'short') {
+    if (f < SHORT_HOLD_END) return { frame: Math.min(f, 59), variant: SHORT_OPENING };
+    // The end card, wiping in over the held opening (the same opening, so its headline is the same).
+    return { frame: END_START + (f - SHORT_HOLD_END), variant: SHORT_OPENING, prevScene: 1, prevFrame: 59 };
+  }
+  return { frame: f, variant };
+}
+function renderOutputFrame(variant, f) {
+  const s = sourceFrame(variant, f);
+  renderFrame(s.frame, s.variant, s.prevScene, s.prevFrame);
+  return s;
+}
+
+// ---- Safe-area and cover measurement, used by check.js ----
+function isShown(el) {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+  }
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+function shownPoint(el) {
+  // Points are invisible by design; they count while their own visibility is on and their scene shows.
+  if (getComputedStyle(el).visibility !== 'visible') return false;
+  for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+    if (getComputedStyle(e).display === 'none') return false;
+  }
+  return true;
+}
+function sceneId(el) { const s = el.closest('.scene'); return s ? s.id : ''; }
+function overlap(a, b, tol) {
+  const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return ox > tol && oy > tol;
+}
+function safeProblems() {
+  const tol = 0.5;
+  const items = [...document.querySelectorAll('[data-safe]')]
+    .filter(el => (el.dataset.safe === 'point' ? shownPoint(el) : isShown(el)))
+    .map(el => ({ name: el.id, kind: el.dataset.safe, scene: sceneId(el), r: el.getBoundingClientRect() }));
+  const covers = [...document.querySelectorAll('[data-cover]')].filter(isShown)
+    .map(el => ({ name: el.dataset.cover, scene: sceneId(el), r: el.getBoundingClientRect() }));
+  const out = [];
+  for (const it of items) {
+    const r = it.r;
+    if (r.left < SAFE.left - tol || r.top < SAFE.top - tol || r.right > SAFE.right + tol || r.bottom > SAFE.bottom + tol) {
+      out.push(`"${it.name}" leaves the safe area: x ${r.left.toFixed(0)}-${r.right.toFixed(0)}, y ${r.top.toFixed(0)}-${r.bottom.toFixed(0)}`);
+    }
+  }
+  // Only things on the same paper are compared: during a wipe the new paper covers the old one whole.
+  const texts = items.filter(i => i.kind === 'text');
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      if (texts[i].scene === texts[j].scene && overlap(texts[i].r, texts[j].r, tol)) {
+        out.push(`"${texts[i].name}" overlaps "${texts[j].name}"`);
+      }
+    }
+    for (const c of covers) {
+      if (c.scene === texts[i].scene && overlap(texts[i].r, c.r, tol)) {
+        out.push(`"${texts[i].name}" is covered by picture "${c.name}"`);
+      }
+    }
+  }
+  return out;
+}
+
+window.TIMELINE = { FPS, TOTAL, SHORT_TOTAL, SAFE };
+window.renderFrame = renderFrame;
+window.renderOutputFrame = renderOutputFrame;
+window.sourceFrame = sourceFrame;
+window.safeProblems = safeProblems;
+
+// Ready once fonts and every picture are decoded; render.js waits on this before the first frame.
+window.adReady = (async () => {
+  document.querySelectorAll('.cut[data-src]').forEach(buildCut);
+  await document.fonts.load('500 114px AdSerif');
+  await document.fonts.load('600 40px AdSans');
+  await document.fonts.ready;
+  const imgs = [...document.images];
+  await Promise.all(imgs.map(img => img.decode().catch(() => { throw new Error('Image failed to load: ' + img.src); })));
+  for (const img of imgs) if (!img.naturalWidth) throw new Error('Image failed to load: ' + img.src);
+  const faces = [...document.fonts].filter(ff => ff.family.includes('AdSerif') || ff.family.includes('AdSans'));
+  if (faces.length !== 2 || faces.some(ff => ff.status !== 'loaded')) {
+    throw new Error('Fonts failed to load from node_modules');
+  }
+  setup();
+  ready = true;
+  renderFrame(0, 'a');
+  return true;
+})();
+</script>
+</body>
+</html>
