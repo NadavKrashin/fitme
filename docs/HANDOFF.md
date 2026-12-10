@@ -2171,8 +2171,12 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Nadav's steps:** approve the production deploy in GitHub Actions once the checks are green; in App Store
   Connect add the "Other Diagnostic Data" row to App Privacy ([APP_PRIVACY.md](APP_PRIVACY.md)), make version
   1.0.2, pick the build, paste "What's New" from [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md), submit.
-- **Not verified:** the Release build on a phone; whether Apple's processing mail brings a warning; what App
-  Review says. Not done yet (Nadav's): the App Privacy row, the version page, submitting.
+- **Submitted for review (Nadav, 2026-12-10):** he added the "Other Diagnostic Data" row to App Privacy, made
+  version 1.0.2 with build 185, pasted "What's New", the description's last section and the App Review notes, and
+  submitted.
+- **Not verified:** the Release build on a phone; whether Apple's processing mail brought a warning; what App
+  Review says. Once it is live: check the store page shows 1.0.2, and that the phone with the brown jacket lists
+  it as brown after updating.
 
 ## The pipeline: β uploads alongside the checks (2026-12-10)
 
