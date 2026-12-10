@@ -120,6 +120,7 @@ struct StoreUpgradeStudioTests {
         #expect(draft.studioResent == true, "a drawing sent again at launch stays marked on disk")
         #expect(draft.attempt?.id == "0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C")
         #expect(record.studioAttempt == "not an attempt this build can read" && record.attempt == nil)
+        #expect(record.phoneColors == [StoredColor(ItemColor(hex: "#6F8FB8"))])
     }
 
     /// In its own scope so the container is closed before the store is opened again.
@@ -138,6 +139,7 @@ struct StoreUpgradeStudioTests {
         record.studioResent = false
         draft.studioAttempt = #"{"id":"0E6A41C2-6D8B-4A55-9C1E-2B7D3F4A5B6C","background":"white"}"#
         record.studioAttempt = "not an attempt this build can read"
+        record.phoneColors = [StoredColor(ItemColor(hex: "#6F8FB8"))]
         container.mainContext.insert(record)
         container.mainContext.insert(draft)
         try container.mainContext.save()
@@ -174,6 +176,7 @@ struct StoreUpgradeStudioTests {
         #expect(record.studioFailure == nil && draft.studioFailure == nil)
         #expect(record.studioResent == nil && draft.studioResent == nil)
         #expect(record.studioAttempt == nil && draft.studioAttempt == nil)
+        #expect(record.phoneColors == nil && draft.phoneColors == nil)
 
         record.acceptStudio(Data("studio".utf8))
         draft.studioState = .failed

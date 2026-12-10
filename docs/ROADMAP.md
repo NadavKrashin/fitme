@@ -279,7 +279,8 @@ From his own first run of the App Store app.
 - [x] The server holds a drawing the phone didn't confirm, 24 hours: proxy half, on staging only
 - [x] The hold's proxy half on production (2026-12-10)
 - [x] The app half of the hold (attempt id, receipt, asking again); in the β build, not in an App Store release
-- [ ] A piece's colors from its studio photo (the brown jacket filed under blue: worn photos mix in other clothes)
+- [x] A piece's colors from its studio photo (the brown jacket filed under blue: worn photos mix in other clothes)
+- [ ] Colors for worn pieces without a studio photo, and shoes seen from above: ask Claude for them at tagging
 - [ ] Usage totals (Nadav: "Totals only"): per-day counts in the proxy, `make usage` prints them
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks

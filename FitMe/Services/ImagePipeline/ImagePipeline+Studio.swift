@@ -45,6 +45,22 @@ extension ImagePipeline {
         try Self.readStudio(image, against: reference, background: background).cutout.get()
     }
 
+    @concurrent
+    func colors(ofCutout cutout: Data) async -> [ItemColor] {
+        Self.colors(ofCutout: cutout)
+    }
+
+    /// With the sampler and extractor a phone cutout's colors are measured with (`cutOut`), so a studio photo's
+    /// colors read like any piece's.
+    static func colors(ofCutout cutout: Data) -> [ItemColor] {
+        do {
+            return try ColorExtractor.dominantColors(in: samplePixels(of: decode(cutout), onlyOpaque: true))
+        } catch {
+            Logger.studio.error("A studio photo couldn't be read to measure its colors: \(String(describing: error))")
+            return []
+        }
+    }
+
     static func readStudio(
         _ image: Data,
         against reference: StudioReference,

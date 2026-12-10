@@ -89,6 +89,10 @@ final class StudioPhotoMaker {
         let attempt: String
         /// Nil when no studio photo came of it.
         var cutout: Data?
+        /// The cut-out's colors, measured off the main thread; empty when nothing was found. Measured for every kept
+        /// drawing: whether the piece is judged by its metal is decided when it lands (`takeStudioColors`), as the
+        /// owner may set the metal while it's drawn.
+        var colors: [ItemColor] = []
         /// A crop the face detector didn't clear: it was never sent, and may never be.
         var mayNotBeSent = false
         /// Why no studio photo came of it, when the app can tell.
@@ -296,6 +300,7 @@ final class StudioPhotoMaker {
             holder.dropStudioSource()
         } else if let cutout = outcome.cutout {
             holder.acceptStudio(cutout)
+            holder.takeStudioColors(outcome.colors)
         } else {
             holder.failStudio(outcome.failure, keepingAttempt: outcome.keepsAttempt)
         }
@@ -334,7 +339,7 @@ final class StudioPhotoMaker {
         }
     }
 
-    private static func holder(id: String, in context: ModelContext) throws -> (any StudioPhotoHolding)? {
+    static func holder(id: String, in context: ModelContext) throws -> (any StudioPhotoHolding)? {
         if let draft = try context.fetch(FetchDescriptor<CaptureDraft>(predicate: #Predicate { $0.draftID == id }))
             .first {
             return draft

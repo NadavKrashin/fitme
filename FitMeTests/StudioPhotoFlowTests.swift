@@ -48,7 +48,7 @@ struct StudioPhotoFlowTests {
         #expect(draft.studioCutout == studioPhoto)
         #expect(draft.originalCutout == phone)
         #expect(draft.isShowingStudio)
-        // Tags and colors stay the phone's.
+        // Tags stay the phone's; so do the colors, as this fake drawing has no pixels to measure.
         #expect(draft.proposedItem.colors.first?.hex == "#1F2A44")
         let request = try #require(studio.requests.first)
         #expect(request.sourceJPEG == Data("source".utf8) + Data([1]))

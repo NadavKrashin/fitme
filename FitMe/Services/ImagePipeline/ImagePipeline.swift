@@ -39,6 +39,9 @@ protocol PhotoProcessing: Sendable {
         async throws -> Data
     /// Whether a crop of the photo may be sent: the face detector answered for its pixels and found no face.
     func isFaceFree(crop: Data) async -> Bool
+    /// A cut-out piece's colors (a transparent PNG, like `studioCutout`), measured as a phone cutout's are. Empty
+    /// when it can't be read or shows nothing.
+    func colors(ofCutout cutout: Data) async -> [ItemColor]
 }
 
 enum ImagePipelineError: Error {

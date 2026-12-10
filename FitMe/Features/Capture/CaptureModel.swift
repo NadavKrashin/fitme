@@ -43,11 +43,11 @@ final class CaptureModel {
     /// What the last import skipped, if anything (duplicates, unreadable photos).
     private(set) var lastImportNote: String?
 
-    private let processor: any PhotoProcessing
+    let processor: any PhotoProcessing
     private let tagger: any TaggingService
     private let studio: StudioPhotoMaker
     private let transport: any HTTPTransport
-    private let context: ModelContext
+    let context: ModelContext
 
     /// - Parameters:
     ///   - studio: Nil when this build can't make studio photos.
@@ -112,7 +112,8 @@ final class CaptureModel {
         await process(drafts)
     }
 
-    /// At launch: picks up drafts left mid-processing by the last run, and sends again the studio photos it lost.
+    /// At launch: picks up drafts left mid-processing by the last run, sends again the studio photos it lost, and
+    /// gives pieces whose studio photo was kept before its colors counted those colors.
     /// Runs once per launch, however often it's called (SwiftUI starts a view's task again when it reappears).
     func resumePending() async {
         guard !hasResumed else { return }
@@ -122,8 +123,10 @@ final class CaptureModel {
         let drafts = (try? context.fetch(FetchDescriptor<CaptureDraft>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
         let lost = studio.lostJobs(drafts: drafts)
         async let resent: Void = studio.draw(lost)
+        async let repaired: Void = repairColorsFromStudioPhotos()
         await process(drafts.filter { $0.status == .processing })
         await resent
+        await repaired
     }
 
     func retry(_ draft: CaptureDraft) async {
@@ -137,6 +140,9 @@ final class CaptureModel {
     /// A studio photo still being drawn lands on the closet piece when it arrives.
     func confirm(_ draft: CaptureDraft, as item: Item) {
         let record = ItemRecord(item: item, photo: draft.photo)
+        // The draft's colors, not the review screen's copy of them: a studio photo may have landed since the copy was
+        // made, and replaced them. No editor changes colors.
+        record.colors = draft.colors
         record.takeStudio(from: draft.studioPhotos)
         record.sourceFingerprint = draft.fingerprint
         record.brand = draft.brand

@@ -1,3 +1,4 @@
+import FitEngine
 import Foundation
 
 /// Where a piece's studio photo stands. Stored optional: nil is "not tried", which is what every piece added before
@@ -65,6 +66,15 @@ protocol StudioPhotoHolding: AnyObject {
     var studioResent: Bool? { get set }
     /// The current try's `StudioAttempt`, as JSON text; read through `attempt`.
     var studioAttempt: String? { get set }
+    /// The piece's colors, as measured from its photo.
+    var colors: [StoredColor] { get set }
+    /// The colors the phone measured, kept once a studio photo's replaced them; nil while the colors aren't a studio
+    /// photo's.
+    var phoneColors: [StoredColor]? { get set }
+    /// A watch or jewelry judged by its metal: its measured colors mean nothing (`Item.isJudgedByMetal`).
+    var isJudgedByMetal: Bool { get }
+    /// Set when the photo came from the piece's product page.
+    var productURL: URL? { get }
 }
 
 extension StudioPhotoHolding {
@@ -87,7 +97,8 @@ extension StudioPhotoHolding {
         originalCutout ?? cutout
     }
 
-    /// A new phone photo: whatever studio photo there was belongs to the old one, and so does its neckline.
+    /// A new phone photo: whatever studio photo there was belongs to the old one, and so do its neckline and the
+    /// colors measured from it (the caller sets the new photo's).
     func startStudio(
         phoneCutout: Data?,
         source: Data?,
@@ -105,6 +116,7 @@ extension StudioPhotoHolding {
         studioFailure = nil
         studioResent = nil
         studioAttempt = nil
+        phoneColors = nil
     }
 
     /// No studio photo came of it, with why, when the app can tell.
@@ -165,6 +177,17 @@ extension StudioPhotoHolding {
         studioAttempt = nil
     }
 
+    /// A kept studio photo's colors, measured from its cut-out: it shows the piece alone, where the phone's photo
+    /// may have held what was worn with it. The phone's are kept, once: a second studio photo doesn't replace them.
+    /// Nothing changes for an empty measurement or a piece judged by its metal.
+    func takeStudioColors(_ studio: [ItemColor]) {
+        guard !studio.isEmpty, !isJudgedByMetal else { return }
+        if phoneColors == nil {
+            phoneColors = colors
+        }
+        colors = studio.map(StoredColor.init)
+    }
+
     /// A source that may never be sent (a crop that may show a face): dropped, and no studio photo offered for it.
     func dropStudioSource() {
         studioSource = nil
@@ -194,6 +217,7 @@ extension StudioPhotoHolding {
         studioFailure = other.studioFailure
         studioResent = other.studioResent
         studioAttempt = other.studioAttempt
+        phoneColors = other.phoneColors
     }
 
     var studioPhotos: StudioPhotos {
@@ -207,7 +231,8 @@ extension StudioPhotoHolding {
             studioState: studioState,
             studioFailure: studioFailure,
             studioResent: studioResent,
-            studioAttempt: studioAttempt
+            studioAttempt: studioAttempt,
+            phoneColors: phoneColors
         )
     }
 }
@@ -224,4 +249,5 @@ struct StudioPhotos {
     let studioFailure: String?
     let studioResent: Bool?
     let studioAttempt: String?
+    let phoneColors: [StoredColor]?
 }

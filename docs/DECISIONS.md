@@ -5,6 +5,19 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: A kept studio photo gives the piece its colors (reverses "stored colors stay the phone's")
+
+- **Context:** a jacket photographed worn was stored with the colors of the clothes under it, filed under blue, and
+  scored as blue. On 2026-12-05 the phone's palette was kept because the studio's "wasn't reliably better". Since
+  then every kept drawing is judged the same piece by Claude, and dark colors got a hue name for display.
+- **Decision:** once a studio photo is kept, the piece's colors are measured from its cut-out, always (a "do the two
+  palettes disagree" test fires unpredictably: shading splits one phone color into several). The phone's palette is
+  kept in `phoneColors`, which also marks the colors as a studio photo's. They don't follow the Studio | Your photo
+  switch. Existing pieces are repaired once at launch. A shop photo's colors, and pieces judged by metal, are left
+  alone.
+- **Not chosen:** asking Claude for color families at tagging (it would also fix worn pieces with no studio photo
+  and shoes seen from above; a prompt and schema change, for later); an editor for colors.
+
 ### 2026-12-10: Each try at a studio photo has an attempt, kept until the proxy has answered for it
 
 - **Context:** the app half of the hold. The proxy draws an attempt once and refuses it with other inputs.

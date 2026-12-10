@@ -205,6 +205,8 @@ struct DraftReviewView: View {
             .background(Theme.canvas)
         }
         .toast(toast) { toast = nil }
+        // A studio photo kept while the screen is open brings its colors; Add to closet takes the draft's anyway.
+        .onChange(of: draft.colors) { editable.item.colors = draft.proposedItem.colors }
         .sheet(isPresented: $isFindingOnline) {
             FindOnlineView(
                 brand: draft.brand,

@@ -42,6 +42,8 @@ final class ItemRecord: StudioPhotoHolding {
     var studioResent: Bool?
     /// `StudioAttempt` as JSON text (see `StudioPhotoHolding.attempt`).
     var studioAttempt: String?
+    /// The colors the phone measured, kept once a studio photo's replace them (`StudioPhotoHolding.phoneColors`).
+    var phoneColors: [StoredColor]?
     /// SHA-256 of the photo this item was created from, so adding the same photo again is skipped.
     var sourceFingerprint: String?
     /// Set when the item was matched to its product page online.
@@ -87,6 +89,18 @@ final class ItemRecord: StudioPhotoHolding {
         fabric = item.fabric
         metal = item.metal
         isAvailable = item.isAvailable
+    }
+
+    /// An editor's copy written back: the owner's edits, with the colors as they are now. No editor changes colors,
+    /// and a studio photo that landed while the editor was open replaced them after the copy was made.
+    func applyEdits(_ item: Item) {
+        var edited = item
+        edited.colors = self.item.colors
+        update(from: edited)
+    }
+
+    var isJudgedByMetal: Bool {
+        item.isJudgedByMetal
     }
 
     /// Everything a product photo replaces, so it can be put back.

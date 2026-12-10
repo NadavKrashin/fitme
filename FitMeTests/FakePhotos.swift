@@ -13,6 +13,11 @@ struct FakePhotoProcessor: PhotoProcessing {
     var isTooClose = false
     /// The face detector found a face in a crop, or didn't answer.
     var cropMayShowFace = false
+    /// What a kept studio photo is cut out as, when a test needs real pixels to measure; otherwise "studio" and the
+    /// drawing, which measures as no colors.
+    var studioImage: Data?
+    /// Runs while a cut-out's colors are measured, so a test can change the piece meanwhile.
+    var whileMeasuring: (@Sendable () async -> Void)?
     /// How many studio photos were cut out, shared by copies of this fake.
     let studioCutouts = OSAllocatedUnfairLock(initialState: 0)
     /// The crops looked at for faces, shared by copies of this fake.
@@ -57,7 +62,13 @@ struct FakePhotoProcessor: PhotoProcessing {
         if rejectsStudio {
             throw StudioPhotoError.noPiece
         }
-        return Data("studio".utf8) + image
+        return studioImage ?? Data("studio".utf8) + image
+    }
+
+    /// Measured for real, by the pipeline's own code.
+    func colors(ofCutout cutout: Data) async -> [ItemColor] {
+        await whileMeasuring?()
+        return ImagePipeline.colors(ofCutout: cutout)
     }
 
     func isFaceFree(crop: Data) async -> Bool {

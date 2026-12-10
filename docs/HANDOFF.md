@@ -2150,6 +2150,38 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## A piece's colors come from its studio photo (2026-12-10)
+
+- **The bug** (Nadav's recording): a "Brown leather biker jacket" showed three blue swatches and sat under the
+  closet's "Denim blue" filter. He confirmed it was photographed worn. `ImagePipeline.cutOut` measures colors over
+  everything lifted inside the piece's box, so the cami and jeans worn with it were measured too. The engine scored
+  outfits with those colors as well.
+- **What changed** ([DECISIONS.md](DECISIONS.md), 2026-12-10): a kept studio photo's cut-out is measured
+  (`ImagePipeline.colors(ofCutout:)`, the ordinary sampler and extractor) and becomes the piece's colors in
+  `StudioPhotoMaker.land`; the phone's palette is kept in the new `phoneColors`. Pieces that already had a studio
+  photo are re-measured once at launch (`CaptureModel.repairColorsFromStudioPhotos`: no `phoneColors`, no
+  `productURL`, not judged by metal; all measured first, then written together). `ItemDetailView` writes back
+  through `ItemRecord.applyEdits`, and `confirm` takes the draft's colors, so a copy made before the drawing landed
+  can't put the old palette back. Insights' task key includes colors.
+- **How it was made:** planned with Codex, written by the builder tests first, reviewed here line by line and by
+  Codex. Fixed after review: the repair applies its writes together (Today would otherwise search once per piece);
+  a draft added to the closet while it was measured is found again by id; every kept cut-out is measured and the
+  metal rule is decided when it lands.
+- **Checked:** `make lint test` and `make verify-release` on the final code. In the Simulator, the launch repair on
+  the test closet's five kept studio photos: the trench coat went from three beiges to one main beige, both denim
+  jackets stayed blue, the black skirt black; run again on the final build after putting two pieces back.
+- **Not verified:** the jacket itself (her closet isn't here); a drawing landing live with its colors (unit tests
+  only; the Simulator check was the launch repair); the Colors row updating while a piece's screen is open; a real
+  iPhone.
+- **Known, left alone:**
+  - Shoes seen from above measure their insoles: the black ballet flats came out brown first, from the studio photo
+    as from the phone's. Pixel measuring can't tell; asking Claude for the colors at tagging would.
+  - A piece photographed worn that has no studio photo keeps its mixed colors.
+  - Learned color pairings stay under the families a piece had when an outfit was liked or worn; taking a like or a
+    wear back afterwards subtracts from the new families. The same already happens after a shop photo. Nadav: this
+    closet is new and nothing was liked yet.
+  - A second "Make a studio photo" now picks its background from the studio colors.
+
 ## The hold, app half: a studio photo that didn't arrive is asked for again, not redrawn (2026-12-10)
 
 - **What changed** ([DECISIONS.md](DECISIONS.md), 2026-12-10): each try carries an attempt (`StudioAttempt`, stored
@@ -2179,14 +2211,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   progress. Only the proxy receives the repeats. The privacy texts say the photo may be sent again without a tap.
 - **Release order:** the proxy half is already on production, so an app build with this can ship. Nothing here is in
   an App Store release yet; it reaches the β build with this push.
-- **Next for the builder, briefs written and checked with Codex, in the session's scratchpad (not the repo):**
-  1. **A piece's colors from its studio photo.** Nadav's recording: a "Brown leather biker jacket" with three blue
-     swatches, listed under "Denim blue". He confirmed it was photographed worn. Cause: `ImagePipeline.cutOut`
-     measures colors over everything lifted inside the piece's box, so other clothes are mixed in. Plan: when a
-     studio photo is kept, measure the colors from its cut-out and keep the phone's palette in a new `phoneColors`;
-     repair existing pieces once at launch; stop `ItemDetailView` and the draft review writing a stale palette back;
-     add colors to Insights' task key. This reverses "stored colors stay the phone's" (2026-12-05); log it.
-  2. **Usage totals** (below).
+- **Next for the builder:** usage totals (in the proxy section below). Its brief is in the session's scratchpad, not
+  the repo.
 
 ## The server holds a studio photo the phone didn't confirm: proxy half (2026-12-10)
 

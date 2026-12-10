@@ -120,11 +120,13 @@ extension StudioPhotoMaker {
         var outcome = Outcome(job)
         outcome.replied = true
         do {
-            outcome.cutout = try await processor.studioCutout(
+            let cutout = try await processor.studioCutout(
                 from: drawing.accepted(),
                 against: job.reference,
                 background: job.request.background
             )
+            outcome.cutout = cutout
+            outcome.colors = await processor.colors(ofCutout: cutout)
         } catch {
             Logger.studio.notice("No studio photo: \(reason(for: error), privacy: .public)")
             outcome.failure = failure(for: error)

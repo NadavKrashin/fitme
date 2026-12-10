@@ -47,7 +47,7 @@ struct InsightsView: View {
         .sheet(item: $openGap) { gap in
             GapExamplesView(gap: gap, wardrobe: Wardrobe(chosen: wardrobe), closetImage: { recordsByID[$0]?.cutout })
         }
-        .task(id: AnalysisKey(itemIDs: records.map(\.itemID), wardrobe: wardrobe)) {
+        .task(id: InsightsAnalysisKey(records: records, wardrobe: wardrobe)) {
             let model = model ?? dependencies.makeInsightsModel()
             self.model = model
             await model.analyze(records.map(\.item), wardrobe: wardrobe)
@@ -56,12 +56,6 @@ struct InsightsView: View {
 
     private var wardrobe: Wardrobe? {
         profiles.first?.profile.preferences.wardrobe
-    }
-
-    /// What the insights are worked out from: the closet's pieces and whose clothes they are.
-    private struct AnalysisKey: Equatable {
-        let itemIDs: [String]
-        let wardrobe: Wardrobe?
     }
 
     // MARK: Closet
@@ -210,3 +204,17 @@ private struct ItemLinkRow: View {
     .modelContainer(PreviewData.container)
 }
 #endif
+
+/// What the insights are worked out from: the closet's pieces and whose clothes they are.
+/// Colors included: a studio photo kept, or measured at launch, changes a piece's colors and nothing else.
+struct InsightsAnalysisKey: Equatable {
+    let itemIDs: [String]
+    let colors: [[StoredColor]]
+    let wardrobe: Wardrobe?
+
+    init(records: [ItemRecord], wardrobe: Wardrobe?) {
+        itemIDs = records.map(\.itemID)
+        colors = records.map(\.colors)
+        self.wardrobe = wardrobe
+    }
+}

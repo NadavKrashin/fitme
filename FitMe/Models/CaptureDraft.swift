@@ -33,6 +33,8 @@ final class CaptureDraft: StudioPhotoHolding {
     var studioResent: Bool?
     /// `StudioAttempt` as JSON text (see `StudioPhotoHolding.attempt`).
     var studioAttempt: String?
+    /// The colors the phone measured, kept once a studio photo's replace them (`StudioPhotoHolding.phoneColors`).
+    var phoneColors: [StoredColor]?
     var colors: [StoredColor]
     var tags: ItemTags?
     /// SHA-256 of the original image, to skip photos that were already added.
@@ -84,6 +86,10 @@ final class CaptureDraft: StudioPhotoHolding {
         errorMessage = snapshot.errorMessage
         brand = snapshot.brand
         productURL = snapshot.productURL
+    }
+
+    var isJudgedByMetal: Bool {
+        proposedItem.isJudgedByMetal
     }
 
     /// The item this draft would become, from whatever has been tagged so far.

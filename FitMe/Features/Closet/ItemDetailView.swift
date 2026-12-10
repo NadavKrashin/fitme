@@ -81,9 +81,11 @@ struct ItemDetailView: View {
         .onDisappear {
             // `Item ==` compares ids only, so save unconditionally rather than diffing.
             if !isDeleted {
-                record.update(from: item)
+                record.applyEdits(item)
             }
         }
+        // A studio photo kept while the screen is open brings its colors.
+        .onChange(of: record.colors) { editable.item.colors = record.item.colors }
     }
 
     private var header: some View {
@@ -105,7 +107,7 @@ struct ItemDetailView: View {
     private var productMatch: some View {
         ProductMatchCard(brand: record.brand, productURL: record.productURL) {
             // Keep edits made so far; the product's tags replace them only if the owner goes through with it.
-            record.update(from: item)
+            record.applyEdits(item)
             isFindingOnline = true
         }
     }
