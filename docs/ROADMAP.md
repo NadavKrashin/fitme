@@ -284,7 +284,8 @@ From his own first run of the App Store app.
 - [x] Usage totals (Nadav: "Totals only"): per-day counts in the proxy, `make usage` prints them; on staging
 - [x] Usage totals on production (2026-12-10); the first real numbers still to be read with `make usage`
 - [x] Tagging limit 500 a month per phone on production (2026-12-10)
-- [ ] A faster pipeline: β upload alongside the tests, no run for docs-only pushes (offered to Nadav)
+- [x] A faster pipeline: β upload alongside the tests, no run for docs-only pushes, newer pushes replace older runs
+- [ ] Why the app's tests take 21 to 25 minutes on GitHub's Mac (a few minutes here)
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks
 

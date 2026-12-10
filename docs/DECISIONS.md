@@ -5,6 +5,17 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: Staging uploads to TestFlight without waiting for the checks
+
+- **Context:** about 40 minutes from push to TestFlight, most of it the app's tests before the upload began.
+  Nadav asked for it to be faster and agreed to the three changes.
+- **Decision:** on `main` the β upload runs alongside the checks; pushes of only notes or the site start no run; a
+  newer push cancels the older run. Production is unchanged: checks, approval, then the upload.
+- **Accepted:** a β build can come from a commit whose checks then fail on GitHub. The same checks run on the Mac
+  before every commit, β has one tester, and the next push replaces the build.
+- **Not chosen:** a reusable workflow or composite action to share the two deploy jobs' steps (the Production path
+  can't be tried without a release, so the steps are simply written twice); caching the build.
+
 ### 2026-12-10: Tagging is 500 a month per phone on production
 
 - **Context:** the one phone with a big closet used its 200 taggings ten days into the month and got the allowance

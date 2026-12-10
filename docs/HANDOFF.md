@@ -2151,6 +2151,21 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## The pipeline: β uploads alongside the checks (2026-12-10)
+
+- **Why:** Nadav: "Is there a way to make the deployment process any faster? I feel like it takes a lot of time",
+  then "Yes make it more efficient". A push took about 40 minutes to reach TestFlight (21 to 25 of them the app's
+  tests), pushes queued behind each other, and GitHub dropped two upload jobs that day.
+- **What changed** (`.github/workflows/pipeline.yml`, [RELEASE_PROCESS.md](RELEASE_PROCESS.md)): a new `beta` job
+  uploads Staging on a push to `main` without waiting for the checks; `deploy` is Production only and still needs
+  the checks and the approval; a push of only `docs/**`, `.md` or `site/**` starts no run; a newer push to `main`
+  cancels the older run. Written by the session (config), checked by Codex: its finding that a run started by hand
+  could cancel a push's run is fixed (the group is per event).
+- **Not verified:** the Production path, until the next tag (its steps are the old ones, with the conditions made
+  fixed values). Why the app's tests take 21 to 25 minutes on GitHub's Mac wasn't looked at.
+- **Mind:** a β build can now be out from a commit whose checks fail on GitHub; read `gh run list` after a push as
+  before. Docs-only pushes show no run at all.
+
 ## Usage totals: what the AI is used for and roughly what it costs (2026-12-10)
 
 - **What it is** ([DECISIONS.md](DECISIONS.md), 2026-12-10): the proxy keeps a record per UTC day across every phone
@@ -2186,8 +2201,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Two β uploads didn't happen on 2026-12-10**: the Deploy jobs of runs 180 and 181 were cancelled after their
   tests passed. 181's says "The job was not acquired by Runner of type hosted even after multiple attempts" (no
   GitHub Mac took it in 15 minutes; GitHub's side, the same hour as the Pages failure). 178 was cancelled whole
-  when a newer push queued behind a running one. A run takes about 40 minutes, 21 to 25 of them the app's tests. Offered to Nadav, not
-  decided: upload β alongside the tests on main, skip the pipeline for docs-only pushes, drop superseded runs.
+  when a newer push queued behind a running one. A run takes about 40 minutes, 21 to 25 of them the app's tests. Changed the same day: see "The pipeline" above.
 - **Known, left alone:** the whole 90-day record is one value in the daily object, rewritten per request (about
   1 KB a day; SQLite-backed objects take it); `messages()` waits for the count before replying (two object calls);
   the snapshot is up to an hour old; prices are constants that go stale; `npx wrangler deploy --env production`
