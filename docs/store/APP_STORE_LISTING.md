@@ -3,8 +3,9 @@
 What to paste into App Store Connect → FitForMe → the version being submitted and App Information. Lengths are checked by
 `scripts/check-listing.py` (Apple's limits in brackets). Privacy answers are in [../APP_PRIVACY.md](../APP_PRIVACY.md).
 
-**This text is for 1.0.0, the version to submit** (it also fits 0.9.6). It says FitForMe styles men's and women's clothes, and the review notes
-walk through the Men's / Women's / Both question; build 146 (0.9.5) has neither.
+**This text is for 1.0.1, the version to submit.** Against 1.0.0 three things changed: "What's New in This
+Version" (new, below), the last paragraph of the description (the AI features no longer each ask; one screen
+explains them), and the App Review notes.
 
 ## App Information
 
@@ -69,10 +70,11 @@ Tell FitForMe the colors, styles and fit you like, and the more you react to sug
 your taste.
 
 PRIVATE BY DESIGN
-Your closet is kept on your iPhone. No account, no ads, no tracking. The AI features each ask first: tagging, the
-stylist and the shop check use Claude, an AI by Anthropic, and studio photos are drawn by an image model from
-Google. Photos and descriptions of your clothes go to them only after you allow it, and FitForMe works without
-any of it: you can tag clothes yourself.
+Your closet is kept on your iPhone. No account, no ads, no tracking. Before anything is sent, one screen explains
+the AI features: tagging, the stylist and the shop check use Claude, an AI by Anthropic, and studio photos are
+drawn by an image model from Google. Photos and descriptions of your clothes go to them only after you continue
+past that screen, and you can turn any part off in Settings. FitForMe works without any of it: you can tag
+clothes yourself.
 
 **Keywords** [100]: closet,wardrobe,outfit,packing,travel,stylist,clothes,capsule,weather,menswear,womenswear,ootd,style
 
@@ -80,6 +82,15 @@ any of it: you can tag clothes yourself.
 **Marketing URL:** https://nadavkrashin.github.io/fitme/
 **Privacy policy URL:** https://nadavkrashin.github.io/fitme/privacy.html
 **Copyright:** 2026 Nadav Krashin
+
+**What's New in This Version** [4000] (1.0.1):
+
+- An example before your first photos: a photo of a jacket on a bed and the clean studio photo made from it, with
+  three tips.
+- One screen now explains what the AI features do and what they send. Continue turns them on, and "Continue
+  without AI" skips them. The separate questions are gone.
+- Settings is shorter: the AI switches are behind one row, "AI and privacy".
+- You can add a piece to your closet while its studio photo is still being made. The photo follows it.
 
 ## Screenshots
 

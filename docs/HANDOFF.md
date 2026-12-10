@@ -1994,16 +1994,23 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A real update from the App Store's 1.0 to this build, and any of it on a phone.
   - Left as found: the test suites leave empty `…Tests-<uuid>.plist` files in the Simulator app's Preferences
     folder. Harmless, older than this work.
-- **Not released.** This is on `main` and goes to FitMe β with the next staging build. It reaches the App Store
-  only with a release (1.0.1), which Nadav hasn't asked for. When he does, the App Review notes in App Store
-  Connect need replacing with the new ones from the listing file; that is his to paste.
+- **Released as 1.0.1 (2026-12-10).** Nadav tried the staging build (CI run 166) on FitMe β and said "Worked,
+  deploy 1.0.1". `make release VERSION=1.0.1` tagged `v1.0.1` on `ec0b6da`. The proxy hasn't changed since
+  1.0.0, so no production proxy deploy goes with it.
+  - **Checks before the tag:** `make lint test` and `make verify-release` passed here on the same code
+    (`9d97ac7`), and CI run 166 passed on it. They were not run again on the release commit, which changes only
+    the version number and the changelog; CI runs them on the tag.
+  - **The listing text changed for 1.0.1** ([APP_STORE_LISTING.md](store/APP_STORE_LISTING.md)): "What's New in
+    This Version" is new, the description's last paragraph no longer says each AI feature asks first, and the
+    App Review notes are new.
+  - **Nadav's to do:** approve the production deploy in GitHub Actions; then in App Store Connect add version
+    1.0.1, pick the build, paste the three texts, and submit for review.
 
 ## Next steps, in order
 
-0. **The new first run:** Nadav tries it on FitMe β when the staging build is in: the "FitMe uses AI" screen on
-   an update (his phone has the chat or studio photos answered already, so he may not see it; a delete and
-   reinstall shows the first-run version), Settings → AI and privacy, and "Add your first clothes". Then, if he
-   wants it in the App Store, he asks for 1.0.1 and pastes the new App Review notes.
+0. **1.0.1 to the App Store:** Nadav approves the production deploy (the `v1.0.1` run in GitHub Actions), adds
+   version 1.0.1 in App Store Connect with the build that deploy uploads, pastes "What's New", the description
+   and the App Review notes from the listing file, and submits it. Until Apple approves it, the App Store has 1.0.
 
 0. **Studio photos:** round 3 (necklines, stored colors, lamp casts), a Simulator pass, the production proxy deploy
    with Nadav's go-ahead; then Nadav tries it on FitMe β with his iPhone (Vision): light pieces, dark pieces, a shirt, shoes.

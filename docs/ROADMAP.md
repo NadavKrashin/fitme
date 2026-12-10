@@ -269,7 +269,8 @@ From his own first run of the App Store app.
 - [x] An example on "Add your first clothes": a photo on a bed and the studio photo made of it, with three tips
 - [x] A piece added before its studio photo is ready still gets it (checked), and the review screen says so
 - [x] One "AI and privacy" row in Settings; one screen explains AI, on from the start, with "Continue without AI"
-- [ ] Release it (1.0.1) when Nadav asks; the new App Review notes are in the listing file
+- [x] Released as 1.0.1 (tagged 2026-12-10, after Nadav tried it on FitMe β: "Worked, deploy 1.0.1")
+- [ ] 1.0.1 in the App Store: Nadav approves the production deploy, then submits it with the new listing text
 
 ## Phase 7: FitMe Social (planned 2026-12-03, on hold)
 
