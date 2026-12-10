@@ -2173,6 +2173,11 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   (`xcrun simctl bootstatus <name> -b`) in its own step before `make test-app`; then see whether the gap goes.
 - **GitHub's Macs were slow to pick jobs up all day** (`runs-on: xcode-27`): 183's β job sat queued for over 12
   minutes with a free slot. Until that is normal again the new setup's 7 minutes can't be confirmed.
+- **β build 183 (1.0.1) is on TestFlight** from `d9e572a`: the hold's app half, colors from the studio photo, and
+  the 1.0.1 changes. Its upload job was dropped twice-over by GitHub (see above) and went through on a re-run of
+  the cancelled job at 16:14 UTC, in 7 minutes once a Mac took it. The checks of the same run passed. **Nadav
+  tests it before 1.0.2** ("Test first"): start a studio photo, close the app, reopen, the photo arrives; the brown
+  jacket lists as brown. Not done yet.
 - **Mind:** a β build can now be out from a commit whose checks fail on GitHub; read `gh run list` after a push as
   before. Docs-only pushes show no run at all.
 
