@@ -2161,10 +2161,13 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **How it was made:** planned with Codex, written by the builder, reviewed here line by line and by Codex. Fixed
   after review: a miss in KV within 2 minutes of storing is "in progress", not "gone"; the wait is 20 s, not 25, so
   storing has 10 s; a failed wait still stores; a throwing daily-image count gives the claim back.
-- **Deployed: staging only** (version `c3ac753f`), with the KV namespace "fitme-held-staging". **Production is not
-  deployed**: its namespace doesn't exist and `wrangler.toml` has a placeholder id for it, so
-  `npm run deploy:production` fails until it is created (`npx wrangler kv namespace create fitme-held-production`)
-  and filled in. Both need Nadav's go-ahead.
+- **Deployed: staging** (version `c3ac753f`, KV namespace "fitme-held-staging") **and production** (version
+  `5e2c27b8`, namespace "fitme-held-production", 2026-12-10 on Nadav's "Go ahead"). The App Store app sends no
+  attempt, so production behaves as before for it until an app build with the app half ships.
+- **Checked on production after the deploy,** with curl and no proof of a phone: the receipt route answers 401
+  `attestation_required` (also with an install ID, which production refuses), 400 for a body that isn't one attempt;
+  `/v1/messages` and an unknown path answer as before. **Not checked there:** any request from a real phone, since
+  production takes App Attest only. The first studio photo made with the App Store app after the deploy is the test.
 - **Checked:** `make lint test` (the engine's 407 tests, the app's suite, the proxy's 232) and `make verify-release`.
   On staging, with the app's example photo and curl:
   - a request cut off after 4 s: asked again with the same attempt it answered 409 `studio_in_progress` twice, then
@@ -2172,7 +2175,9 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     again answered 410 `attempt_gone`;
   - a request received whole, then its receipt: nothing left in KV, the attempt again 410;
   - a request without `attempt`: 200 as before.
-- **Not verified:** the log records of those requests weren't read; KV's own expiry after 24 hours; a disconnect
+- **The staging log** of those requests was read afterwards: `in_progress` twice, the cut-off request `different`
+  then `studio_receipt` `stored`, the pickup `held` then `received`, `gone` after each receipt.
+- **Not verified:** KV's own expiry after 24 hours; a disconnect
   with more than 30 s of drawing left (Cloudflare stops the work: the attempt turns "gone" and the app pays for a
   new one; a known limit); App Attest callers (staging was tested with an install ID); what the app does with any of
   it, since **the app half isn't written**.
@@ -2182,9 +2187,12 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   Until the app half ships, nothing sends an attempt and nothing is ever held.
 - **Privacy texts** for the hold and for the automatic second send are in `site/privacy.html` and
   [APP_PRIVACY.md](APP_PRIVACY.md); by this session's reading the App Store Connect answers don't change.
-- **Asked by Nadav, unanswered here:** tracking usage. Apple shows download counts, never who. The proxy counts uses
-  per phone a month, no tokens, and nothing reads them out. Offered: a per-phone report or daily totals; he hasn't
-  chosen.
+- **Usage tracking: Nadav chose "Totals only".** Apple shows download counts, never who; the bills are on
+  Anthropic's and Google's pages. Planned and checked with Codex, brief written, not started: the proxy keeps
+  per-day totals (phones as a count, requests per feature, tokens, images), an hourly cron writes them to KV, and
+  `make usage` prints them. It goes to the builder after the app half. The policy needs a line about daily totals.
+- **CI:** runs 175 and 176 failed lint on one `if` with its body on the same line, which SwiftFormat 0.64.7 (the
+  older runner image) rejects and 0.64.8 accepts. `5c7089a` wraps it. Don't write one-line `if` bodies.
 
 ## 1.0.1's first CI run failed on formatting (2026-12-10)
 

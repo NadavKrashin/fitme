@@ -59,8 +59,8 @@ durable_objects.bindings = [
   { name = "DEVICES", class_name = "DeviceLedgerObject" },
   { name = "DAILY", class_name = "DailyLedgerObject" },
 ]
-# As on staging. PLACEHOLDER: replace with the production namespace's id before deploying.
-kv_namespaces = [{ binding = "HELD", id = "REPLACE_WITH_PRODUCTION_HELD_NAMESPACE_ID" }]
+# As on staging: the namespace "fitme-held-production".
+kv_namespaces = [{ binding = "HELD", id = "537a311017784273b91806fa80c08de5" }]
 
 [env.production.vars]
 APP_IDS = "4ARX779852.io.github.nadavkrashin.fitme"

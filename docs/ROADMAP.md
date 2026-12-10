@@ -277,8 +277,9 @@ From his own first run of the App Store app.
 - [x] A drawing isn't lost when the app is left or closed while it's made: it finishes in the background, or is
       sent again at the next launch (app side; on `main`)
 - [x] The server holds a drawing the phone didn't confirm, 24 hours: proxy half, on staging only
-- [ ] The app half of the hold (attempt id, receipt, asking again), then production with Nadav's go-ahead
-- [ ] Usage tracking, if Nadav wants it: a per-phone report or daily totals
+- [x] The hold's proxy half on production (2026-12-10)
+- [ ] The app half of the hold (attempt id, receipt, asking again)
+- [ ] Usage totals (Nadav: "Totals only"): per-day counts in the proxy, `make usage` prints them
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks
 
