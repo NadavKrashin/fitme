@@ -5,6 +5,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-10
+
 - **One screen about AI, not three questions.** A first run now explains on one screen what FitMe sends to
   Claude and to Google, and Continue turns it all on: details filled in, studio photos and the stylist chat.
   "Continue without AI" is under it. The separate questions before the first chat and the first photos are gone.
