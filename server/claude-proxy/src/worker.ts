@@ -5,8 +5,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DurableObject } from "cloudflare:workers";
 import rootPem from "./apple-app-attestation-root-ca.pem";
 import { verifyAttestation, type AttestEnvironment, type AttestedKey } from "./attest";
+import { ReceiptWaiters, type AttemptMarker, type AttemptStore } from "./attempt";
 import { DeviceRules } from "./device";
-import { handle, type Config, type Dependencies, type DeviceVerdict } from "./handler";
+import { handle, type Config, type Dependencies, type DeviceVerdict, type Proof, type StudioStart } from "./handler";
 import {
   addTokens,
   returnDailyImage,
@@ -41,6 +42,10 @@ export interface Env {
   DAILY_TOKEN_CAP: string;
   /** "true" pauses every Claude call: the kill switch. */
   AI_PAUSED: string;
+  /** Hours a studio photo the phone didn't confirm is held for it. */
+  STUDIO_HOLD_HOURS: string;
+  /** The hold: studio photos the phone didn't confirm, each deleted by KV itself when its time is up. */
+  HELD: KVNamespace;
   DEVICES: DurableObjectNamespace<DeviceLedgerObject>;
   DAILY: DurableObjectNamespace<DailyLedgerObject>;
 }
@@ -49,8 +54,8 @@ export interface Env {
 const betas = ["server-side-fallback-2026-07-01"];
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    return handle(request, dependencies(env));
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return handle(request, dependencies(env, ctx));
   },
 } satisfies ExportedHandler<Env>;
 
@@ -73,7 +78,7 @@ function config(env: Env): Config {
 /** How long Google may take to draw one photo before the use is given back. */
 const studioTimeoutMs = 60_000;
 
-function dependencies(env: Env): Dependencies {
+function dependencies(env: Env, ctx: ExecutionContext): Dependencies {
   const settings = config(env);
   const daily = () => env.DAILY.get(env.DAILY.idFromName("all-devices"));
   return {
@@ -120,6 +125,15 @@ function dependencies(env: Env): Dependencies {
       return { message, tokens: message.usage.input_tokens + message.usage.output_tokens };
     },
     now: () => Date.now(),
+    attempts: {
+      hold: {
+        put: (key, value, ttlSeconds) => env.HELD.put(key, value, { expirationTtl: ttlSeconds }),
+        get: (key) => env.HELD.get(key),
+        delete: (key) => env.HELD.delete(key),
+      },
+      holdHours: Number(env.STUDIO_HOLD_HOURS),
+      waitUntil: (work) => ctx.waitUntil(work),
+    },
     async callClaude(body) {
       const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
       try {
@@ -143,8 +157,17 @@ function list(value: string): string[] {
     .filter(Boolean);
 }
 
+/** Where a studio attempt's marker is kept in the device's storage. */
+const attemptPrefix = "attempt:";
+
 /** One per device, named by its App Attest key ID (or install ID on Staging). */
 export class DeviceLedgerObject extends DurableObject<Env> {
+  /**
+   * Requests waiting for the phone's receipt, in memory: a pending call and its timer keep the object in memory
+   * (Cloudflare's Durable Object lifecycle). Lost if the object restarts; the waiting request then holds the drawing.
+   */
+  private readonly receipts = new ReceiptWaiters();
+
   private rules(): DeviceRules {
     const settings = config(this.env);
     const storage = this.ctx.storage;
@@ -152,6 +175,8 @@ export class DeviceLedgerObject extends DurableObject<Env> {
       { get: () => storage.get<DeviceRecord>("record"), put: (record) => storage.put("record", record) },
       settings.allowance,
       settings.unattestedAllowance,
+      () => new Date(),
+      { store: attemptStore(storage), receipts: this.receipts },
     );
   }
 
@@ -171,6 +196,64 @@ export class DeviceLedgerObject extends DurableObject<Env> {
   returnUse(feature: Feature): Promise<void> {
     return this.ctx.blockConcurrencyWhile(() => this.rules().returnUse(feature));
   }
+
+  beginStudio(proof: Proof, attempt: string, digest: string, mayDraw: boolean): Promise<StudioStart> {
+    // Serialized: the counter, the marker and the use are decided together, so two asks for one attempt can't both
+    // draw.
+    return this.ctx.blockConcurrencyWhile(() => this.rules().beginStudio(proof, attempt, digest, mayDraw));
+  }
+
+  abandonStudio(attempt: string, claim: string): Promise<boolean> {
+    return this.ctx.blockConcurrencyWhile(() => this.rules().abandonStudio(attempt, claim));
+  }
+
+  settleStudio(attempt: string, claim: string, from: "drawing" | "held", to: "held" | "done"): Promise<boolean> {
+    return this.ctx.blockConcurrencyWhile(() => this.rules().settleStudio(attempt, claim, from, to));
+  }
+
+  receiveStudio(proof: Proof, attempt: string): ReturnType<DeviceRules["receiveStudio"]> {
+    return this.ctx.blockConcurrencyWhile(() => this.rules().receiveStudio(proof, attempt));
+  }
+
+  awaitReceipt(attempt: string, ms: number): Promise<boolean> {
+    // Not serialized: it waits up to 25 s, and the receipt has to get in meanwhile.
+    return this.rules().awaitReceipt(attempt, ms);
+  }
+
+  async alarm(): Promise<void> {
+    await this.ctx.blockConcurrencyWhile(() => this.rules().sweep());
+  }
+}
+
+function attemptStore(storage: DurableObjectStorage): AttemptStore {
+  const key = (attempt: string) => attemptPrefix + attempt;
+  return {
+    marker: (attempt) => storage.get<AttemptMarker>(key(attempt)),
+    async write({ record, attempt, marker }) {
+      // Issued with no await between them, so storage writes them together, atomically (write coalescing).
+      const puts: Record<string, unknown> = {};
+      if (record) puts.record = record;
+      if (marker) puts[key(attempt)] = marker;
+      const writes: Promise<unknown>[] = [];
+      if (Object.keys(puts).length > 0) writes.push(storage.put(puts));
+      if (!marker) writes.push(storage.delete(key(attempt)));
+      await Promise.all(writes);
+    },
+    async markers() {
+      const listed = await storage.list<AttemptMarker>({ prefix: attemptPrefix });
+      return [...listed].map(([name, marker]): [string, AttemptMarker] => [name.slice(attemptPrefix.length), marker]);
+    },
+    async remove(attempts) {
+      // At most 128 keys per delete.
+      for (let start = 0; start < attempts.length; start += 128) {
+        await storage.delete(attempts.slice(start, start + 128).map(key));
+      }
+    },
+    async armAlarm(at) {
+      const current = await storage.getAlarm();
+      if (current === null || current > at) await storage.setAlarm(at);
+    },
+  };
 }
 
 /** One for everyone: tokens spent today against the daily cap, and studio photos drawn today against theirs. */

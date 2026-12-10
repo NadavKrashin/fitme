@@ -5,6 +5,23 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: A studio photo the phone didn't confirm is held 24 hours, in KV, under an attempt id
+
+- **Context:** a drawing the phone never received was counted and could only be had by paying again. Nadav: "Hold
+  their images only if it failed reaching the phone", "24 hours".
+- **Decision:**
+  - The app names each try with a UUID (`attempt`); the proxy draws an attempt at most once. A marker per attempt in
+    the device's ledger (drawing, held, done; a digest of the inputs while open; no image) decides: draw, in
+    progress (409), held (served free, past the caps and the pause), gone (410), or mismatch (409).
+  - The reply is stored only when no receipt comes within 20 s, or the phone had already disconnected. The receipt
+    deletes it; otherwise it expires after `STUDIO_HOLD_HOURS`.
+  - The image goes to Workers KV, never to the Durable Object's storage, which Cloudflare can restore to any point
+    in 30 days.
+  - Best effort: the work after a disconnect has 30 s (`ctx.waitUntil`). A slower drawing isn't held; its attempt
+    turns gone after 125 s and is never drawn again under that id.
+- **Not chosen:** holding every drawing until expiry (simpler, but every photo would sit on the server); drawing in
+  a context independent of the phone (the photo would have to be stored first).
+
 ### 2026-12-10: A studio photo the last run lost is sent again once; nothing is first sent in the background
 
 - **Context:** the proxy counts a studio photo when it takes the request. An app suspended or closed mid-request

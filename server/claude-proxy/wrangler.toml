@@ -6,7 +6,9 @@
 name = "fitme-claude-proxy"
 main = "src/worker.ts"
 compatibility_date = "2025-10-01"
-compatibility_flags = ["nodejs_compat"]
+# enable_request_signal: request.signal says when the phone has disconnected, so a studio photo it can't receive is
+# held at once instead of after the wait for its receipt.
+compatibility_flags = ["nodejs_compat", "enable_request_signal"]
 
 rules = [{ type = "Text", globs = ["**/*.pem"], fallthrough = true }]
 
@@ -20,6 +22,8 @@ durable_objects.bindings = [
   { name = "DEVICES", class_name = "DeviceLedgerObject" },
   { name = "DAILY", class_name = "DailyLedgerObject" },
 ]
+# The hold for studio photos the phone didn't confirm: the KV namespace "fitme-held-staging".
+kv_namespaces = [{ binding = "HELD", id = "c68203790b0a443d9a3c94025567c457" }]
 
 [env.staging.vars]
 # Staging builds, and Debug builds run from Xcode (App Attest "development").
@@ -38,6 +42,8 @@ DAILY_TOKEN_CAP = "2000000"
 STUDIO_MODEL = "gemini-nano-banana-2.1"
 DAILY_IMAGE_CAP = "50"
 AI_PAUSED = "false"
+# A studio photo the phone didn't confirm stays in the hold this long, for the same attempt to fetch it again.
+STUDIO_HOLD_HOURS = "24"
 
 # Workers Logs keeps the studio log's records. The automatic per-request log stays off: it would store the request's
 # headers, the install ID and the caller's IP among them.
@@ -53,6 +59,8 @@ durable_objects.bindings = [
   { name = "DEVICES", class_name = "DeviceLedgerObject" },
   { name = "DAILY", class_name = "DailyLedgerObject" },
 ]
+# As on staging. PLACEHOLDER: replace with the production namespace's id before deploying.
+kv_namespaces = [{ binding = "HELD", id = "REPLACE_WITH_PRODUCTION_HELD_NAMESPACE_ID" }]
 
 [env.production.vars]
 APP_IDS = "4ARX779852.io.github.nadavkrashin.fitme"
@@ -64,6 +72,8 @@ DAILY_TOKEN_CAP = "20000000"
 STUDIO_MODEL = "gemini-nano-banana-2.1"
 DAILY_IMAGE_CAP = "500"
 AI_PAUSED = "false"
+# A studio photo the phone didn't confirm stays in the hold this long, for the same attempt to fetch it again.
+STUDIO_HOLD_HOURS = "24"
 
 # As on staging: the studio log's records kept, the per-request log (with the request's headers) off.
 [env.production.observability]

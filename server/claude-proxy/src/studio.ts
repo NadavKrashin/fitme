@@ -1,6 +1,7 @@
 // Studio photos: the app sends the photo of one piece (cut out, or cropped around it) and what the piece is; the
 // proxy asks Google's image model to draw it again as a shop's product photo. The prompt is fixed here, so a genuine
 // install can't use the key as a general image endpoint: the app chooses only the background and names the piece.
+import { isAttempt } from "./attempt";
 
 /** Google's Nano Banana 2.1 (Gemini image model), through the Interactions API. */
 export const googleEndpoint = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -83,7 +84,7 @@ const namePattern = /^[\p{L}\p{N} .,'&()/-]{1,60}$/u;
 const jpegBase64 = /^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 /** Base64 of a PNG: its first bytes, 89 50 4E 47 0D 0A 1A 0A, encode as "iVBORw0KGgo". */
 const pngBase64 = /^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/;
-const allowedKeys = new Set(["image", "background", "category", "name", "neckline", "check"]);
+const allowedKeys = new Set(["image", "background", "category", "name", "neckline", "check", "attempt"]);
 /** A judge-only request (staging): the upload and an earlier drawing of it, judged again without drawing anything. */
 const judgeOnlyKeys = new Set(["judgeOnly", "image", "drawing", "category"]);
 /** Checked against these, not with `in` on the objects above: `in` also finds "constructor" and "toString". */
@@ -93,10 +94,11 @@ const necklineNames: ReadonlySet<string> = new Set(Object.keys(necklineSentences
 
 /**
  * `check`: the app asks the proxy to judge the drawing (see judge.ts). Apps from before it don't send it and get the
- * drawing alone, as before.
+ * drawing alone, as before. `attempt`: the app's UUID for this try, so a drawing it didn't receive can be asked for
+ * again (see attempt.ts); none from apps before it.
  */
 export type StudioValidation =
-  | { ok: true; request: StudioRequest; check: boolean }
+  | { ok: true; request: StudioRequest; check: boolean; attempt?: string }
   | { ok: false; reason: string };
 
 export interface JudgeOnlyRequest {
@@ -142,7 +144,7 @@ export function validateStudio(body: unknown, maxImageChars: number): StudioVali
   const fields = body as Record<string, unknown>;
   const extra = Object.keys(fields).filter((key) => !allowedKeys.has(key));
   if (extra.length > 0) return fail(`unsupported fields: ${extra.sort().join(", ")}`);
-  const { image, background, category, name, neckline, check } = fields;
+  const { image, background, category, name, neckline, check, attempt } = fields;
   if (typeof image !== "string" || image.length > maxImageChars || !jpegBase64.test(image)) {
     return fail("image must be a base64 JPEG");
   }
@@ -155,9 +157,11 @@ export function validateStudio(body: unknown, maxImageChars: number): StudioVali
     return fail("unknown neckline");
   }
   if (check !== undefined && typeof check !== "boolean") return fail("check must be true or false");
+  if (attempt !== undefined && !isAttempt(attempt)) return fail("attempt must be a UUID");
   return {
     ok: true,
     check: check === true,
+    ...(attempt === undefined ? {} : { attempt }),
     request: {
       image,
       background: background as StudioBackground,

@@ -2150,6 +2150,42 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## The server holds a studio photo the phone didn't confirm: proxy half (2026-12-10)
+
+- **What Nadav asked:** "Hold their images only if it failed reaching the phone", for "24 hours".
+- **What changed** ([DECISIONS.md](DECISIONS.md), 2026-12-10), in `server/claude-proxy` only: a studio request may
+  carry `attempt` (a UUID per try). The device's ledger keeps a small marker per attempt (`src/attempt.ts`,
+  `DeviceRules.beginStudio`); after the reply the proxy waits 20 s for `POST /v1/studio/received`, and without it
+  stores the reply in Workers KV (`HELD`) for `STUDIO_HOLD_HOURS` (24). The same attempt again gets it with no use
+  taken, no Google call. Requests without `attempt` (every app build so far) are unchanged.
+- **How it was made:** planned with Codex, written by the builder, reviewed here line by line and by Codex. Fixed
+  after review: a miss in KV within 2 minutes of storing is "in progress", not "gone"; the wait is 20 s, not 25, so
+  storing has 10 s; a failed wait still stores; a throwing daily-image count gives the claim back.
+- **Deployed: staging only** (version `c3ac753f`), with the KV namespace "fitme-held-staging". **Production is not
+  deployed**: its namespace doesn't exist and `wrangler.toml` has a placeholder id for it, so
+  `npm run deploy:production` fails until it is created (`npx wrangler kv namespace create fitme-held-production`)
+  and filled in. Both need Nadav's go-ahead.
+- **Checked:** `make lint test` (the engine's 407 tests, the app's suite, the proxy's 232) and `make verify-release`.
+  On staging, with the app's example photo and curl:
+  - a request cut off after 4 s: asked again with the same attempt it answered 409 `studio_in_progress` twice, then
+    200 with the drawing; one key in KV with an expiry; the receipt answered 200 and the key was gone; the attempt
+    again answered 410 `attempt_gone`;
+  - a request received whole, then its receipt: nothing left in KV, the attempt again 410;
+  - a request without `attempt`: 200 as before.
+- **Not verified:** the log records of those requests weren't read; KV's own expiry after 24 hours; a disconnect
+  with more than 30 s of drawing left (Cloudflare stops the work: the attempt turns "gone" and the app pays for a
+  new one; a known limit); App Attest callers (staging was tested with an install ID); what the app does with any of
+  it, since **the app half isn't written**.
+- **Next:** the app half. Its brief is drafted and checked with Codex, with two placeholders to fill from the proxy
+  as built (the error types `studio_in_progress` 409, `attempt_gone` 410, `attempt_mismatch` 409, and the receipt
+  call). It is in the session's scratchpad, not the repo: if that is gone, rewrite it from the DECISIONS entry.
+  Until the app half ships, nothing sends an attempt and nothing is ever held.
+- **Privacy texts** for the hold and for the automatic second send are in `site/privacy.html` and
+  [APP_PRIVACY.md](APP_PRIVACY.md); by this session's reading the App Store Connect answers don't change.
+- **Asked by Nadav, unanswered here:** tracking usage. Apple shows download counts, never who. The proxy counts uses
+  per phone a month, no tokens, and nothing reads them out. Offered: a per-phone report or daily totals; he hasn't
+  chosen.
+
 ## 1.0.1's first CI run failed on formatting (2026-12-10)
 
 - GitHub is rolling out a new `xcode-27` runner image (20261207) with SwiftFormat 0.64.8; the older image has

@@ -1,7 +1,15 @@
 // A device ledger's rules over a storage interface: the Durable Object wraps this with real storage, the tests with a
-// map. Every method runs as one step for its device (the Durable Object serializes them).
+// map. Every method runs as one step for its device (the Durable Object serializes them), but `awaitReceipt`, which
+// only waits.
 import { AttestError, verifyAssertion, type AttestedKey } from "./attest";
-import type { DeviceLedger, DeviceVerdict } from "./handler";
+import {
+  drawingLimitMs,
+  markerLifetimeMs,
+  type AttemptMarker,
+  type AttemptStore,
+  type ReceiptWaiters,
+} from "./attempt";
+import type { DeviceLedger, DeviceVerdict, Proof, StudioStart } from "./handler";
 import { acceptCounter, newDevice, returnUse, takeUse, type Allowance, type DeviceRecord } from "./ledger";
 import type { Feature } from "./validate";
 
@@ -10,12 +18,22 @@ export interface RecordStore {
   put(record: DeviceRecord): Promise<void>;
 }
 
+/** The markers of studio attempts, and the requests waiting for the phone's receipt of one. */
+export interface AttemptState {
+  store: AttemptStore;
+  receipts: ReceiptWaiters;
+}
+
+type Refusal = Extract<DeviceVerdict, { ok: false }>;
+
 export class DeviceRules implements DeviceLedger {
   constructor(
     private readonly store: RecordStore,
     private readonly allowance: Allowance,
     private readonly unattestedAllowance: Allowance | null,
     private readonly now: () => Date = () => new Date(),
+    /** Absent where nothing calls the studio attempt methods. */
+    private readonly attemptState?: AttemptState,
   ) {}
 
   async register(key: AttestedKey): Promise<boolean> {
@@ -26,14 +44,135 @@ export class DeviceRules implements DeviceLedger {
   }
 
   async authorize(assertion: string, clientData: Uint8Array, feature: Feature, appIds: string[]): Promise<DeviceVerdict> {
+    const proven = await this.prove({ kind: "assertion", assertion, clientData, appIds });
+    if ("ok" in proven) return proven;
+    return this.take(proven.record, feature, proven.allowance);
+  }
+
+  async authorizeUnattested(feature: Feature): Promise<DeviceVerdict> {
+    const proven = await this.prove({ kind: "install" });
+    if ("ok" in proven) return proven;
+    return this.take(proven.record, feature, proven.allowance);
+  }
+
+  async returnUse(feature: Feature): Promise<void> {
+    const record = await this.store.get();
+    if (record) await this.store.put(returnUse(record, feature));
+  }
+
+  /**
+   * One step for a studio request with an attempt: the proof checked and its counter kept whatever the answer (a
+   * replay must still be refused), then the attempt's marker decides. With none, the marker "drawing" and the month's
+   * use are written together, unless `mayDraw` is false (paused, or past the day's token cap): then nothing is taken.
+   */
+  async beginStudio(proof: Proof, attempt: string, digest: string, mayDraw: boolean): Promise<StudioStart> {
+    const proven = await this.prove(proof);
+    if ("ok" in proven) return proven;
+    const { store } = this.attempts();
+    const now = this.now();
+    const marker = await store.marker(attempt);
+    if (!marker) {
+      const taken = mayDraw ? takeUse(proven.record, "studio", proven.allowance, now) : null;
+      if (!taken) {
+        await this.store.put(proven.record);
+        if (!mayDraw) return { ok: true, start: "stopped" };
+        return denied(429, "allowance_exceeded", "This month's AI allowance is used up. It resets on the 1st.");
+      }
+      const claim = crypto.randomUUID();
+      const drawing: AttemptMarker = { state: "drawing", at: now.getTime(), digest, claim };
+      await store.write({ record: taken.record, attempt, marker: drawing });
+      await store.armAlarm(drawing.at + markerLifetimeMs);
+      return { ok: true, start: "draw", remaining: taken.remaining, claim };
+    }
+    await this.store.put(proven.record);
+    if (marker.state === "done") return { ok: true, start: "gone" };
+    if (marker.digest !== digest) return { ok: true, start: "mismatch" };
+    if (marker.state === "held") {
+      return { ok: true, start: "held", claim: marker.claim ?? "", heldAt: marker.heldAt ?? marker.at };
+    }
+    // Still drawing, or the request drawing it is gone, after Google may have been paid: never drawn again.
+    return { ok: true, start: now.getTime() - marker.at < drawingLimitMs ? "in_progress" : "gone" };
+  }
+
+  /**
+   * Nothing was drawn (no image left today, or Google failed): the use is given back and the marker removed, so the
+   * same attempt may draw later. Only for the request that made the marker, while it's still drawing.
+   */
+  async abandonStudio(attempt: string, claim: string): Promise<boolean> {
+    const { store } = this.attempts();
+    const marker = await store.marker(attempt);
+    if (marker?.claim !== claim || marker.state !== "drawing") return false;
+    const record = await this.store.get();
+    await store.write({ record: record && returnUse(record, "studio"), attempt, marker: null });
+    return true;
+  }
+
+  /** Moves the attempt on, if it's still `claim`'s and in state `from`. "done" drops the digest. */
+  async settleStudio(attempt: string, claim: string, from: "drawing" | "held", to: "held" | "done"): Promise<boolean> {
+    const { store } = this.attempts();
+    const marker = await store.marker(attempt);
+    if (marker?.claim !== claim || marker.state !== from) return false;
+    await store.write({ attempt, marker: settled(marker, to, this.now().getTime()) });
+    return true;
+  }
+
+  /**
+   * The phone has the drawing: the proof checked and its counter kept, no use taken, no cap asked. The attempt is
+   * "done", and a request waiting for the receipt is told. Says whether the drawing was held, to delete it there.
+   */
+  async receiveStudio(proof: Proof, attempt: string): Promise<{ ok: true; wasHeld: boolean } | Refusal> {
+    const proven = await this.prove(proof);
+    if ("ok" in proven) return proven;
+    await this.store.put(proven.record);
+    const { store, receipts } = this.attempts();
+    const marker = await store.marker(attempt);
+    if (marker && marker.state !== "done") {
+      await store.write({ attempt, marker: settled(marker, "done", this.now().getTime()) });
+    }
+    receipts.receive(attempt);
+    return { ok: true, wasHeld: marker?.state === "held" };
+  }
+
+  /**
+   * Resolves to true when the phone's receipt arrives, or has already, and to false after `ms`. Not a serialized
+   * step: the receipt must be able to come in while this waits.
+   */
+  async awaitReceipt(attempt: string, ms: number): Promise<boolean> {
+    const { store, receipts } = this.attempts();
+    // Waiting first, then looking: a receipt between the two is caught either way.
+    const waiting = receipts.wait(attempt, ms);
+    const marker = await store.marker(attempt);
+    if (!marker || marker.state === "done") waiting.stop(true);
+    return waiting.received;
+  }
+
+  /** The alarm: removes markers older than their lifetime, and sets the alarm again for the next one due. */
+  async sweep(): Promise<void> {
+    const { store } = this.attempts();
+    const now = this.now().getTime();
+    const markers = await store.markers();
+    const due = markers.filter(([, marker]) => marker.at + markerLifetimeMs <= now).map(([attempt]) => attempt);
+    if (due.length > 0) await store.remove(due);
+    const next = markers
+      .filter(([, marker]) => marker.at + markerLifetimeMs > now)
+      .reduce<number | null>((soonest, [, marker]) => Math.min(soonest ?? Infinity, marker.at + markerLifetimeMs), null);
+    if (next !== null) await store.armAlarm(next);
+  }
+
+  /** The device's record with the proof's counter accepted, and its allowance; or why the proof is refused. */
+  private async prove(proof: Proof): Promise<{ record: DeviceRecord; allowance: Allowance } | Refusal> {
+    if (proof.kind === "install") {
+      if (!this.unattestedAllowance) return denied(401, "attestation_required", "This app install isn't verified.");
+      return { record: (await this.store.get()) ?? newDevice(this.now()), allowance: this.unattestedAllowance };
+    }
     const record = await this.store.get();
     if (!record?.key) return denied(401, "attestation_failed", "This key isn't registered. Attest again.");
     let counter: number | null = null;
-    for (const appId of appIds) {
+    for (const appId of proof.appIds) {
       try {
         counter = await verifyAssertion({
-          assertion: Uint8Array.from(atob(assertion), (character) => character.charCodeAt(0)),
-          clientData,
+          assertion: Uint8Array.from(atob(proof.assertion), (character) => character.charCodeAt(0)),
+          clientData: proof.clientData,
           publicKey: record.key.publicKey,
           appId,
         });
@@ -46,17 +185,12 @@ export class DeviceRules implements DeviceLedger {
     const accepted = acceptCounter(record, counter);
     // Not the device's fault: sign the request again rather than attest again.
     if (!accepted) return denied(409, "assertion_replayed", "This request was already used. Sign it again.");
-    return this.take(accepted, feature, this.allowance);
+    return { record: accepted, allowance: this.allowance };
   }
 
-  async authorizeUnattested(feature: Feature): Promise<DeviceVerdict> {
-    if (!this.unattestedAllowance) return denied(401, "attestation_required", "This app install isn't verified.");
-    return this.take((await this.store.get()) ?? newDevice(this.now()), feature, this.unattestedAllowance);
-  }
-
-  async returnUse(feature: Feature): Promise<void> {
-    const record = await this.store.get();
-    if (record) await this.store.put(returnUse(record, feature));
+  private attempts(): AttemptState {
+    if (!this.attemptState) throw new Error("This ledger keeps no studio attempts.");
+    return this.attemptState;
   }
 
   private async take(record: DeviceRecord, feature: Feature, allowance: Allowance): Promise<DeviceVerdict> {
@@ -70,6 +204,11 @@ export class DeviceRules implements DeviceLedger {
   }
 }
 
-function denied(status: number, type: string, message: string): DeviceVerdict {
+function settled(marker: AttemptMarker, to: "held" | "done", now: number): AttemptMarker {
+  if (to === "held") return { ...marker, state: "held", heldAt: now };
+  return { state: "done", at: marker.at, ...(marker.claim ? { claim: marker.claim } : {}) };
+}
+
+function denied(status: number, type: string, message: string): Refusal {
   return { ok: false, status, type, message };
 }

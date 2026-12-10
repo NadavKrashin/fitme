@@ -276,7 +276,9 @@ From his own first run of the App Store app.
 - [x] The monthly studio limit is 300 a phone (deployed 2026-12-10); rejected drawings still count
 - [x] A drawing isn't lost when the app is left or closed while it's made: it finishes in the background, or is
       sent again at the next launch (app side; on `main`)
-- [ ] The server holds a drawing the phone didn't confirm, 24 hours, so picking it up is free
+- [x] The server holds a drawing the phone didn't confirm, 24 hours: proxy half, on staging only
+- [ ] The app half of the hold (attempt id, receipt, asking again), then production with Nadav's go-ahead
+- [ ] Usage tracking, if Nadav wants it: a per-phone report or daily totals
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks
 

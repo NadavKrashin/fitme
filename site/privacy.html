@@ -52,13 +52,18 @@
     iPhone looks for a face in a crop first, and a crop with a face in it isn't sent; the check can miss a very small
     or turned-away face. To check that the studio photo shows the same piece, the same
     part of your photo and the studio photo are also sent to Claude, Anthropic's AI, under the Anthropic terms above.
-    A new piece's photo is sent when you add it (pieces still waiting in your inbox, when you turn studio photos on),
-    and again only if
-    you tap Make a studio photo on that piece. Photos you check before you buy, and pieces added before studio photos
-    existed, are never sent. Without it, FitMe cleans up your photos on your iPhone only.</p>
-  <p>These requests pass through FitMe's server on Cloudflare, which forwards them to Google and doesn't keep their
-    content, and asks Google not to store them. Google handles them under the
-    <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.</p>
+    A new piece's photo is sent when you add it (pieces still waiting in your inbox, when you turn studio photos on).
+    It is sent again only if you tap Make a studio photo on that piece, or, once and by itself the next time you open
+    FitMe, if the app was closed before its studio photo arrived. Photos you check before you buy, and pieces added
+    before studio photos existed, are never sent. Without it, FitMe cleans up your photos on your iPhone only.</p>
+  <p>These requests pass through FitMe's server on Cloudflare, which forwards them to Google and asks Google not to
+    store them. Google handles them under the
+    <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>. The server doesn't keep your photo.</p>
+  <p>The server keeps a finished studio photo in one case only: when your iPhone doesn't confirm that it arrived, for
+    example because the app was closed or the connection dropped while it was being made. Then the studio photo and
+    the result of its check are held on Cloudflare for up to 24 hours, so your iPhone can fetch it without it being
+    made, and counted, a second time. It is deleted when your iPhone confirms it has it, and otherwise by itself
+    after 24 hours. Your own photo is never held.</p>
   <p>For each studio photo, FitMe's server keeps a short technical record for up to 7 days, so that failures can be
     found and fixed: when it was asked for, the kind of piece (such as "top"), the background and neckline asked for,
     whether the piece had a name, how long each step took, and whether the check passed or which kind of difference
@@ -68,7 +73,9 @@
   <h2>Usage counts and app verification</h2>
   <p>To give each iPhone its monthly AI allowance (studio photos included), FitMe's server stores a random key that identifies this copy of
     the app (created with Apple's App Attest) and how many requests it made this month. It contains nothing about
-    you and isn't linked to your name, Apple ID or any other data.</p>
+    you and isn't linked to your name, Apple ID or any other data. For up to 7 days it also keeps, for each studio
+    photo asked for, a random number your iPhone made for that request and a fingerprint of the request (not the
+    photo), so that asking again for the same studio photo doesn't make it twice.</p>
 
   <h2>Weather</h2>
   <p>Your approximate location, rounded to about 1 km, is sent to <a href="https://open-meteo.com">Open-Meteo</a>

@@ -12,7 +12,7 @@ counts qualify.
 
 | Data type (Apple's name) | Collected because | Linked to the user? | Used for tracking? | Purpose |
 |---|---|---|---|---|
-| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); photos the user attaches in the stylist chat, up to four with one message, all sent again when a failed message is retried, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo, and sent with that studio photo to Anthropic to check it's the same piece (only after they allow studio photos) | No | No | App Functionality |
+| Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); photos the user attaches in the stylist chat, up to four with one message, all sent again when a failed message is retried, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo, and sent with that studio photo to Anthropic to check it's the same piece (only after they allow studio photos); the studio photo itself, held by the proxy for up to 24 hours when the phone didn't confirm it arrived | No | No | App Functionality |
 | Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat; a new piece's name and kind, sent to Google with its photo | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
 | Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |
@@ -70,3 +70,21 @@ and Workers Logs keeps it for 7 days, with Cloudflare's automatic per-request lo
 and the caller's IP). This is a new data type for App Privacy, **Other Diagnostic Data**, not linked and not used for
 tracking: add the row above in App Store Connect once the proxy with the record is on production. The app's
 `PrivacyInfo.xcprivacy` gets the same type with the next app release.
+
+**Sent again after a closed app (2026-12-10)**: a piece whose studio photo was on its way when the app was closed is
+sent again once, by itself, at the next launch (`StudioPhotoMaker.lostJobs`), under the same two permissions checked
+right before the send. Before this a piece's photo went again only on a tap. `site/privacy.html` says so. No change
+to the declared data types or to the App Store Connect answers: the same photo goes to the same recipients.
+
+**Held studio photos (2026-12-10)**: Nadav asked to "hold their images only if it failed reaching the phone", for
+"24 hours". When the phone sends no receipt within 20 seconds of the reply (or had disconnected before it), the
+proxy stores the reply (the studio photo and the check's verdict, never the user's photo) in Workers KV, which
+deletes it by itself after 24 hours; the phone's receipt deletes it sooner. It is stored under a hash of the device's
+key and the attempt's UUID, and only a request signed by that device for that attempt gets it. The device's ledger
+keeps a marker per attempt for 7 days (the UUID, a state, a SHA-256 of the request while it's open): no image.
+- **"Linked to the user?" stays No**, looked at again for this: the held photo can be found by the device's key, but
+  that key is random, made by App Attest, and tied to no name, Apple ID or other data, as for the usage counts.
+- **No new data type**, and no change in App Store Connect: the photo row's reason is longer, the answers the same.
+  `PrivacyInfo.xcprivacy` is unchanged.
+- **Not known:** whether Cloudflare can restore a KV value after it expired or was deleted. Its docs don't say. The
+  drawing is kept out of the Durable Object's storage on purpose, which can be restored for 30 days.
