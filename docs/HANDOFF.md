@@ -3,7 +3,7 @@
 **Read this first.** It's the single source of truth for "where are we and what's next". Whoever ends a work
 session (person or agent) updates it before the final commit.
 
-_Last updated: 2026-12-08._
+_Last updated: 2026-12-10._
 
 ## The session plans and reviews; Opus writes the code
 
@@ -1897,8 +1897,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   changelog changed after). CI on `main` hadn't run on the staple-photos commit: run 157 was cancelled by the
   next push, as queued runs are. The tag's own run does the full checks.
 - **Waiting on Nadav:**
-  - Put the app on sale: App Store Connect, Pricing and Availability, choose the countries (see "Approved"
-    below). Until then nobody can find or download it.
+  - The EU: declare trader status in App Store Connect (see "Live" below). Until then the app isn't in any
+    EU country's store.
 - **Run 159:** lint, tests and the proxy's tests passed. Nadav approved the deploy; it finished at 11:28 UTC
   (build 159 uploaded to TestFlight for FitForMe). CI on `main` is green too (runs 160 and 161).
 - **Submitted for review (2026-12-09).** Nadav edited App Store Connect himself, was stopped by "an Admin must
@@ -1915,8 +1915,17 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   Distribution" (existing apps by Jan 31, 2027, new apps at once) and "AIGC Services Declaration Required for
   China Mainland Distribution". Advice given: leave China mainland out of the countries; the notices then don't
   apply. His decision, not recorded yet.
-- **Not verified:** the app on the App Store (search, the page, a download); 1.0.0 on a real phone; the listing
-  and screenshots as App Store Connect shows them.
+- **Live on the App Store (2026-12-10).** He set the availability and sent the link:
+  <https://apps.apple.com/app/id6831442093>. Checked from here with Apple's public lookup
+  (`https://itunes.apple.com/lookup?id=6831442093&country=xx`) and by loading the page: FitForMe, version 1.0,
+  Free, Lifestyle, 17+, iOS 17.0 or later, five iPhone screenshots, the description from the listing file.
+  - **Listed:** us, ca, gb, il, au, jp, br, in, ch, no.
+  - **Not listed:** cn (as advised), and every EU country tried: de, fr, es, it, nl, ie, se, pl.
+  - **Why the EU is missing, most likely:** trader status under the EU's Digital Services Act isn't declared.
+    Apple keeps an app out of the EU stores until it is ([OWNER_CHECKLIST.md](OWNER_CHECKLIST.md), step 5). Not
+    confirmed: App Store Connect can't be seen from here, and he may have left the EU out on purpose.
+- **Not verified:** a download from the store and the app's first run from it; searching the store by name;
+  1.0.0 on a real phone; the listing and screenshots as the page shows them on a phone.
 
 ## Next steps, in order
 

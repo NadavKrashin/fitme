@@ -70,8 +70,9 @@ per user. Written 2026-11-14; tick items off as they land and log choices in [DE
 - [ ] Set the allowance and model choices from those numbers.
 
 ### M6: Release 1.0
-- [ ] `make release VERSION=1.0.0`, approve, submit for review, release. (Submitted and approved
-  2026-12-09: "Ready for Distribution". Not on sale until Nadav picks the countries in Pricing and Availability.)
+- [x] `make release VERSION=1.0.0`, approve, submit for review, release. (Submitted and approved 2026-12-09;
+  on the App Store 2026-12-10: <https://apps.apple.com/app/id6831442093>. Not in the EU stores yet: trader
+  status, see HANDOFF.)
   - 2026-12-09: Nadav chose to submit 0.9.5 (build 146) as the first public version, without the M5 beta. 1.0.0
     is a later release.
   - 2026-12-09, later: he asked for women's closets before submitting ("Support women first"). That work is on
