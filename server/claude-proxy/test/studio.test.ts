@@ -8,6 +8,8 @@ const installId = "6F9619FF-8B86-D011-B42D-00CF4FC964FF";
 /** A JPEG's first bytes in base64, then some more: what the app sends, as far as the proxy can tell. */
 const photo = "/9j/4AAQSkZJRgABAQAAAQABAAD" + "A".repeat(400);
 const drawn = { data: "/9j/drawnStudioPhoto", mimeType: "image/jpeg" };
+/** Google's reply with the drawing. */
+const drew = { ok: true as const, image: drawn };
 
 function config(overrides: Partial<Config> = {}): Config {
   return {
@@ -34,7 +36,7 @@ function judged(verdict: unknown, stopReason = "end_turn") {
 /** The real device rules and a real daily image count over memory, with Google and the judge faked. */
 function server(
   settings: Config,
-  google: Dependencies["callStudio"] = async () => drawn,
+  google: Dependencies["callStudio"] = async () => drew,
   judge: Dependencies["callJudge"] = async () => judged({ same: true, problems: [] }),
 ) {
   const records = new Map<string, DeviceRecord>();
@@ -112,7 +114,7 @@ describe("studio photos", () => {
     });
   });
 
-  const noImage: Dependencies["callStudio"] = async () => null;
+  const noImage: Dependencies["callStudio"] = async () => ({ ok: false, failure: "no_image" });
   const timedOut: Dependencies["callStudio"] = async () => {
     throw new DOMException("The operation timed out.", "TimeoutError");
   };
@@ -129,15 +131,30 @@ describe("studio photos", () => {
     expect(proxy.imagesToday()).toBe(0);
   });
 
-  it("logs a failed call to Google by the error's name only", async () => {
-    const warned: string[] = [];
-    vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => void warned.push(args.map(String).join(" ")));
+  it("logs a failed call to Google by its kind only: no exception name or message", async () => {
+    const logged: unknown[][] = [];
+    for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void logged.push(args));
+    }
     const proxy = server(config(), async () => {
       throw new DOMException(`The operation timed out for ${photo.slice(0, 40)}`, "TimeoutError");
     });
     await proxy.fetch(studio());
 
-    expect(warned).toEqual(["Studio photo failed: the call to Google threw TimeoutError"]);
+    expect(logged).toStrictEqual([
+      [
+        {
+          event: "studio",
+          outcome: "google_failed",
+          google: "threw",
+          category: "outerwear",
+          background: "white",
+          has_name: true,
+          google_ms: 0,
+          total_ms: 0,
+        },
+      ],
+    ]);
   });
 
   it("gives a failed photo back to the day it was taken from, even after midnight", async () => {
@@ -146,7 +163,7 @@ describe("studio photos", () => {
     proxy = server(config({ unattestedAllowance: { studio: 5 } }), async () => {
       proxy!.clock.now = new Date("2026-12-05T00:00:30Z");
       proxy!.takeAnother();
-      return null;
+      return { ok: false, failure: "no_image" };
     });
     proxy.clock.now = new Date("2026-12-04T23:59:30Z");
 
@@ -219,22 +236,41 @@ describe("studio photos", () => {
     expect(proxy.deps.callStudio).not.toHaveBeenCalled();
   });
 
-  it("never logs the photo or the drawing", async () => {
+  it("reports Google's error status even when dropping the reply's body fails", async () => {
+    const errored = async () =>
+      ({ ok: false, status: 429, body: { cancel: () => Promise.reject(new TypeError("stream errored")) } }) as unknown as Response;
+    const request: StudioRequest = { image: photo, background: "white" };
+    expect(await callGoogle(request, { apiKey: "key", model: "m", timeoutMs: 1000, fetch: errored })).toEqual({
+      ok: false,
+      failure: "http",
+      status: 429,
+    });
+  });
+
+  it("never logs the photo or the drawing, and the call to Google logs nothing of its own", async () => {
     const logged: unknown[] = [];
     for (const level of ["log", "info", "warn", "error", "debug"] as const) {
       vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void logged.push(...args));
     }
-    const google = async (input: RequestInfo | URL, init?: RequestInit) => {
-      void input;
-      void init;
-      return Response.json({ error: { message: `bad image ${photo}` } }, { status: 400 });
-    };
+    const refusing = async () => Response.json({ error: { message: `bad image ${photo}` } }, { status: 400 });
     const request: StudioRequest = { image: photo, background: "white" };
-    expect(await callGoogle(request, { apiKey: "key", model: "m", timeoutMs: 1000, fetch: google })).toBeNull();
+    expect(await callGoogle(request, { apiKey: "key", model: "m", timeoutMs: 1000, fetch: refusing })).toEqual({
+      ok: false,
+      failure: "http",
+      status: 400,
+    });
+    const inWords = async () =>
+      Response.json({ steps: [{ type: "model_output", content: [{ type: "text", text: `I can't draw ${photo}` }] }] });
+    expect(await callGoogle(request, { apiKey: "key", model: "m", timeoutMs: 1000, fetch: inWords })).toEqual({
+      ok: false,
+      failure: "no_image",
+    });
+    expect(logged).toEqual([]);
 
-    const proxy = server(config(), async () => null);
-    await proxy.fetch(studio());
-    const text = logged.map(String).join("\n");
+    await server(config()).fetch(studio());
+    await server(config(), async () => ({ ok: false, failure: "no_image" })).fetch(studio());
+    expect(logged).toHaveLength(2);
+    const text = logged.map((arg) => JSON.stringify(arg)).join("\n");
     expect(text).not.toContain(photo.slice(0, 40));
     expect(text).not.toContain(drawn.data);
   });
@@ -256,7 +292,7 @@ describe("the request to Google", () => {
 
     const image = await callGoogle(request, { apiKey: "the-key", model: "gemini-nano-banana-2.1", timeoutMs: 1000, fetch: google });
 
-    expect(image).toEqual(drawn);
+    expect(image).toEqual({ ok: true, image: drawn });
     expect(calls[0].url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers["x-goog-api-key"]).toBe("the-key");

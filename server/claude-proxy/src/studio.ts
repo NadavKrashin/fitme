@@ -245,15 +245,18 @@ export interface GoogleSettings {
   fetch: typeof fetch;
 }
 
+/** Google's answer: the drawing, or why there is none (its error status, or a reply without an image). */
+export type GoogleReply =
+  | { ok: true; image: { data: string; mimeType: string } }
+  | { ok: false; failure: "http"; status: number }
+  | { ok: false; failure: "no_image" };
+
 /**
- * Asks Google for the studio photo: the image, or null when Google answered without one. Rejects when Google can't be
- * reached or takes longer than `timeoutMs`. Neither the photo nor Google's reply is logged (they're the user's
- * clothes); only the status, when it failed.
+ * Asks Google for the studio photo: the image, or why Google answered without one. Rejects when Google can't be
+ * reached or takes longer than `timeoutMs`. Logs nothing: the handler's record says how it went, and the photo and
+ * Google's reply are the user's clothes.
  */
-export async function callGoogle(
-  request: StudioRequest,
-  settings: GoogleSettings,
-): Promise<{ data: string; mimeType: string } | null> {
+export async function callGoogle(request: StudioRequest, settings: GoogleSettings): Promise<GoogleReply> {
   const response = await settings.fetch(googleEndpoint, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": settings.apiKey, "api-revision": googleApiRevision },
@@ -261,11 +264,10 @@ export async function callGoogle(
     signal: AbortSignal.timeout(settings.timeoutMs),
   });
   if (!response.ok) {
-    console.warn(`Studio photo failed: Google answered ${response.status}`);
-    await response.body?.cancel();
-    return null;
+    // Best effort: a body whose stream already failed can't be cancelled, and the status is what matters.
+    await response.body?.cancel().catch(() => {});
+    return { ok: false, failure: "http", status: response.status };
   }
   const image = readGoogleReply(await response.json());
-  if (!image) console.warn("Studio photo failed: Google's reply had no image");
-  return image;
+  return image ? { ok: true, image } : { ok: false, failure: "no_image" };
 }

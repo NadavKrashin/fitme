@@ -16,10 +16,12 @@ counts qualify.
 | Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat; a new piece's name and kind, sent to Google with its photo | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
 | Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |
+| Other Diagnostic Data | the proxy's record of each studio photo request, kept 7 days in Cloudflare Workers Logs: the time, the kind of piece, the background and neckline asked for, timings, and the check's verdict as fixed codes; never the photo, the name or the device's key | No | No | App Functionality |
 
 **Not collected:** contact info, health, financial info, precise location, contacts, browsing history (Find online's
 browser doesn't report pages to FitMe), search history, identifiers linked to an account, purchases, usage data,
-diagnostics (crash reports reach the developer only through Apple, if the user shares them with developers), and
+crash and performance data (crash reports reach the developer only through Apple, if the user shares them with
+developers), and
 calendar data (read on the device only), and photos of the user in an outfit they wore (kept on the device with
 the wear; no request carries them).
 
@@ -61,3 +63,10 @@ the declared data types: photos that may show the user were already declared for
   Find online's browser. FitMe has no user-to-user chat and publishes nothing a user writes; its stylist chat is
   one person and an AI talking about clothes. How to answer for that is in
   [store/APP_STORE_LISTING.md](store/APP_STORE_LISTING.md) under "Age rating".
+
+**Studio record (2026-12-10)**: Nadav asked for studio photo failures to be logged in the proxy "so you can analyze
+what happened". The proxy writes one record per studio request (`StudioRecord` in `server/claude-proxy/src/handler.ts`)
+and Workers Logs keeps it for 7 days, with Cloudflare's automatic per-request log off (that one would store headers
+and the caller's IP). This is a new data type for App Privacy, **Other Diagnostic Data**, not linked and not used for
+tracking: add the row above in App Store Connect once the proxy with the record is on production. The app's
+`PrivacyInfo.xcprivacy` gets the same type with the next app release.

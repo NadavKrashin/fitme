@@ -5,6 +5,28 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: The proxy keeps one record per studio photo request
+
+- **Context:** studio photos failed for every piece in FitForMe 1.0 on Nadav's phone ("It doesnt work for any
+  clothing right now"). Production's live log showed his request arrive, Google draw and the judge answer, and
+  nothing about what the judge said; nothing was kept either. He asked: "make sure to log it in the proxy so you can
+  analyze what happened".
+- **One record per request** (`StudioRecord`, `server/claude-proxy/src/handler.ts`), logged as an object so Workers
+  Logs indexes its fields: the outcome (`same`, `different` with the judge's codes, `judge_unavailable` with why,
+  `google_failed` with the kind and status, the caps, `refused`, `invalid`, `too_large`, `paused`, `error`), the
+  validated category, background and neckline, whether there was a name, and timings and tokens.
+- **Never in it:** the photo, the drawing, the name (free text the owner can type), a header, the device's key or
+  install ID, a validation reason (it can echo the request's keys) or an exception's text.
+- **Workers Logs on, the automatic per-request log off** (`invocation_logs = false`): that one stores request
+  headers, with the install ID and the caller's IP. Retention is Cloudflare's 7 days.
+- **It is a new kind of data kept**, so the privacy policy says so and App Privacy gains "Other Diagnostic Data"
+  (not linked, not tracking). The app's `PrivacyInfo.xcprivacy` follows with the next app release.
+- **Not in it, on purpose:** failures only the phone sees (a drawing it can't cut out, a dropped connection). No
+  report goes from the phone to the proxy; the app's own message will tell those apart instead.
+- **Plan and code reviewed with Codex.** It added: a record for every exit, not only those past validation; no
+  free-text reason or exception name in a record; a record when the handler itself throws; Google's status kept
+  even when dropping its reply fails; the disclosures.
+
 ### 2026-12-10: AI is explained on one screen and on from the start; its switches sit behind one Settings row
 
 - **Context:** Nadav, after using FitForMe 1.0 from the App Store: "No need for all the AI knobs in the settings. A

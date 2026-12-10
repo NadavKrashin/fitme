@@ -39,6 +39,14 @@ STUDIO_MODEL = "gemini-nano-banana-2.1"
 DAILY_IMAGE_CAP = "50"
 AI_PAUSED = "false"
 
+# Workers Logs keeps the studio log's records. The automatic per-request log stays off: it would store the request's
+# headers, the install ID and the caller's IP among them.
+[env.staging.observability]
+enabled = true
+
+[env.staging.observability.logs]
+invocation_logs = false
+
 [env.production]
 name = "fitme-claude-proxy"
 durable_objects.bindings = [
@@ -56,3 +64,10 @@ DAILY_TOKEN_CAP = "20000000"
 STUDIO_MODEL = "gemini-nano-banana-2.1"
 DAILY_IMAGE_CAP = "500"
 AI_PAUSED = "false"
+
+# As on staging: the studio log's records kept, the per-request log (with the request's headers) off.
+[env.production.observability]
+enabled = true
+
+[env.production.observability.logs]
+invocation_logs = false

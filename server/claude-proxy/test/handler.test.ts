@@ -50,7 +50,7 @@ function server(settings: Config, claude: Dependencies["callClaude"] = async () 
     callClaude: vi.fn(claude),
     takeDailyImage: async () => "2026-12-04",
     returnDailyImage: async () => {},
-    callStudio: vi.fn(async () => null),
+    callStudio: vi.fn(async () => ({ ok: false as const, failure: "no_image" as const })),
     callJudge: vi.fn(async () => {
       throw new Error("not used");
     }),

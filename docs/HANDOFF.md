@@ -2006,6 +2006,48 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - **Nadav's to do:** approve the production deploy in GitHub Actions; then in App Store Connect add version
     1.0.1, pick the build, paste the three texts, and submit for review.
 
+## Studio photos fail in FitForMe 1.0; the proxy now keeps a record (2026-12-10)
+
+- **What Nadav reported:** a screenshot of "Couldn't make a studio photo. Your photo is kept." on a pair of shorts,
+  then "It doesnt work for any clothing right now", in FitForMe from the App Store. He asked whether Google's
+  balance had run out, for a message that says why ("make it user friendly"), and to "log it in the proxy so you
+  can analyze what happened".
+- **What is known:**
+  - Not Google's balance: production's live log showed his request at 11:03 (Israel time) arrive, Google draw, and
+    the judge answer in 4.6 s. The old log line didn't say what the judge answered.
+  - Staging drew the same shorts (cropped out of his screenshot) and the judge said "same", twice. One low-quality
+    crop, so it proves little.
+  - Both proxies ran the same code (deployed 2026-12-08), and the studio code is identical in 1.0.0 and today's
+    `main`.
+  - **Still unknown:** whether production's judge said "different", or the phone couldn't use the drawing. The
+    record below answers the first on his next try.
+- **The record** ([DECISIONS.md](DECISIONS.md), 2026-12-10): one object per studio request in Workers Logs, kept 7
+  days, with the outcome, the judge's codes and timings; never the photo, the name or the device's key. Built by
+  the builder from a plan checked with Codex, reviewed here and by Codex (two fixes: a record when the handler
+  throws, Google's status kept when dropping its reply fails).
+  - **Deployed:** staging, then production with Nadav's go-ahead ("Yes deploy"), version `f1ea3e0d`.
+  - **Checked:** `make lint test` (407 app tests, 201 proxy tests) and `make verify-release`; on staging a real
+    request logged `outcome: "same"` with its fields, and an invalid one `outcome: "invalid"`, read from
+    `wrangler tail --format json`.
+  - **Not verified:** what Workers Logs stores beside each record with the per-request log off (Cloudflare's own
+    request metadata). It can only be read in the Cloudflare dashboard (Workers → the Worker → Logs), which needs
+    Nadav's sign-in. If it shows an IP or the install ID, turn Workers Logs off again and say so in the policy.
+  - **To read the live log:** from `server/claude-proxy`, `npx wrangler tail --env production --format json`.
+- **Nadav's to do:** add the "Other Diagnostic Data" row in App Store Connect → App Privacy
+  ([APP_PRIVACY.md](APP_PRIVACY.md)).
+- **Next here:** the app's note says why a studio photo failed (brief written, builder not started), and
+  `PrivacyInfo.xcprivacy` gains the diagnostic data type. Both need an app release to reach the App Store.
+
+## 1.0.1's first CI run failed on formatting (2026-12-10)
+
+- GitHub is rolling out a new `xcode-27` runner image (20261207) with SwiftFormat 0.64.8; the older image has
+  0.64.7. The `v1.0.1` run landed on a new runner and failed lint on 13 files that 0.64.7 accepts, while the same
+  commit passed on `main` on an old runner.
+- `f8985e0` reformats those files so both versions accept them (checked with 0.64.5 and 0.64.8 here), and the
+  failed job on the tag was re-run. The tag itself (`ec0b6da`) still has the old wrapping: if its re-run lands on a
+  new runner again, re-run it once more or release 1.0.2 from `main`. Never move the tag.
+- SwiftFormat here is now 0.64.8 (`brew upgrade swiftformat`).
+
 ## Next steps, in order
 
 0. **1.0.1 to the App Store:** Nadav approves the production deploy (the `v1.0.1` run in GitHub Actions), adds

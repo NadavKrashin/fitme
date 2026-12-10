@@ -17,6 +17,8 @@ const installId = "6F9619FF-8B86-D011-B42D-00CF4FC964FF";
 const photo = "/9j/4AAQSkZJRgABAQAAAQABAAD" + "A".repeat(400);
 const drawing = "/9j/drawnStudioPhoto" + "B".repeat(100);
 const drawn = { data: drawing, mimeType: "image/jpeg" };
+/** Google's reply with the drawing. */
+const drew = { ok: true as const, image: drawn };
 
 function config(overrides: Partial<Config> = {}): Config {
   return {
@@ -46,7 +48,7 @@ const sameReply = async () => reply(JSON.stringify({ same: true, problems: [] })
 function server(
   settings: Config,
   judge: Dependencies["callJudge"] = sameReply,
-  google: Dependencies["callStudio"] = async () => drawn,
+  google: Dependencies["callStudio"] = async () => drew,
   underCap = true,
   capLookupMs = 0,
 ) {
@@ -229,18 +231,21 @@ describe("a studio photo with a check", () => {
   });
 
   it("counts an estimate toward the day's cap when the judge's call fails, apart from measured tokens", async () => {
-    const logged: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(" ")));
+    const logged: unknown[] = [];
+    vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => void logged.push(...args));
     const proxy = server(config(), timedOut);
     const response = await proxy.fetch(post(checked));
 
     expect(await response.json()).toMatchObject({ verdict: null, judge: "unavailable" });
     expect(proxy.tokens()).toBe(judgeTokensIfFailed);
     expect(response.headers.get("x-fitme-judge-tokens")).toBe("0");
-    const line = logged.find((text) => text.startsWith("Studio judge:")) ?? "";
-    expect(line).toContain("0 tokens");
-    expect(line).toContain(`${judgeTokensIfFailed} estimated`);
-    expect(line).not.toContain(`${judgeTokensIfFailed} tokens`);
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({
+      outcome: "judge_unavailable",
+      judge_why: "failed_or_timed_out",
+      judge_tokens: 0,
+      judge_tokens_estimated: judgeTokensIfFailed,
+    });
   });
 
   it("counts no estimate when the judge answered, with or without a verdict", async () => {
@@ -257,7 +262,7 @@ describe("a studio photo with a check", () => {
     // Google took 70 s: 15 s are left of 85.
     proxy = server(config(), sameReply, async () => {
       proxy.clock.ms += 70_000;
-      return drawn;
+      return drew;
     });
     await proxy.fetch(post(checked));
     expect(vi.mocked(proxy.deps.callJudge).mock.calls[0]?.[1]).toBe(15_000);
@@ -265,7 +270,7 @@ describe("a studio photo with a check", () => {
     // Google took 83 s: not worth starting.
     proxy = server(config(), sameReply, async () => {
       proxy.clock.ms += 83_000;
-      return drawn;
+      return drew;
     });
     const late = await proxy.fetch(post(checked));
     expect(await late.json()).toMatchObject({ verdict: null, judge: "unavailable" });
@@ -276,7 +281,7 @@ describe("a studio photo with a check", () => {
     // Google took 70 s, then the cap's lookup 13 s: 2 s are left of 85, under the 3 s minimum.
     let proxy = server(config(), sameReply, async () => {
       proxy.clock.ms += 70_000;
-      return drawn;
+      return drew;
     }, true, 13_000);
     const late = await proxy.fetch(post(checked));
     expect(await late.json()).toMatchObject({ verdict: null, judge: "unavailable" });
@@ -285,7 +290,7 @@ describe("a studio photo with a check", () => {
     // The lookup took 5 s of the 15 left: the judge gets 10.
     proxy = server(config(), sameReply, async () => {
       proxy.clock.ms += 70_000;
-      return drawn;
+      return drew;
     }, true, 5_000);
     await proxy.fetch(post(checked));
     // The cap is looked up twice for a checked drawing: before drawing, and before judging.
@@ -293,7 +298,7 @@ describe("a studio photo with a check", () => {
   });
 
   it("past the day's token cap, draws nothing and takes neither the use nor today's image", async () => {
-    const proxy = server(config(), sameReply, async () => drawn, false);
+    const proxy = server(config(), sameReply, async () => drew, false);
     const response = await proxy.fetch(post(checked));
     expect(response.status).toBe(503);
     expect(((await response.json()) as { error: { type: string } }).error.type).toBe("daily_cap");
@@ -306,7 +311,7 @@ describe("a studio photo with a check", () => {
   it("without check, the day's token cap doesn't stop a drawing, as before", async () => {
     const { check, ...asBefore } = checked;
     void check;
-    const proxy = server(config(), sameReply, async () => drawn, false);
+    const proxy = server(config(), sameReply, async () => drew, false);
     expect((await proxy.fetch(post(asBefore))).status).toBe(200);
   });
 
@@ -331,8 +336,9 @@ describe("a studio photo with a check", () => {
     }
     const proxy = server(config(), async () => reply("The sweatshirt's stripes are narrower in the drawing."));
     await proxy.fetch(post(checked));
-    const text = logged.map(String).join("\n");
-    expect(text).toContain("Studio judge: unavailable");
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ outcome: "judge_unavailable", judge_why: "no_verdict" });
+    const text = logged.map((arg) => JSON.stringify(arg)).join("\n");
     expect(text).not.toContain(photo.slice(0, 40));
     expect(text).not.toContain(drawing.slice(0, 30));
     expect(text).not.toMatch(/stripes/);
