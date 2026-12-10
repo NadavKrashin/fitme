@@ -74,8 +74,10 @@
 
   <h2>Usage counts and app verification</h2>
   <p>To give each iPhone its monthly AI allowance (studio photos included), FitMe's server stores a random key that identifies this copy of
-    the app (created with Apple's App Attest) and how many requests it made this month. It contains nothing about
-    you and isn't linked to your name, Apple ID or any other data. For up to 7 days it also keeps, for each studio
+    the app (created with Apple's App Attest), how many requests it made this month and the last day it made one.
+    It contains nothing about you and isn't linked to your name, Apple ID or any other data. The server also keeps
+    daily totals across all iPhones together, for up to 90 days: how many iPhones used the AI features, how many
+    requests each feature answered, and how much AI use that took. Nothing in the totals identifies an iPhone. For up to 7 days it also keeps, for each studio
     photo asked for, a random number your iPhone made for that request and a fingerprint of the request (not the
     photo), so that asking again for the same studio photo doesn't make it twice.</p>
 

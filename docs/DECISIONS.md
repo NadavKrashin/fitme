@@ -5,6 +5,31 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-10: Usage is tracked as daily totals in the proxy, read with `make usage`
+
+- **Context:** Nadav: "I want to be able to track who downloaded the app and how much tokens/money each user is
+  using." Apple shows downloads as counts; the bills are Anthropic's and Google's. Offered per-phone or totals, he
+  chose "Totals only".
+- **Decision:**
+  - `DailyLedgerObject` keeps a record per UTC day, 90 days: phones, new phones, requests per feature, Claude's
+    measured tokens per feature (the judge its own line) and per model that answered, images, pickups. The caps'
+    own numbers are untouched; the judge's estimate feeds the cap and never the totals.
+  - A request counts when its use was taken and not given back; tokens count whenever a reply reports them. A studio
+    request and its image count when Google returned one. With server-side fallback every attempt in
+    `usage.iterations` is counted under its own model.
+  - A phone is counted without a list: the device's record keeps `seenDay`, moves it only forward, and tells the
+    daily object "one phone, new or not". Losing a count is accepted; doubling isn't.
+  - Counting is best effort: a failure is logged and never changes a reply. On the studio path it runs alongside
+    the judge.
+  - Read out through Workers KV: an hourly cron writes one snapshot (`STATS`, key `totals`), and the script reads it
+    with the owner's wrangler sign-in. No endpoint and no secret.
+  - Cost is an estimate: list prices as constants in `scripts/usage.mjs`, read from Anthropic's pricing page on
+    2026-12-10 and checked by the session; an image at $0.04.
+- **Not chosen:** per-phone reporting; Analytics Engine (another product to learn and bill); an authenticated
+  endpoint (a secret to keep); parsing the 7-day logs (they don't last).
+- **Known:** a re-attested phone counts as new, and every existing phone once; a month's phones are phone-days; a
+  fallback attempt declined before output may be counted and not billed; prices go stale when Anthropic changes them.
+
 ### 2026-12-10: A kept studio photo gives the piece its colors (reverses "stored colors stay the phone's")
 
 - **Context:** a jacket photographed worn was stored with the colors of the clothes under it, filed under blue, and

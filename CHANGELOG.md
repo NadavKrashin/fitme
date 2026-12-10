@@ -8,6 +8,8 @@ User-visible changes per production release. Add entries under **Unreleased** as
 - **A studio photo isn't lost when you leave FitMe, and isn't counted twice.** One being made keeps going for a
   short while after you switch apps. If the app is closed or the connection drops before it arrives, FitMe asks for
   the same one again and gets the photo that was already made, instead of using up another of the month's photos.
+- **Privacy policy:** FitMe's server keeps daily totals of AI use across all iPhones together (nothing that
+  identifies one), and the last day each copy of the app used the AI.
 - **Privacy policy:** a finished studio photo is held on FitMe's server for up to 24 hours only when your iPhone
   didn't confirm it arrived, and FitMe may send a piece's photo again by itself to ask for one that didn't arrive.
 - **A piece's colors come from its studio photo.** A jacket photographed while worn could take the colors of the

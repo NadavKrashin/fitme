@@ -22,8 +22,16 @@ durable_objects.bindings = [
   { name = "DEVICES", class_name = "DeviceLedgerObject" },
   { name = "DAILY", class_name = "DailyLedgerObject" },
 ]
-# The hold for studio photos the phone didn't confirm: the KV namespace "fitme-held-staging".
-kv_namespaces = [{ binding = "HELD", id = "c68203790b0a443d9a3c94025567c457" }]
+# The hold for studio photos the phone didn't confirm: the KV namespace "fitme-held-staging". The daily usage totals'
+# snapshot, for `make usage ENV=staging`: "fitme-stats-staging".
+kv_namespaces = [
+  { binding = "HELD", id = "c68203790b0a443d9a3c94025567c457" },
+  { binding = "STATS", id = "f23b5a9fe05b4a049dd12bdcfbd61d23" },
+]
+
+# Hourly: the daily usage totals copied to STATS (the Worker's `scheduled`).
+[env.staging.triggers]
+crons = ["0 * * * *"]
 
 [env.staging.vars]
 # Staging builds, and Debug builds run from Xcode (App Attest "development").
@@ -59,8 +67,15 @@ durable_objects.bindings = [
   { name = "DEVICES", class_name = "DeviceLedgerObject" },
   { name = "DAILY", class_name = "DailyLedgerObject" },
 ]
-# As on staging: the namespace "fitme-held-production".
-kv_namespaces = [{ binding = "HELD", id = "537a311017784273b91806fa80c08de5" }]
+# As on staging: the hold is the KV namespace "fitme-held-production". The daily usage totals' snapshot, for
+# `make usage` (production is its default): "fitme-stats-production".
+kv_namespaces = [
+  { binding = "HELD", id = "537a311017784273b91806fa80c08de5" },
+  { binding = "STATS", id = "c61ac4effdb4440aa2e31a40ab067e1f" },
+]
+
+[env.production.triggers]
+crons = ["0 * * * *"]
 
 [env.production.vars]
 APP_IDS = "4ARX779852.io.github.nadavkrashin.fitme"

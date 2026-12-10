@@ -2150,6 +2150,38 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   - A request that fails while the app stays alive isn't retried by itself. That comes with the server hold, where
     a retry can't be drawn twice.
 
+## Usage totals: what the AI is used for and roughly what it costs (2026-12-10)
+
+- **What it is** ([DECISIONS.md](DECISIONS.md), 2026-12-10): the proxy keeps a record per UTC day across every phone
+  (`server/claude-proxy/src/totals.ts`, stored by `DailyLedgerObject`), an hourly cron copies it to Workers KV
+  (`STATS`, key `totals`), and `make usage ENV=staging|production` prints it: per day, per month, and this month by
+  feature, with an estimated cost. Nothing in it names a device.
+- **How it was made:** planned with Codex, written by the builder tests first, reviewed here line by line and by
+  Codex. Fixed after review: `seenDay` only moves forward (a phone was counted twice around midnight); the studio
+  count runs alongside the judge instead of in front of it; the script lists the key before reading it, so a broken
+  namespace is an error and not "no data yet"; the by-feature table; unpriced models listed per month.
+- **Checked:** `make lint test` (the proxy's 269 tests) and `make verify-release` on the final code. The five model
+  prices against Anthropic's pricing page, read by this session on 2026-12-10. **On staging** (version
+  `fe717ab0-2015-4a05-80b4-c2224cb2aaf2`): one studio photo from the Simulator landed as before (`same`, receipt
+  `received`, no `totals` failure logged); the 14:00 UTC cron wrote the snapshot; `make usage ENV=staging` printed
+  1 phone, 1 new, 1 studio request, 1 image, 2,974 tokens in and 15 out (the log's `judge_tokens` 2989), $0.05.
+  Before the cron ran, the script printed its one "no totals yet" line.
+- **Not verified:** a Claude feature request (tag, stylist, bag, chat) counted on staging, unit tests only; a
+  fallback reply's `usage.iterations` from the real API (documented shape only); a pickup counted on staging; the
+  90-day pruning over real time; production.
+- **Production:** not deployed; needs Nadav's go-ahead. The namespace "fitme-stats-production" exists (empty) and
+  its id is in `wrangler.toml`. After the deploy: `make usage` shows numbers within the hour; every existing phone
+  counts as new once.
+- **Known, left alone:** the whole 90-day record is one value in the daily object, rewritten per request (about
+  1 KB a day; SQLite-backed objects take it); `messages()` waits for the count before replying (two object calls);
+  the snapshot is up to an hour old; prices are constants that go stale; `npx wrangler deploy --env production`
+  run by hand skips `check-deploy.mjs` (it only guards placeholders, and there are none now).
+- **Seen on the way:** `StudioAttemptTests.anAttemptGoneIsReplacedOnceMarked` indexes an array inside `#expect`
+  (line 229), so when its precondition fails it crashes the test host instead of failing (two crash reports from
+  the builder's work in progress). It passes now; worth a `#require` on the count next time that file is open.
+- **The live landing of studio colors is now checked:** the same Simulator run gave the black cami its studio colors
+  (`#222223`, the phone's `#121926` kept in `phoneColors`).
+
 ## A piece's colors come from its studio photo (2026-12-10)
 
 - **The bug** (Nadav's recording): a "Brown leather biker jacket" showed three blue swatches and sat under the
@@ -2171,7 +2203,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   the test closet's five kept studio photos: the trench coat went from three beiges to one main beige, both denim
   jackets stayed blue, the black skirt black; run again on the final build after putting two pieces back.
 - **Not verified:** the jacket itself (her closet isn't here); a drawing landing live with its colors (unit tests
-  only; the Simulator check was the launch repair); the Colors row updating while a piece's screen is open; a real
+  only at first; checked later the same day, see "Usage totals"); the Colors row updating while a piece's screen is open; a real
   iPhone.
 - **Known, left alone:**
   - Shoes seen from above measure their insoles: the black ballet flats came out brown first, from the studio photo
@@ -2211,8 +2243,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   progress. Only the proxy receives the repeats. The privacy texts say the photo may be sent again without a tap.
 - **Release order:** the proxy half is already on production, so an app build with this can ship. Nothing here is in
   an App Store release yet; it reaches the β build with this push.
-- **Next for the builder:** usage totals (in the proxy section below). Its brief is in the session's scratchpad, not
-  the repo.
+- **Next:** nothing queued for the builder; Nadav has more bug fixes to send, and 1.0.2 waits for his word.
 
 ## The server holds a studio photo the phone didn't confirm: proxy half (2026-12-10)
 
@@ -2248,10 +2279,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **The app half** is the section above.
 - **Privacy texts** for the hold and for the automatic second send are in `site/privacy.html` and
   [APP_PRIVACY.md](APP_PRIVACY.md); by this session's reading the App Store Connect answers don't change.
-- **Usage tracking: Nadav chose "Totals only".** Apple shows download counts, never who; the bills are on
-  Anthropic's and Google's pages. Planned and checked with Codex, brief written, not started: the proxy keeps
-  per-day totals (phones as a count, requests per feature, tokens, images), an hourly cron writes them to KV, and
-  `make usage` prints them. It goes to the builder after the app half. The policy needs a line about daily totals.
+- **Usage tracking:** Nadav chose "Totals only"; built, see "Usage totals" above.
 - **CI:** runs 175 and 176 failed lint on one `if` with its body on the same line, which SwiftFormat 0.64.7 (the
   older runner image) rejects and 0.64.8 accepts. `5c7089a` wraps it. Don't write one-line `if` bodies.
 

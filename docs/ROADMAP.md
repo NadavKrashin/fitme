@@ -281,7 +281,8 @@ From his own first run of the App Store app.
 - [x] The app half of the hold (attempt id, receipt, asking again); in the β build, not in an App Store release
 - [x] A piece's colors from its studio photo (the brown jacket filed under blue: worn photos mix in other clothes)
 - [ ] Colors for worn pieces without a studio photo, and shoes seen from above: ask Claude for them at tagging
-- [ ] Usage totals (Nadav: "Totals only"): per-day counts in the proxy, `make usage` prints them
+- [x] Usage totals (Nadav: "Totals only"): per-day counts in the proxy, `make usage` prints them; on staging
+- [ ] Usage totals on production (needs Nadav's go-ahead; the namespace exists and its id is in `wrangler.toml`)
 - [ ] The bug fixes Nadav sends next
 - [ ] 1.0.2 to the App Store, when he asks
 

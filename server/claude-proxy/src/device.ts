@@ -146,6 +146,22 @@ export class DeviceRules implements DeviceLedger {
     return waiting.received;
   }
 
+  /**
+   * The device used the AI on `day`: written into its own record first, before the caller tells the daily totals, so
+   * a failure in between loses that day's count of this phone and never counts it twice. "new" when it was never
+   * seen; a phone that attests again is a new device, and every phone counts as new once after `seenDay` shipped.
+   *
+   * The day only moves forward. A request that started before midnight and finishes after a later one has marked
+   * today asks for yesterday: going back would let the next request today count the phone a second time. Saying
+   * nothing instead can lose yesterday's count of this phone in that rare order, and never doubles it.
+   */
+  async markSeen(day: string): Promise<"new" | "returning" | null> {
+    const record = await this.store.get();
+    if (!record || (record.seenDay !== undefined && day <= record.seenDay)) return null;
+    await this.store.put({ ...record, seenDay: day });
+    return record.seenDay ? "returning" : "new";
+  }
+
   /** The alarm: removes markers older than their lifetime, and sets the alarm again for the next one due. */
   async sweep(): Promise<void> {
     const { store } = this.attempts();

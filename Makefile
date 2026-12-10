@@ -14,7 +14,7 @@ DESTINATION = platform=iOS Simulator,name=$(SIMULATOR)
 XCODEBUILD := xcodebuild -project $(PROJECT) -derivedDataPath $(DERIVED)
 
 .PHONY: help bootstrap project open format lint test test-engine test-app test-proxy build-runner ingestion-run \
-	verify-release screenshots icons release clean
+	verify-release screenshots icons release usage clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -72,6 +72,11 @@ icons: ## Re-render app icons
 
 release: ## Ship to production: make release VERSION=1.2.0
 	scripts/release.sh "$(VERSION)"
+
+ENV ?= production
+
+usage: ## The proxy's daily usage totals and an estimated cost: make usage ENV=staging|production (signed-in wrangler)
+	node scripts/usage.mjs --env "$(ENV)"
 
 clean: ## Remove build output and the generated project
 	rm -rf $(DERIVED) $(PROJECT) Packages/FitEngine/.build

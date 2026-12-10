@@ -15,7 +15,7 @@ counts qualify.
 | Photos or Videos | clothing photos sent to Anthropic for tagging, including a shop photo checked with "Check before you buy" whether or not it's bought (only after the user allows Claude); photos the user attaches in the stylist chat, up to four with one message, all sent again when a failed message is retried, which may show them (only after they allow the chat); the photo of each new piece, cut out or cropped around it, sent to Google to be redrawn as a studio photo, and sent with that studio photo to Anthropic to check it's the same piece (only after they allow studio photos); the studio photo itself, held by the proxy for up to 24 hours when the phone didn't confirm it arrived | No | No | App Functionality |
 | Other User Content | descriptions of clothes, occasions and shop pages sent to Anthropic; what the user writes in the stylist chat; a new piece's name and kind, sent to Google with its photo | No | No | App Functionality |
 | Coarse Location | location rounded to ~1 km, sent to Open-Meteo for the weather | No | No | App Functionality |
-| Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against | No | No | App Functionality |
+| Device ID | the App Attest key ID (or install ID) the proxy counts monthly AI use against, with the last UTC day it used the AI | No | No | App Functionality |
 | Other Diagnostic Data | the proxy's record of each studio photo request, kept 7 days in Cloudflare Workers Logs: the time, the kind of piece, the background and neckline asked for, timings, and the check's verdict as fixed codes; never the photo, the name or the device's key | No | No | App Functionality |
 
 **Not collected:** contact info, health, financial info, precise location, contacts, browsing history (Find online's
@@ -79,6 +79,15 @@ permissions checked right before the send. The proxy forwards the crop to Google
 drawing for that attempt; otherwise it answers from what it made. One automatic replacement attempt is made when the
 proxy says an attempt is gone. `site/privacy.html` says so. No change to the declared data types or to the App Store
 Connect answers: the same photo goes to the same recipients.
+
+**Daily usage totals (2026-12-10)**: Nadav asked to see how much the AI is used and what it costs, and chose
+totals over a per-phone report. The proxy keeps, per UTC day and for 90 days, counts across every device: phones
+that used the AI and how many were new, requests per feature, Claude's tokens per feature and model, studio images,
+and held photos picked up (`totals.ts`). Nothing in them names a device. To count a phone once a day, each device's
+own record gains the last day it used the AI (`seenDay`); the totals get only "one phone, new or not". An hourly
+cron copies the totals to Workers KV (`STATS`), read by `make usage` with the owner's wrangler sign-in; there is no
+endpoint. `site/privacy.html` says so. By this session's reading the App Store Connect answers don't change: the
+Device ID row already covers the per-device record, and aggregate counts aren't linked to a user.
 
 **Held studio photos (2026-12-10)**: Nadav asked to "hold their images only if it failed reaching the phone", for
 "24 hours". When the phone sends no receipt within 20 seconds of the reply (or had disconnected before it), the

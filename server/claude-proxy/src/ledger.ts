@@ -15,6 +15,8 @@ export interface DeviceRecord {
   /** "2026-11": uses reset when the month changes (UTC). */
   month: string;
   used: Partial<Record<Feature, number>>;
+  /** The last UTC day the device used the AI, for the daily totals' count of phones. Absent until it first does. */
+  seenDay?: string;
 }
 
 export function newDevice(now: Date): DeviceRecord {

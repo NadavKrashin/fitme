@@ -20,6 +20,7 @@ import {
 } from "./ledger";
 import { judgeClient, withDeadline } from "./judge";
 import { callGoogle } from "./studio";
+import { countEvents, keepRecent, writeSnapshot, type Totals, type TotalsEvent } from "./totals";
 import type { Feature } from "./validate";
 
 export interface Env {
@@ -46,6 +47,8 @@ export interface Env {
   STUDIO_HOLD_HOURS: string;
   /** The hold: studio photos the phone didn't confirm, each deleted by KV itself when its time is up. */
   HELD: KVNamespace;
+  /** The daily totals' snapshot, written by the hourly cron for `make usage` to read (key "totals"). */
+  STATS: KVNamespace;
   DEVICES: DurableObjectNamespace<DeviceLedgerObject>;
   DAILY: DurableObjectNamespace<DailyLedgerObject>;
 }
@@ -57,7 +60,15 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     return handle(request, dependencies(env, ctx));
   },
+  /** Hourly (wrangler.toml's cron): the daily totals, copied to Workers KV for `make usage`. No public endpoint. */
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    await writeSnapshot(daily(env), env.STATS, new Date(controller.scheduledTime));
+  },
 } satisfies ExportedHandler<Env>;
+
+function daily(env: Env): DurableObjectStub<DailyLedgerObject> {
+  return env.DAILY.get(env.DAILY.idFromName("all-devices"));
+}
 
 function config(env: Env): Config {
   return {
@@ -80,12 +91,12 @@ const studioTimeoutMs = 60_000;
 
 function dependencies(env: Env, ctx: ExecutionContext): Dependencies {
   const settings = config(env);
-  const daily = () => env.DAILY.get(env.DAILY.idFromName("all-devices"));
+  const today = () => daily(env);
   return {
     config: settings,
     device: (name) => env.DEVICES.get(env.DEVICES.idFromName(name)),
-    underDailyCap: () => daily().underCap(settings.dailyTokenCap),
-    addTokens: (tokens) => daily().add(tokens),
+    underDailyCap: () => today().underCap(settings.dailyTokenCap),
+    addTokens: (tokens) => today().add(tokens),
     async verifyAttestation(keyId, attestation, challenge) {
       let lastError: unknown;
       for (const appId of settings.appIds) {
@@ -104,8 +115,9 @@ function dependencies(env: Env, ctx: ExecutionContext): Dependencies {
       }
       throw lastError;
     },
-    takeDailyImage: () => daily().takeImage(settings.dailyImageCap),
-    returnDailyImage: (day) => daily().returnImage(day),
+    takeDailyImage: () => today().takeImage(settings.dailyImageCap),
+    returnDailyImage: (day) => today().returnImage(day),
+    totals: { count: (day, events) => today().count(day, events) },
     callStudio: (request) =>
       callGoogle(request, {
         apiKey: env.GOOGLE_API_KEY,
@@ -215,6 +227,10 @@ export class DeviceLedgerObject extends DurableObject<Env> {
     return this.ctx.blockConcurrencyWhile(() => this.rules().receiveStudio(proof, attempt));
   }
 
+  markSeen(day: string): Promise<"new" | "returning" | null> {
+    return this.ctx.blockConcurrencyWhile(() => this.rules().markSeen(day));
+  }
+
   awaitReceipt(attempt: string, ms: number): Promise<boolean> {
     // Not serialized: it waits up to 25 s, and the receipt has to get in meanwhile.
     return this.rules().awaitReceipt(attempt, ms);
@@ -280,6 +296,25 @@ export class DailyLedgerObject extends DurableObject<Env> {
     return this.ctx.blockConcurrencyWhile(async () => {
       const returned = returnDailyImage(await this.ctx.storage.get<DailyImages>("images"), day);
       if (returned) await this.ctx.storage.put("images", returned);
+    });
+  }
+
+  /**
+   * Adds to the usage totals (totals.ts), under the day the caller decided. Kept apart from "today" and "images":
+   * the caps read only those.
+   */
+  count(day: string, events: TotalsEvent[]): Promise<void> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      await this.ctx.storage.put("totals", countEvents(await this.ctx.storage.get<Totals>("totals"), day, events));
+    });
+  }
+
+  /** The totals without days past keeping, which are dropped from storage too. */
+  snapshot(today: string): Promise<Totals> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const kept = keepRecent(await this.ctx.storage.get<Totals>("totals"), today);
+      await this.ctx.storage.put("totals", kept);
+      return kept;
     });
   }
 }

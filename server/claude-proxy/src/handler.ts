@@ -27,7 +27,7 @@ import {
   type StudioHold,
 } from "./attempt";
 import { checkChallenge, makeChallenge } from "./challenge";
-import type { Allowance } from "./ledger";
+import { dayOf, type Allowance } from "./ledger";
 import { judgeRequest, readVerdict, type JudgeProblem, type Verdict } from "./judge";
 import {
   isJudgeOnly,
@@ -39,6 +39,7 @@ import {
   type StudioBackground,
   type StudioRequest,
 } from "./studio";
+import { usageOf, type ModelUsage, type TotalsEvent } from "./totals";
 import { isClaudeFeature, validateRequest, type Feature } from "./validate";
 
 export interface Config {
@@ -93,6 +94,11 @@ export interface DeviceLedger {
     attempt: string,
   ): Promise<{ ok: true; wasHeld: boolean } | Extract<DeviceVerdict, { ok: false }>>;
   awaitReceipt(attempt: string, ms: number): Promise<boolean>;
+  /**
+   * Notes that the device used the AI on `day`: "new" the first time ever, "returning" the first time that day, null
+   * when it was seen that day already.
+   */
+  markSeen(day: string): Promise<"new" | "returning" | null>;
 }
 
 /** What studio attempts need beyond the ledger. */
@@ -131,6 +137,8 @@ export interface Dependencies {
   now(): number;
   /** Absent in fakes that test something else: an attempt is then ignored, and the receipt route not found. */
   attempts?: AttemptDependencies;
+  /** The daily totals (see totals.ts). Absent in fakes that test something else: nothing is counted. */
+  totals?: { count(day: string, events: TotalsEvent[]): Promise<void> };
 }
 
 /**
@@ -182,6 +190,8 @@ async function attest(request: Request, deps: Dependencies): Promise<Response> {
 
 async function messages(request: Request, deps: Dependencies): Promise<Response> {
   const { config } = deps;
+  // Decided once, so the request's counts can't be split across midnight.
+  const day = today(deps);
   if (config.paused) return error(503, "ai_paused", "FitMe's AI features are paused for now.");
 
   const feature = request.headers.get("x-fitme-feature");
@@ -209,8 +219,12 @@ async function messages(request: Request, deps: Dependencies): Promise<Response>
     await verdict.ledger.returnUse(feature);
     return error(502, "api_error", "Couldn't reach Claude.");
   }
-  if (reply.status >= 500 || reply.status === 429) await verdict.ledger.returnUse(feature);
+  const givenBack = reply.status >= 500 || reply.status === 429;
+  if (givenBack) await verdict.ledger.returnUse(feature);
   if (reply.tokens > 0) await deps.addTokens(reply.tokens);
+  // A use given back isn't a request served; the tokens a reply reports were used either way.
+  const served: TotalsEvent[] = givenBack ? [] : [{ kind: "request", feature }];
+  await count(deps, day, [...served, ...tokens(feature, usageOf(reply.body))], verdict.ledger);
   return Response.json(reply.body, {
     status: reply.status,
     headers: { "x-fitme-remaining": String(verdict.remaining) },
@@ -294,6 +308,7 @@ async function studioResult(
   note: StudioNote,
 ): Promise<StudioResult> {
   const { config } = deps;
+  const day = today(deps);
   const paused = () =>
     ended(error(503, "ai_paused", "FitMe's AI features are paused for now."), { outcome: "paused" });
   // Paused stops every drawing, but not the pickup of one already drawn, which only the body can tell.
@@ -310,7 +325,7 @@ async function studioResult(
   } catch {
     return ended(error(400, "invalid_request_error", "The body isn't JSON."), { outcome: "invalid" });
   }
-  if (isJudgeOnly(parsed)) return judgeOnly(request, bytes, parsed, deps);
+  if (isJudgeOnly(parsed)) return judgeOnly(request, bytes, parsed, deps, day);
   if (bytes.length > config.maxStudioBytes) return tooLarge();
   const checked = validateStudio(parsed, config.maxStudioBytes);
   if (!checked.ok) {
@@ -321,7 +336,7 @@ async function studioResult(
   // is drawn, and neither the device's use nor today's image is taken.
   const tokenCapped = checked.check && !(await deps.underDailyCap());
   if (checked.attempt && deps.attempts) {
-    const attempt = { id: checked.attempt, tokenCapped, deps: deps.attempts };
+    const attempt = { id: checked.attempt, tokenCapped, deps: deps.attempts, day };
     return attempted(request, bytes, checked, attempt, about, deps, started, note);
   }
   if (tokenCapped) {
@@ -333,14 +348,15 @@ async function studioResult(
   if (!verdict.ledger) {
     return ended(verdict.response, { outcome: "refused", status: verdict.status, type: verdict.type, ...about });
   }
-  const day = await deps.takeDailyImage();
-  if (!day) {
+  const imageDay = await deps.takeDailyImage();
+  if (!imageDay) {
     await verdict.ledger.returnUse("studio");
     const response = error(503, "daily_cap", "Studio photos are at capacity for today. Try again tomorrow.");
     return ended(response, { outcome: "image_cap", ...about });
   }
   const giveBack = () => verdict.ledger.returnUse("studio");
-  return draw(checked, { giveBack, remaining: verdict.remaining, day }, about, deps, started, note);
+  const taken = { giveBack, remaining: verdict.remaining, day: imageDay, ledger: verdict.ledger, countDay: day };
+  return draw(checked, taken, about, deps, started, note);
 }
 
 /** Whether a body, within the size limit, is a studio request with an attempt: perhaps the pickup of a drawing. */
@@ -364,7 +380,7 @@ async function attempted(
   request: Request,
   bytes: Uint8Array,
   checked: { request: StudioRequest; check: boolean },
-  attempt: { id: string; tokenCapped: boolean; deps: AttemptDependencies },
+  attempt: { id: string; tokenCapped: boolean; deps: AttemptDependencies; day: string },
   about: StudioDetails,
   deps: Dependencies,
   started: number,
@@ -421,7 +437,8 @@ async function attempted(
     const response = error(503, "daily_cap", "Studio photos are at capacity for today. Try again tomorrow.");
     return ended(response, { outcome: "image_cap", ...about });
   }
-  const drawing = draw(checked, { giveBack, remaining: start.remaining, day }, about, deps, started, note);
+  const taken = { giveBack, remaining: start.remaining, day, ledger: who.ledger, countDay: attempt.day };
+  const drawing = draw(checked, taken, about, deps, started, note);
   // Registered before Google is asked, so the drawing goes on if the phone disconnects meanwhile. Best effort only:
   // Google may take 60 s and the deadline is 85 s, and after a disconnect Cloudflare allows only 30 s more for all of
   // it. Nothing may depend on this work finishing; the attempt's marker then stays "drawing" and turns "gone".
@@ -536,6 +553,7 @@ async function awaitPickupReceipt(
  */
 async function received(request: Request, deps: Dependencies): Promise<Response> {
   if (!deps.attempts) return error(404, "not_found_error", "No such endpoint.");
+  const day = today(deps);
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length > 1_000) return error(413, "request_too_large", "The request is too large.");
   let body: unknown;
@@ -556,6 +574,8 @@ async function received(request: Request, deps: Dependencies): Promise<Response>
   if (result.wasHeld) {
     // Best effort: what isn't deleted here expires by itself.
     await deps.attempts.hold.delete(await holdKey(who.name, attempt)).catch(() => {});
+    // Once per attempt: a second receipt finds it done, not held. Not a request: it took no use.
+    await count(deps, day, [{ kind: "pickup" }], who.ledger);
   }
   return Response.json({});
 }
@@ -563,7 +583,7 @@ async function received(request: Request, deps: Dependencies): Promise<Response>
 /** Google's drawing, once the device's use and today's image are taken, then the judge's verdict when asked for. */
 async function draw(
   checked: { request: StudioRequest; check: boolean },
-  taken: { giveBack: () => Promise<unknown>; remaining: number; day: string },
+  taken: { giveBack: () => Promise<unknown>; remaining: number; day: string; ledger: DeviceLedger; countDay: string },
   about: StudioDetails,
   deps: Dependencies,
   started: number,
@@ -587,16 +607,21 @@ async function draw(
     return failed;
   }
   const { image } = reply;
+  // Counted once Google has drawn: the use and the image stay taken whatever the judge says. Started here and awaited
+  // only before returning, so a slow count never eats into the judge's share of the studio deadline.
+  const counting = count(deps, taken.countDay, [{ kind: "request", feature: "studio" }, { kind: "image" }], taken.ledger);
   const headers: Record<string, string> = {
     "x-fitme-remaining": String(taken.remaining),
     "x-fitme-draw-ms": String(deps.now() - started),
   };
   if (!checked.check) {
     const drawing = JSON.stringify({ image: image.data, mime_type: image.mimeType });
+    await counting;
     return { ...ended(jsonResponse(drawing, headers), { outcome: "drawn", ...drew }), drawing };
   }
-  const judged = await judge(checked.request.image, image, checked.request.category, deps, started);
+  const judged = await judge(checked.request.image, image, checked.request.category, deps, started, taken.countDay);
   const drawing = JSON.stringify({ image: image.data, mime_type: image.mimeType, ...judged.body });
+  await counting;
   return { ...ended(jsonResponse(drawing, { ...headers, ...judged.headers }), { ...judged.record, ...drew }), drawing };
 }
 
@@ -626,6 +651,7 @@ async function judgeOnly(
   bytes: Uint8Array,
   body: unknown,
   deps: Dependencies,
+  day: string,
 ): Promise<StudioResult> {
   const event = "studio_judge_only";
   if (!deps.config.unattestedAllowance) {
@@ -642,7 +668,10 @@ async function judgeOnly(
     const refused = { outcome: "refused" as const, status: verdict.status, type: verdict.type };
     return ended(verdict.response, { ...refused, ...about }, event);
   }
-  const judged = await judge(image, drawing, category, deps, deps.now());
+  // Not awaited before the judge, as in `draw`: the count never holds up the verdict, only the reply.
+  const counting = count(deps, day, [{ kind: "request", feature: "studio" }], verdict.ledger);
+  const judged = await judge(image, drawing, category, deps, deps.now(), day);
+  await counting;
   const response = Response.json(judged.body, {
     headers: { "x-fitme-remaining": String(verdict.remaining), ...judged.headers },
   });
@@ -659,6 +688,7 @@ async function judge(
   category: Category | undefined,
   deps: Dependencies,
   started: number,
+  day: string,
 ): Promise<{
   body: { verdict: Verdict | null; judge?: "unavailable" };
   headers: Record<string, string>;
@@ -668,6 +698,8 @@ async function judge(
   const model = deps.config.allowedModels[0];
   const answer = await askJudge(model ? judgeRequest(upload, drawing, category, model) : null, deps, started);
   if (answer.tokens + answer.estimated > 0) await deps.addTokens(answer.tokens + answer.estimated);
+  // Measured tokens only: the estimate is for the cap, never usage.
+  await count(deps, day, tokens("judge", answer.usage));
   const elapsed = deps.now() - judgeStarted;
   const headers = { "x-fitme-judge-ms": String(elapsed), "x-fitme-judge-tokens": String(answer.tokens) };
   const measured: StudioDetails = {
@@ -686,25 +718,29 @@ async function judge(
 }
 
 /** Tokens the judge used, and the estimate counted when its call failed (see `judgeTokensIfFailed`). */
-type JudgeAnswer = { tokens: number; estimated: number } & ({ verdict: Verdict } | { why: JudgeUnavailable });
+type JudgeAnswer = { tokens: number; estimated: number; usage: ModelUsage[] } & (
+  | { verdict: Verdict }
+  | { why: JudgeUnavailable }
+);
 
 async function askJudge(
   body: Record<string, unknown> | null,
   deps: Dependencies,
   started: number,
 ): Promise<JudgeAnswer> {
-  if (!body) return { why: "no_request", tokens: 0, estimated: 0 };
-  if (!(await deps.underDailyCap())) return { why: "daily_cap", tokens: 0, estimated: 0 };
+  if (!body) return { why: "no_request", tokens: 0, estimated: 0, usage: [] };
+  if (!(await deps.underDailyCap())) return { why: "daily_cap", tokens: 0, estimated: 0, usage: [] };
   // What's left of the deadline is measured right before the call, after the cap's lookup has taken its time.
   const timeLeft = Math.min(judgeTimeoutMs, studioDeadlineMs - (deps.now() - started));
-  if (timeLeft < shortestJudgeMs) return { why: "no_time_left", tokens: 0, estimated: 0 };
+  if (timeLeft < shortestJudgeMs) return { why: "no_time_left", tokens: 0, estimated: 0, usage: [] };
   try {
     const reply = await deps.callJudge(body, timeLeft);
+    const usage = usageOf(reply.message);
     const verdict = readVerdict(reply.message);
-    if (!verdict) return { why: "no_verdict", tokens: reply.tokens, estimated: 0 };
-    return { verdict, tokens: reply.tokens, estimated: 0 };
+    if (!verdict) return { why: "no_verdict", tokens: reply.tokens, estimated: 0, usage };
+    return { verdict, tokens: reply.tokens, estimated: 0, usage };
   } catch {
-    return { why: "failed_or_timed_out", tokens: 0, estimated: judgeTokensIfFailed };
+    return { why: "failed_or_timed_out", tokens: 0, estimated: judgeTokensIfFailed, usage: [] };
   }
 }
 
@@ -753,6 +789,32 @@ function identify(request: Request, body: Uint8Array, deps: Dependencies): Ident
 
 function refused(status: number, type: string, message: string): Extract<Authorization, { response: Response }> {
   return { response: error(status, type, message), status, type };
+}
+
+/** The UTC day a request's counts go under. */
+function today(deps: Dependencies): string {
+  return dayOf(new Date(deps.now()));
+}
+
+function tokens(line: Feature | "judge", usage: ModelUsage[]): TotalsEvent[] {
+  return usage.map((counted) => ({ kind: "tokens", line, usage: counted }));
+}
+
+/**
+ * Adds `events` to the day's totals. With a request or a pickup, the device notes the day first, and the phone is
+ * counted with them the first time that day (see `DeviceRules.markSeen`). Best effort: a failure here never changes
+ * the reply, and is logged only as a failure (the events could name nothing, but an exception's text might).
+ */
+async function count(deps: Dependencies, day: string, events: TotalsEvent[], ledger?: DeviceLedger): Promise<void> {
+  if (!deps.totals || events.length === 0) return;
+  try {
+    const counted = events.some((event) => event.kind === "request" || event.kind === "pickup");
+    const seen = counted && ledger ? await ledger.markSeen(day).catch(() => null) : null;
+    const phone: TotalsEvent[] = seen ? [{ kind: "phone", isNew: seen === "new" }] : [];
+    await deps.totals.count(day, [...events, ...phone]);
+  } catch {
+    console.log({ event: "totals", outcome: "failed" });
+  }
 }
 
 export function error(status: number, type: string, message: string): Response {
