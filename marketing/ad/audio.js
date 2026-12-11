@@ -1,7 +1,7 @@
 'use strict';
 // Makes the ad's stand-in music in code: an original 120 BPM groove (soft kick, a clap on 2 and 4, an
-// eighth-note shaker, a warm plucked chord loop), a paper "thwip" wherever a piece or card lands, a hit on
-// the end card and a clean tail. Writes out/track.wav (15 s) and out/track-6s.wav (6 s), 48 kHz stereo.
+// eighth-note shaker, a warm plucked chord loop), a paper "thwip" wherever a piece or card lands, and a hit on
+// the end card, where the groove stops and one chord rings out. Writes out/track.wav (15 s) and out/track-6s.wav (6 s), 48 kHz stereo.
 // Plain Node, no packages; every bit of noise comes from a seeded generator, so each run gives the same file.
 const fs = require('fs');
 const path = require('path');
@@ -231,10 +231,8 @@ function build(opts) {
     for (let b = 0; b < 4; b++) {
       const t = t0 + b * BEAT;
       if (t >= opts.grooveEnd) continue;
-      // A hit on a beat takes the place of that beat's kick and clap rather than stacking on them.
-      const onHit = Math.abs(t - hit) < 0.02;
-      if (!onHit) mix.add(t, kick(), 0.62);
-      if ((b === 1 || b === 3) && !onHit) mix.add(t, clap(rnd), 0.85, 0.08);
+      mix.add(t, kick(), 0.62);
+      if (b === 1 || b === 3) mix.add(t, clap(rnd), 0.85, 0.08);
       for (const half of [0, 0.5]) {
         const ts = t + half * BEAT;
         if (ts < opts.grooveEnd) mix.add(ts, shaker(rnd), half ? 0.12 : 0.07, 0.35);
@@ -256,17 +254,14 @@ function build(opts) {
   for (const f of opts.swishes || []) mix.add(f / FPS, swish(rnd), 0.30, 0.3);
   for (const f of opts.wipes || []) mix.add(f / FPS, paperSlide(rnd), 0.45, -0.2);
 
-  // The end-card hit: a deep thump, a low sine and a full strum together.
-  // It uses the chord of the bar it falls in, so it never clashes with the loop.
-  const hitChord = CHORDS[Math.floor(hit / (4 * BEAT)) % CHORDS.length];
-  mix.add(hit, kick(1.4), 0.85);
-  mix.add(hit, sine(NOTE(hitChord.root) / 2, 1.4, 2.6), 0.32);
-  strum(mix, hit, hitChord, rnd, 0.17, 1.6);
-
-  // The tail: a last chord that rings and fades to silence before the end.
-  const tail = opts.grooveEnd;
-  strum(mix, tail, { notes: ['C3', 'G3', 'E4', 'B4'] }, rnd, 0.17, opts.seconds - tail, 0.9985);
-  mix.add(tail, sine(NOTE('C2'), opts.seconds - tail, 3), 0.22);
+  // The end-card hit: the groove stops here (grooveEnd is the hit's time) and one resolved chord rings out
+  // under the end card. Nothing else plays on it but the soft paper sounds, so no drum can flam against a
+  // landing, no chord of the loop rubs against the last one, and the low end stays light for phone speakers.
+  // The chord rings to the end of the file, where the master's fade closes it.
+  const ring = opts.seconds - hit - 0.02;
+  mix.add(hit, kick(), 0.7);
+  mix.add(hit, sine(NOTE('C2'), ring, 1.6), 0.2);
+  strum(mix, hit, { notes: ['C3', 'G3', 'E4', 'B4'] }, rnd, 0.2, ring, 0.9985);
 
   // Master: a 20 Hz high-pass, a gentle soft-clip, a fade that reaches silence 60 ms before the end, then
   // normalise to -1 dBFS.
@@ -310,13 +305,14 @@ const out = path.join(__dirname, 'out');
 writeWav(path.join(out, 'track.wav'), build({
   seed: 15,
   seconds: 15,
-  grooveEnd: 14.0,
+  // The groove ends on the end card's hit (frame 345).
+  grooveEnd: 11.5,
   // Pieces into the phone; the outfit on screen at 45; the print at 105; the cut-out at 135; the cut-out
-  // landing on its tile at 150; beat 3's screen arriving on the outfit at 270; the end card's four pieces
-  // at 367-390.
-  thwips: [...INTO_PHONE, SCREEN_CHANGE, 105, 135, 150, 270, 367, 375, 382, 390],
-  // The loop on the weather row at 225; beat 3's screen starting to scroll at 264; the end card's words.
-  softThwips: [225, 264, 352, 359, 366],
+  // landing on its tile at 150; beat 3's screen arriving on the outfit at 270.
+  thwips: [...INTO_PHONE, SCREEN_CHANGE, 105, 135, 150, 270],
+  // The loop on the weather row at 225; beat 3's screen starting to scroll at 264; the end card's four
+  // pieces at 367-390. The end card's words arrive without a sound.
+  softThwips: [225, 264, 367, 375, 382, 390],
   // The cut-out picked up and sent into the phone.
   swishes: [144],
   wipes: [90, 195, 330],
@@ -330,9 +326,9 @@ const END = f => f - 255;
 writeWav(path.join(out, 'track-6s.wav'), build({
   seed: 6,
   seconds: 6,
-  grooveEnd: 5.0,
-  thwips: [...INTO_PHONE, SCREEN_CHANGE, END(367), END(375), END(382), END(390)],
-  softThwips: [END(352), END(359), END(366)],
+  grooveEnd: END(345) / FPS,
+  thwips: [...INTO_PHONE, SCREEN_CHANGE],
+  softThwips: [END(367), END(375), END(382), END(390)],
   wipes: [75],
   hitFrame: END(345),
 }));

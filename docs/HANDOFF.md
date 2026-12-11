@@ -1776,6 +1776,12 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   scripts cold as three strangers; the new one was understood in the first four seconds, the old one was not.
   He asked whether a skill could help: the catalog's video-ad plugins (OpenClips, Creative Claw) were shown to
   him; they are third-party generators and were not used.
+- **The sound's ending (2026-12-11).** He watched the rewrite: "Its better", and "something is tweeking in the
+  sound at the end". The samples showed no click or clipping. What was unusual there: seven paper sounds in
+  1.3 seconds, off the drums' grid (two of them one frame apart), a held chord from one bar rubbing against the
+  next, and a 41 Hz tone. I changed `audio.js` myself (a few lines): the groove now stops on the logo's hit, one
+  chord rings out to the fade, the words arrive silently and the four pieces get a soft paper sound each.
+  **I cannot hear it**, so whether that was what he heard is not verified.
 - **How the first cut was made:** planned with Codex (it found that both places that drop stated taste would have dropped
   the choice too), built by the Opus builder, reviewed line by line here and by Codex. Eight findings went back,
   one a real bug Codex found: on a hot formal day blazers filled the search for a women's closet before being
