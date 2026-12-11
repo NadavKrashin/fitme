@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const { openAd, SCALE, OUT, pad } = require('./lib');
 
 const FRAMES = path.join(OUT, 'frames');
-const B_OWN = 66;
+const B_OWN = 96;
 
 function ffmpeg(args) {
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -72,8 +72,8 @@ async function main() {
   const { TOTAL } = await page.evaluate(() => window.TIMELINE);
   const jobs = [];
   for (let f = 0; f < TOTAL; f++) jobs.push({ variant: 'a', f, dir: dirA });
-  // Opening B differs from A while its opening is on screen: frames 0-59, and under the wipe into beat 2
-  // until that wipe has finished (65). From 66 on, B is A's frames.
+  // Opening B differs from A while its opening is on screen: frames 0-89, and under the wipe into beat 2
+  // until that wipe has finished (95). From 96 on, B is A's frames.
   for (let f = 0; f < B_OWN; f++) jobs.push({ variant: 'b', f, dir: dirB });
   for (const [i, job] of jobs.entries()) {
     await page.evaluate((f, v) => window.renderFrame(f, v), job.f, job.variant);
@@ -81,14 +81,14 @@ async function main() {
     if (i % 50 === 0) process.stdout.write(`frame ${i + 1}/${jobs.length}\n`);
   }
   // The 6 s cut reuses A's frames, except during its own wipe from the opening into the end card, where
-  // the paper underneath is the opening rather than the swap.
+  // the paper underneath is beat 1 rather than beat 3.
   const dirShortOwn = path.join(FRAMES, 'short-own');
   fs.rmSync(dirShortOwn, { recursive: true, force: true });
   fs.mkdirSync(dirShortOwn, { recursive: true });
   const shortSources = [];
   for (let f = 0; f < 180; f++) {
     const s = await page.evaluate((x) => window.sourceFrame('short', x), f);
-    if (s.prevScene !== undefined && s.frame < 345 + 6) {
+    if (s.prevScene !== undefined && s.frame < 330 + 6) {
       await page.evaluate((x) => window.renderOutputFrame('short', x), f);
       const file = path.join(dirShortOwn, pad(f) + '.png');
       await page.screenshot({ path: file, type: 'png' });
@@ -111,7 +111,7 @@ async function main() {
   encode(dirShort, 180, track6, path.join(OUT, 'fitforme-ad-6s.mp4'));
 
   sheet(dirA, Array.from({ length: 30 }, (_, i) => i * 15), 6, path.join(OUT, 'sheet-a.jpg'));
-  sheet(dirB, Array.from({ length: 12 }, (_, i) => i * 5), 6, path.join(OUT, 'sheet-b.jpg'));
+  sheet(dirB, Array.from({ length: 12 }, (_, i) => i * 8), 6, path.join(OUT, 'sheet-b.jpg'));
   console.log(`Rendered ${jobs.length} frames at scale ${SCALE} in ${((Date.now() - t0) / 1000).toFixed(0)} s.`);
   console.log('Wrote out/fitforme-ad-a.mp4, out/fitforme-ad-b.mp4, out/fitforme-ad-6s.mp4, out/sheet-a.jpg, out/sheet-b.jpg');
 }

@@ -5,6 +5,17 @@ entries (supersede them instead).
 
 ---
 
+### 2026-12-11: The ad says what the app is on its first frame
+
+- **Context:** the first cut opened on a finished outfit and "You already own this outfit." (Codex's advice on
+  the plan). Nadav watched it: a first-time viewer "would not know what this app does". A cold read of the script
+  agreed.
+- **Decision:** the opening headline states the product ("The app that picks outfits from your own clothes."), a
+  plain drawn phone is on screen from the first frame, and the middle is two numbered steps. Before a script
+  goes to the builder it is read cold: someone who knows nothing says what the product is after four seconds.
+- **Why:** a hook that needs the end card to make sense loses the viewer who scrolls on at three seconds.
+- **Consequences:** this supersedes the opening in the entry below. The swap is not in this cut.
+
 ### 2026-12-10: The Instagram ad is made in code, from the real app
 
 - **Context:** Nadav asked for a snappy motion-graphics ad for Instagram. The options were generated video, a

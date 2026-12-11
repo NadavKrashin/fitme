@@ -1769,7 +1769,14 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
     new women's staples).
   - **App:** the stylist, the chat and tagging prompts, Find online's department, Your style's line in Settings,
     "A dress and shoes are enough too." where a first outfit is described, and a trip's "Repeats a dress".
-- **How it was made:** planned with Codex (it found that both places that drop stated taste would have dropped
+- **Rewritten 2026-12-11.** Nadav watched the first cut and said a stranger "would not know what this app
+  does". The story is now: "The app that picks outfits from your own clothes." on the first frame over a drawn
+  phone, then "1. Photograph your clothes." and "2. Get an outfit every day.", then the end card. Opening B is
+  "Nothing to wear? This app dresses you from your closet." The swap beat is out. Codex read the old and new
+  scripts cold as three strangers; the new one was understood in the first four seconds, the old one was not.
+  He asked whether a skill could help: the catalog's video-ad plugins (OpenClips, Creative Claw) were shown to
+  him; they are third-party generators and were not used.
+- **How the first cut was made:** planned with Codex (it found that both places that drop stated taste would have dropped
   the choice too), built by the Opus builder, reviewed line by line here and by Codex. Eight findings went back,
   one a real bug Codex found: on a hot formal day blazers filled the search for a women's closet before being
   rejected, which could leave no outfit. All fixed, the two behavior fixes test-first.
@@ -2157,11 +2164,10 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   "Lets go". The plan is [AD_PLAN.md](AD_PLAN.md); the ad is code in [`marketing/ad/`](../marketing/ad/) (its
   README has the commands and where every picture and font comes from).
 - **What it is:** one page whose picture depends only on the frame number, stepped in headless Chrome and encoded
-  with ffmpeg. `npm run render` makes `out/fitforme-ad-a.mp4` ("You already own this outfit."),
-  `out/fitforme-ad-b.mp4` ("Same closet. New outfit.") and `out/fitforme-ad-6s.mp4` (for Stories), 1080x1920;
-  `out/` is not in git. Five beats: the outfit, the photo that becomes a studio photo, Today with the weather, a
-  swap, the end card. The app screens are real captures on the demo closet, taken in the Simulator in screenshot
-  mode (`-FitMeScreenshots`).
+  with ffmpeg. `npm run render` makes `out/fitforme-ad-a.mp4`, `out/fitforme-ad-b.mp4` (the second
+  opening) and `out/fitforme-ad-6s.mp4` (for Stories), 1080x1920; `out/` is not in git. Four beats: what the app
+  is, step one, step two, the end card. The app screens are real captures on the demo closet, taken in the
+  Simulator in screenshot mode (`-FitMeScreenshots`).
 - **How it was made:** the builder wrote it in three passes. The first cut was too small and too calm (the app
   screens under half the frame's width); my review and Codex's agreed, and the second cut fixed it. Codex's second
   review found the smaller things (headlines spliced during the wipes, opening B showing A's words for six frames,

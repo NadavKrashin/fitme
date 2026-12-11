@@ -13,7 +13,7 @@
     data-safe="text"   words: inside the safe area, never overlapping other words or a picture
     data-safe="image"  the logo: inside the safe area
     data-safe="point"  an invisible box over the point of an app beat: inside the safe area while it is shown
-    data-cover="name"  the opaque part of a picture (a cut-out's content box, a card, the print, the logo)
+    data-cover="name"  the opaque part of a picture (a cut-out's content box, the phone, the print, the logo)
 -->
 <style>
   @font-face {
@@ -32,7 +32,6 @@
   }
   :root {
     --cream: #F6F1E9;
-    --card: #FFFDF9;
     --ink: #2C2C2A;
     --muted: #7A6B5D;
     --terracotta: #B4532A;
@@ -44,25 +43,24 @@
   /* The grain lies over every paper color. */
   #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 50; pointer-events: none; }
   .scene { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
-  #s1, #s5 { background: var(--cream); }
-  #s2, #s4 { background: var(--butter); }
+  #s1, #s4 { background: var(--cream); }
+  #s2 { background: var(--butter); }
   #s3 { background: var(--sage); }
   #wipeShadow { position: absolute; left: 0; top: 0; width: 34px; height: 1920px; z-index: 40; pointer-events: none;
     background: linear-gradient(to right, rgba(60, 40, 20, 0.16), rgba(60, 40, 20, 0)); transform-origin: 0 50%; }
 
   .headline {
-    position: absolute; left: 92px; top: 292px;
+    position: absolute; left: 92px; top: 318px;
     display: inline-block; white-space: nowrap;
-    font-family: 'AdSerif', serif; font-weight: 500; font-size: 114px; line-height: 1.0;
+    font-family: 'AdSerif', serif; font-weight: 500; font-size: 96px; line-height: 1.0;
     letter-spacing: -0.028em; color: var(--ink);
     font-variation-settings: 'opsz' 72;
     z-index: 5;
   }
-  .headline.low { top: 318px; }
+  .sub { position: absolute; left: 94px; top: 536px; z-index: 5; white-space: nowrap;
+    font-family: 'AdSans', sans-serif; font-weight: 480; font-size: 50px; line-height: 1.2; letter-spacing: -0.012em;
+    color: var(--ink); }
   .tc { color: var(--terracotta); }
-  .hl { position: relative; display: inline-block; }
-  .underline { position: absolute; overflow: visible; }
-  .underline path { fill: none; stroke: var(--terracotta); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 
   .cut { position: absolute; left: 0; top: 0; }
   .cut img { display: block; width: 100%; height: 100%; }
@@ -72,10 +70,27 @@
     padding: 20px 20px 64px 20px; box-shadow: 0 18px 40px rgba(60, 40, 20, 0.22), 0 2px 4px rgba(60, 40, 20, 0.12); }
   .print img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-  .cardwrap { position: absolute; left: 0; top: 0; }
-  .card { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 34px; background: var(--card);
-    box-shadow: 0 28px 64px rgba(60, 40, 20, 0.22), 0 3px 8px rgba(60, 40, 20, 0.10); }
-  .card img { position: absolute; display: block; }
+  /* The phone: a plain dark slab with rounded corners, drawn here rather than an iPhone (no island, notch,
+     buttons or camera). Every beat that shows it puts it in the same place; only the screen changes. */
+  .phonewrap { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 980px; }
+  .phone { position: absolute; left: 174px; top: 652px; width: 732px; height: 1420px; border-radius: 84px;
+    background: #262320; box-shadow: 0 30px 70px rgba(60, 40, 20, 0.28), 0 4px 10px rgba(60, 40, 20, 0.14); }
+  .screen { position: absolute; left: 16px; top: 16px; width: 700px; height: 1388px; border-radius: 68px;
+    overflow: hidden; background: #F5F1EB; }
+  .cap { position: absolute; left: 0; top: 0; width: 700px; display: block; }
+  /* The status row stays pinned while the screen underneath is scrolled, as on a real phone. */
+  .status { position: absolute; left: 0; top: 0; width: 700px; height: 80px; overflow: hidden; }
+  /* The phone's lower part is tucked into a pocket of the paper. The captures end at the tab bar: scrolled
+     to the outfit or the closet grid, the phone ran off the frame with the tab bar floating mid-screen and
+     empty screen under it. The pocket's edge sits below the safe area and above where the tab bar would show. */
+  .pocket { position: absolute; left: -60px; top: 1456px; width: 1200px; height: 600px; }
+  #s1 .pocket { background: var(--cream); }
+  #s2 .pocket { background: var(--butter); }
+  #s3 .pocket { background: var(--sage); }
+  .tuck { position: absolute; left: 0; top: 764px; width: 732px; height: 40px;
+    background: linear-gradient(to bottom, rgba(40, 28, 16, 0), rgba(40, 28, 16, 0.22)); }
+  .lip { position: absolute; left: 160px; top: 1452px; width: 760px; height: 3px; border-radius: 2px;
+    background: rgba(60, 40, 20, 0.10); }
   .overlay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
   .mark { fill: none; stroke: var(--terracotta); stroke-linecap: round; stroke-linejoin: round; }
   .point { position: absolute; visibility: hidden; }
@@ -98,62 +113,66 @@
 </head>
 <body>
 <div id="stage">
-  <!-- Beat 1: the opening. Two variants share the picture; only the headline differs. -->
+  <!-- Beat 1: what it is. Two variants share the picture; only the headline differs. -->
   <div class="scene" id="s1">
+    <div class="phonewrap" id="pw1">
+      <div class="phone" data-cover="phone1"><div class="screen">
+        <img class="cap" id="cap1Closet" src="assets/captures/closet.png" alt="">
+        <img class="cap" id="cap1Today" src="assets/captures/today.png" alt="">
+        <div class="status"><img class="cap" src="assets/captures/closet.png" alt=""></div>
+      </div><div class="tuck"></div></div>
+      <div class="lip"></div><div class="pocket"></div>
+      <svg class="overlay" id="burst1" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+      <div class="point" id="pointOutfit" data-safe="point"></div>
+    </div>
     <div class="cut" id="tee" data-src="../../FitMe/DemoData/Images/demo-t05.png"></div>
     <div class="cut" id="jacket" data-src="../../FitMe/DemoData/Images/demo-o01.png"></div>
     <div class="cut" id="jeans" data-src="../../FitMe/DemoData/Images/demo-b02.png"></div>
     <div class="cut" id="sneakers" data-src="../../FitMe/DemoData/Images/demo-s01.png"></div>
-    <svg class="overlay" id="burst1" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
-    <div class="headline" id="h1a" data-safe="text">You already <span class="tc">own</span><br><span class="hl">this outfit.<svg class="underline"><path pathLength="1"/></svg></span></div>
-    <div class="headline" id="h1b" data-safe="text">Same closet.<br><span class="hl"><span class="tc">New</span> outfit.<svg class="underline"><path pathLength="1"/></svg></span></div>
+    <div class="smallprint" id="short1" data-safe="text">Sequences shortened.</div>
+    <div class="headline" id="h1a" data-safe="text">The app that picks<br><span class="tc">outfits</span> from your<br>own clothes.</div>
+    <div class="headline" id="h1b" data-safe="text">Nothing to wear?<br>This app dresses you<br>from <span class="tc">your closet</span>.</div>
   </div>
 
-  <!-- Beat 2: the photo, then the studio cut-out. -->
+  <!-- Beat 2: step one. The photo, then the studio cut-out, which drops into the closet. -->
   <div class="scene" id="s2">
+    <div class="phonewrap" id="pw2">
+      <div class="phone" data-cover="phone2"><div class="screen">
+        <img class="cap" id="cap2Closet" src="assets/captures/closet.png" alt="">
+        <div class="status"><img class="cap" src="assets/captures/closet.png" alt=""></div>
+      </div><div class="tuck"></div></div>
+      <div class="lip"></div><div class="pocket"></div>
+      <svg class="overlay" id="tileOverlay" width="1080" height="1920" viewBox="0 0 1080 1920"><path class="mark" id="tileLoop" pathLength="1" stroke-width="8"/></svg>
+      <div class="point" id="pointTile" data-safe="point"></div>
+    </div>
+    <div class="print" id="print" data-cover="print"><img src="../../FitMe/Resources/Assets.xcassets/ExamplePhoto.imageset/example-photo.jpg" alt=""></div>
     <div class="cut" id="studio" data-src="../../FitMe/Resources/Assets.xcassets/ExampleStudio.imageset/example-studio.png"></div>
     <svg class="overlay" id="burst2" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
-    <div class="print" id="print" data-cover="print"><img src="../../FitMe/Resources/Assets.xcassets/ExamplePhoto.imageset/example-photo.jpg" alt=""></div>
-    <div class="headline" id="h2" data-safe="text">It starts<br>with a <span class="tc">photo</span>.</div>
+    <div class="smallprint" id="short2" data-safe="text">Sequences shortened.</div>
+    <div class="headline" id="h2" data-safe="text">1. <span class="tc">Photograph</span><br>your clothes.</div>
+    <div class="sub" id="sub2" data-safe="text">Three pieces are enough to start.</div>
   </div>
 
-  <!-- Beat 3: today. -->
+  <!-- Beat 3: step two. Today from its top, then scrolled down to the outfit. -->
   <div class="scene" id="s3">
-    <div class="cardwrap" id="todayWrap">
-      <div class="card" id="todayCard" data-cover="todayCard"><img id="todayImg" src="assets/captures/today.png" alt=""></div>
-      <svg class="overlay" id="todayOverlay"><path class="mark" id="weatherLoop" pathLength="1" stroke-width="9"/></svg>
+    <div class="phonewrap" id="pw3">
+      <div class="phone" data-cover="phone3"><div class="screen">
+        <img class="cap" id="cap3Today" src="assets/captures/today.png" alt="">
+        <div class="status"><img class="cap" src="assets/captures/today.png" alt=""></div>
+      </div><div class="tuck"></div></div>
+      <div class="lip"></div><div class="pocket"></div>
+      <svg class="overlay" id="weatherOverlay" width="1080" height="1920" viewBox="0 0 1080 1920"><path class="mark" id="weatherLoop" pathLength="1" stroke-width="9"/></svg>
       <div class="point" id="pointWeather" data-safe="point"></div>
+      <div class="point" id="pointOutfit3" data-safe="point"></div>
     </div>
+    <svg class="overlay" id="burst3" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
     <div class="smallprint" id="short3" data-safe="text">Sequences shortened.</div>
-    <div class="headline low" id="h3" data-safe="text">Dressed for<br>today&#8217;s <span class="tc">weather</span>.</div>
+    <div class="headline" id="h3" data-safe="text">2. Get an outfit<br><span class="tc">every day</span>.</div>
+    <div class="sub" id="sub3" data-safe="text">Picked for today&#8217;s weather.</div>
   </div>
 
-  <!-- Beat 4: the swap, in two crops. Each crop keeps one position and scale for every capture it shows,
-       so only the app's own change is seen. -->
+  <!-- Beat 4: the end card. The App Store badge artwork goes in the gap under the store line later. -->
   <div class="scene" id="s4">
-    <div class="cardwrap" id="rowWrap">
-      <div class="card" id="rowCard" data-cover="rowCard">
-        <img id="rowBefore" src="assets/captures/outfit-before.png" alt="">
-        <img id="rowChoices" src="assets/captures/outfit-choices.png" alt="">
-      </div>
-      <svg class="overlay" id="rowOverlay"></svg>
-      <div class="point" id="pointSwap" data-safe="point"></div>
-      <div class="point" id="pointPolo" data-safe="point"></div>
-    </div>
-    <div class="cardwrap" id="collageWrap">
-      <div class="card" id="collageCard" data-cover="collageCard">
-        <img id="collageBefore" src="assets/captures/outfit-before.png" alt="">
-        <img id="collageAfter" src="assets/captures/outfit-after.png" alt="">
-      </div>
-      <svg class="overlay" id="collageOverlay"></svg>
-      <div class="point" id="pointTop" data-safe="point"></div>
-    </div>
-    <div class="smallprint" id="short4" data-safe="text">Sequences shortened.</div>
-    <div class="headline low" id="h4" data-safe="text">Not feeling it?<br><span class="tc">Swap</span> a piece.</div>
-  </div>
-
-  <!-- Beat 5: the end card. The App Store badge artwork goes in the gap under the store line later. -->
-  <div class="scene" id="s5">
     <img class="cut" id="logo" src="../../FitMe/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png" alt="" data-safe="image" data-cover="logo">
     <div class="centerline" id="endNameLine"><span id="endName" data-safe="text">FitForMe</span></div>
     <div class="centerline" id="endTagLine"><span id="endTag" data-safe="text">Outfits from clothes you own</span></div>
@@ -176,10 +195,10 @@
 const FPS = 30;
 const TOTAL = 450;
 const SHORT_TOTAL = 180;
-const SHORT_HOLD_END = 75;
-const SHORT_OPENING = 'a';   // which opening the 6 s cut uses     // the 6 s cut holds the opening to frame 74, then plays the end card
-const CUTS = [0, 60, 135, 240, 345];   // where beats 1-5 start
-const END_START = 345;
+const SHORT_HOLD_END = 75;   // the 6 s cut plays beat 1 to frame 74, then the end card
+const SHORT_OPENING = 'a';   // which opening the 6 s cut uses
+const CUTS = [0, 90, 195, 330];   // where beats 1-4 start
+const END_START = 330;
 const SAFE = { left: 65, top: 269, right: 1015, bottom: 1248 };
 
 // The opaque part of each cut-out inside its square image (left, top, right, bottom margins as fractions),
@@ -217,25 +236,6 @@ function slapAt(f, impact) {
   if (f < impact - 2) return null;
   return SLAP[Math.min(SLAP.length - 1, poseIndex(f, impact - 2))];
 }
-// Cards slap more gently and grow from their top edge, so they never swing up into the headline.
-const CARD_SLAP = [
-  { s: 1.08, r: -2.5 },
-  { s: 0.97, r: 1.0 },
-  { s: 1.01, r: -0.4 },
-  { s: 1.0, r: 0 },
-];
-// Cards that come in with a wipe rise into place.
-const CARD_RISE = [
-  { dy: 150, r: 2.5 },
-  { dy: 34, r: 0.8 },
-  { dy: -10, r: -0.4 },
-  { dy: 0, r: 0 },
-];
-function cardRise(f, start) {
-  const k = poseIndex(f, start);
-  return k < CARD_RISE.length ? CARD_RISE[k] : CARD_RISE[CARD_RISE.length - 1];
-}
-
 function shadowFor(lift) {
   const y = 10 + 34 * lift;
   const blur = 12 + 26 * lift;
@@ -349,120 +349,91 @@ function slapCut(el, spec, pose) {
   el.style.filter = shadowFor(pose.lift);
 }
 
-// ---- Captures shown as flat cards: one crop (in capture pixels) and one scale per card ----
-// Every card is 860 px wide, its top just under the headline.
-const CARD_TOP = 590;
-const CARD_S = 860 / 1220;
-const TODAY = { cropX: 50, cropY: 420, cropW: 1220, cropH: Math.ceil((1920 - CARD_TOP) / CARD_S), s: CARD_S };
-// The row is cropped to the app's own white list card, so the card's edge is the app's edge.
-const ROW = { cropX: 62, cropY: 1828, cropW: 1196, cropH: 1040, s: 860 / 1196 };
-const COLLAGE = { cropX: 50, cropY: 420, cropW: 1220, cropH: 1280, s: CARD_S };
+// ---- The phone's screen: captures are 1320x2868, shown 700 px wide; "scroll" is in capture pixels ----
+const PHONE = { x: 190, y: 668, k: 700 / 1320 };   // the screen's top-left corner on the stage, and its scale
+// Where each beat scrolls its capture to, so the part that tells the story sits inside the safe area:
+// the closet from its top (title, grid) in beat 1; the Outerwear grid with the denim jacket's tile in beat 2;
+// the outfit collage once Today shows in beat 1; Today from its top (weather, chips, outfit) in beat 3.
+const SCROLL = { closetTop: 0, closetGrid: 800, todayOutfit: 1100, todayTop: 0 };
+// Rectangles in capture pixels, measured from the PNGs.
+const TILE = { x0: 474, y0: 1525, x1: 846, y1: 1853 };      // closet.png: Denim jacket, row 2, middle column
+const COLLAGE = { x0: 109, y0: 1344, x1: 1211, y1: 2132 };  // today.png: the outfit collage's box
+const WEATHER = { x0: 61, y0: 469, x1: 1259, y1: 707 };     // today.png: the weather card
 
-function layoutCard(spec, wrap, card, imgs, overlay) {
-  const s = spec.s;
-  const w = spec.cropW * s, h = spec.cropH * s;
-  wrap.style.width = w + 'px';
-  wrap.style.height = h + 'px';
-  wrap.style.left = (540 - w / 2) + 'px';
-  wrap.style.top = CARD_TOP + 'px';
-  wrap.style.transformOrigin = '50% 0%';
-  card.style.width = w + 'px';
-  card.style.height = h + 'px';
-  for (const img of imgs) {
-    img.style.width = (1320 * s) + 'px';
-    img.style.height = (2868 * s) + 'px';
-    img.style.left = (-spec.cropX * s) + 'px';
-    img.style.top = (-spec.cropY * s) + 'px';
-  }
-  overlay.setAttribute('width', w);
-  overlay.setAttribute('height', h);
-  overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
+function scrollCap(img, scroll) {
+  img.style.top = (-scroll * PHONE.k) + 'px';
 }
-// A point in capture pixels to a point in the card's own coordinates.
-function inCard(spec, x, y) { return [(x - spec.cropX) * spec.s, (y - spec.cropY) * spec.s]; }
-// Put an invisible point box over a rectangle given in capture pixels.
-function placePoint(el, spec, x0, y0, x1, y1) {
-  const [a, b] = inCard(spec, x0, y0);
-  const [c, d] = inCard(spec, x1, y1);
+// A point in a capture, scrolled, to a point on the stage.
+function onStage(x, y, scroll) { return [PHONE.x + x * PHONE.k, PHONE.y + (y - scroll) * PHONE.k]; }
+function placePoint(el, rect, scroll) {
+  const [a, b] = onStage(rect.x0, rect.y0, scroll);
+  const [c, d] = onStage(rect.x1, rect.y1, scroll);
   Object.assign(el.style, { left: a + 'px', top: b + 'px', width: (c - a) + 'px', height: (d - b) + 'px' });
 }
+function centreOf(rect, scroll) { return onStage((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2, scroll); }
 
 // ---- One-time layout (fixed geometry; nothing here depends on the frame) ----
-// Opening: a flat-lay that fills the width, laid out like the app (tee top left, jeans under it, jacket and
-// sneakers to the right). Impacts: the tee has landed on frame 0, then 8, 15 and 23.
-const OUTFIT = {
-  tee: { x: 318, y: 772, size: 520, r: -3, impact: -10 },
-  jacket: { x: 782, y: 820, size: 470, r: 3, impact: 8 },
-  jeans: { x: 322, y: 1172, size: 520, r: 1.5, impact: 15 },
-  sneakers: { x: 778, y: 1262, size: 420, r: -4, impact: 23 },
+// Beat 1: four loose pieces lie big and tilted around the phone, clear of the screen's "Closet" title, and go
+// into the screen one by one: impacts at 15, 23, 30 and 38.
+const LOOSE = {
+  tee: { x: 168, y: 1060, size: 370, r: -11, impact: 15 },
+  jacket: { x: 910, y: 990, size: 350, r: 9, impact: 23 },
+  jeans: { x: 196, y: 1480, size: 440, r: 7, impact: 30 },
+  sneakers: { x: 892, y: 1420, size: 350, r: -9, impact: 38 },
 };
-// The print and the jacket inside it.
-const PRINT = { cx: 540, top: 560, w: 760, photoH: 720 * 876 / 660, r: -4 };
+const INTO = { x: 540, y: 1010 };   // where the pieces vanish: the middle of the screen's visible part
+// Each piece is picked up, then shrinks into the screen in stepped poses; it is gone on its impact frame + 2.
+const SHRINK = [
+  { t: 0, s: 1.06, r: -3, lift: 1.0 },
+  { t: 0.42, s: 0.62, r: 2, lift: 0.6 },
+  { t: 0.84, s: 0.28, r: 0, lift: 0.2 },
+  { t: 1, s: 0.1, r: 0, lift: 0 },
+];
+const SCREEN_CHANGE = 45;   // the screen turns to Today, showing the outfit those pieces make
+
+// Beat 2: the print lands over the phone's right side, becomes the cut-out, which drops onto the tile.
+const PRINT = { cx: 790, cy: 1010, w: 400, r: 7, impact: 105 };
+PRINT.photoH = (PRINT.w - 40) * 876 / 660;
 PRINT.h = 20 + PRINT.photoH + 64;
-PRINT.cy = PRINT.top + PRINT.h / 2;
-const STUDIO = { x: 540, y: 1000, size: 780, r: 0, impact: 90 };
+const STUDIO = { x: 790, y: 1000, size: 470, r: 0, impact: 135 };
+const DROP = 150;   // the cut-out lands on the denim jacket's tile
+
 // End card: the outfit again, as decoration along the bottom, below the safe area.
 const END_PIECES = {
-  endTee: { x: 190, y: 1500, size: 360, r: -8, impact: 382 },
-  endJeans: { x: 432, y: 1580, size: 420, r: 4, impact: 390 },
-  endJacket: { x: 680, y: 1480, size: 350, r: 6, impact: 397 },
-  endSneakers: { x: 900, y: 1600, size: 330, r: -6, impact: 405 },
+  endTee: { x: 190, y: 1500, size: 360, r: -8, impact: 367 },
+  endJeans: { x: 432, y: 1580, size: 420, r: 4, impact: 375 },
+  endJacket: { x: 680, y: 1480, size: 350, r: 6, impact: 382 },
+  endSneakers: { x: 900, y: 1600, size: 330, r: -6, impact: 390 },
 };
+// Beat 3: after the loop on the weather row, the screen scrolls down to the outfit in stepped poses, held two
+// frames each like everything else: still on 262-263, moving on 264, 266 and 268, arriving on 270 (a beat).
+// The scroll ends where beat 1 shows the outfit from 45.
+const WEATHER_LOOP = 225;
+const SCROLL_START = 262;
+const SCROLL_POSES = [0, 0.2, 0.52, 0.84, 1];
+const SCROLL_ARRIVE = SCROLL_START + 2 * (SCROLL_POSES.length - 1);   // 270
 
-let refs = {};
+const LOGO_IMPACT = 345;   // on the beat, once the wipe into the end card has cleared
+
 let ready = false;
-
-// The hand-drawn underline is laid out in real pixels (a stretched viewBox would make the stroke uneven
-// and break the draw-on dash).
-function layoutUnderline(hl, seed) {
-  const svg = hl.querySelector('.underline');
-  const w = hl.offsetWidth * 1.04, h = 40;
-  svg.style.left = (-hl.offsetWidth * 0.02) + 'px';
-  svg.style.top = (hl.offsetHeight * 0.86) + 'px';
-  svg.setAttribute('width', w);
-  svg.setAttribute('height', h);
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  const rnd = mulberry32(seed);
-  const y0 = 16 + rnd() * 4, y1 = 10 + rnd() * 6, y2 = 18 + rnd() * 4, y3 = 8 + rnd() * 4;
-  svg.querySelector('path').setAttribute('d',
-    `M4 ${y0.toFixed(1)} C ${(w * 0.25).toFixed(1)} ${(y1 + 6).toFixed(1)}, ${(w * 0.45).toFixed(1)} ${y1.toFixed(1)}, ` +
-    `${(w * 0.6).toFixed(1)} ${y2.toFixed(1)} S ${(w * 0.9).toFixed(1)} ${(y3 + 4).toFixed(1)}, ${(w - 4).toFixed(1)} ${y3.toFixed(1)}`);
-}
 
 function setup() {
   paintGrain();
-  layoutUnderline(byId('h1a').querySelector('.hl'), 11);
-  layoutUnderline(byId('h1b').querySelector('.hl'), 12);
+  for (const img of document.querySelectorAll('.cap')) img.style.height = (2868 * PHONE.k) + 'px';
 
-  // Today: the weather card sits at x 60-1255, y 468-705 in today.png.
-  layoutCard(TODAY, byId('todayWrap'), byId('todayCard'), [byId('todayImg')], byId('todayOverlay'));
-  const [wx0, wy0] = inCard(TODAY, 60, 468);
-  const [wx1, wy1] = inCard(TODAY, 1255, 705);
-  byId('weatherLoop').setAttribute('d',
-    // A touch narrower than the weather card, so with the push-in (1.06) the pen stays inside x 65-1015.
-    loopPath((wx0 + wx1) / 2, (wy0 + wy1) / 2, 404, (wy1 - wy0) / 2 + 26, 7));
-  placePoint(byId('pointWeather'), TODAY, 60, 468, 1255, 705);
+  scrollCap(byId('cap2Closet'), SCROLL.closetGrid);
+  placePoint(byId('pointOutfit'), COLLAGE, SCROLL.todayOutfit);
+  placePoint(byId('pointTile'), TILE, SCROLL.closetGrid);
+  const [tx, ty] = centreOf(TILE, SCROLL.closetGrid);
+  const [t0] = onStage(TILE.x0, TILE.y0, SCROLL.closetGrid);
+  byId('tileLoop').setAttribute('d', loopPath(tx, ty, tx - t0 + 22, (TILE.y1 - TILE.y0) * PHONE.k / 2 + 18, 9));
 
-  // The row: Swap on the top's row in outfit-before.png (x 986-1211, y 1973-2090), and the rust polo's tile
-  // in outfit-choices.png (x 776-1024, y 2231-2480).
-  layoutCard(ROW, byId('rowWrap'), byId('rowCard'), [byId('rowBefore'), byId('rowChoices')], byId('rowOverlay'));
-  placePoint(byId('pointSwap'), ROW, 986, 1973, 1211, 2090);
-  placePoint(byId('pointPolo'), ROW, 776, 2231, 1024, 2480);
-  const ro = byId('rowOverlay');
-  const [sx, sy] = inCard(ROW, 1098, 2032);
-  const [px, py] = inCard(ROW, 900, 2356);
-  refs.swapRing = svgEl(ro, 'circle', { class: 'mark', cx: sx, cy: sy, r: 70, 'stroke-width': 8 });
-  refs.swapRing2 = svgEl(ro, 'circle', { class: 'mark', cx: sx, cy: sy, r: 70, 'stroke-width': 6 });
-  refs.poloRing = svgEl(ro, 'circle', { class: 'mark', cx: px, cy: py, r: 100, 'stroke-width': 8 });
-  refs.poloRing2 = svgEl(ro, 'circle', { class: 'mark', cx: px, cy: py, r: 100, 'stroke-width': 6 });
-
-  // The collage: the top's place is x 222-612, y 534-890 in both outfit captures.
-  layoutCard(COLLAGE, byId('collageWrap'), byId('collageCard'),
-    [byId('collageBefore'), byId('collageAfter')], byId('collageOverlay'));
-  // The whole top, collar to hem: the polo reaches y 521-908, the tee a little less.
-  placePoint(byId('pointTop'), COLLAGE, 222, 521, 612, 908);
-  const [tx, ty] = inCard(COLLAGE, 417, 712);
-  refs.topBurst = { x: tx, y: ty };
+  scrollCap(byId('cap3Today'), SCROLL.todayTop);
+  placePoint(byId('pointWeather'), WEATHER, SCROLL.todayTop);
+  placePoint(byId('pointOutfit3'), COLLAGE, SCROLL.todayOutfit);
+  const [wx, wy] = centreOf(WEATHER, SCROLL.todayTop);
+  const [wx0, wy0] = onStage(WEATHER.x0, WEATHER.y0, SCROLL.todayTop);
+  byId('weatherLoop').setAttribute('d', loopPath(wx, wy, wx - wx0 + 14, wy - wy0 + 22, 7));
 
   const print = byId('print');
   print.style.width = PRINT.w + 'px';
@@ -500,7 +471,7 @@ function renderFrame(frame, variant, prevScene, prevFrame) {
   const edge = scene > 1 ? wipeEdge(f, cut) : null;
   const under = edge === null ? null : (prevScene || scene - 1);
 
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 4; i++) {
     const el = byId('s' + i);
     show(el, i === scene || i === under);
     el.style.zIndex = i === scene ? '2' : '1';
@@ -513,6 +484,9 @@ function renderFrame(frame, variant, prevScene, prevFrame) {
     shadow.style.display = '';
     shadow.style.transform = `translateX(${edge}px) skewX(${(-Math.atan(WIPE_LEAN / 1920) * 180 / Math.PI).toFixed(3)}deg)`;
     renderScene(under, prevFrame !== undefined ? prevFrame : cut - 1, variant);
+    // A point is measured only while its target can be seen whole: from the cut that starts a wipe over it,
+    // the new paper is covering it.
+    for (const p of byId('s' + under).querySelectorAll('.point')) visible(p, false);
   } else {
     shadow.style.display = 'none';
   }
@@ -520,16 +494,15 @@ function renderFrame(frame, variant, prevScene, prevFrame) {
 }
 
 function renderScene(scene, f, variant) {
-  if (scene === 1) renderOpening(f, variant);
+  if (scene === 1) renderWhat(f, variant);
   if (scene === 2) renderPhoto(f);
   if (scene === 3) renderToday(f);
-  if (scene === 4) renderSwap(f);
-  if (scene === 5) renderEnd(f);
+  if (scene === 4) renderEnd(f);
 }
 
 // Words land with a two-pose drop, so they arrive with the cut-outs' stop-motion feel. A beat's headline
 // arrives once its wipe has finished: arriving with the wipe, the old and new headlines were spliced into
-// fragments along the paper's edge ("It stalready own").
+// fragments along the paper's edge.
 const WORDS_AFTER_WIPE = 6;
 function wordsIn(el, f, start) {
   if (f < start) { visible(el, false); return; }
@@ -537,140 +510,139 @@ function wordsIn(el, f, start) {
   el.style.transform = `translateY(${poseIndex(f, start) === 0 ? 14 : 0}px)`;
 }
 
-function renderOpening(f, variant) {
+// A loose piece: lying still, then picked up and shrunk into the phone's screen.
+function shrinkCut(el, spec, f) {
+  const start = spec.impact - 6;
+  const k = poseIndex(f, start);
+  if (f >= start && k >= SHRINK.length) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const p = f < start ? { t: 0, s: 1, r: 0, lift: 0.3 } : SHRINK[k];
+  place(el, lerp(spec.x, INTO.x, p.t), lerp(spec.y, INTO.y, p.t), spec.size, spec.size, spec.r * (1 - p.t) + p.r, p.s);
+  el.style.filter = shadowFor(p.lift);
+}
+
+function renderWhat(f, variant) {
+  // The headline is whole on frame 0: a viewer who sees one frame still learns what the app is.
   const hA = byId('h1a'), hB = byId('h1b');
   show(hA, variant !== 'b');
   show(hB, variant === 'b');
-  const h = variant === 'b' ? hB : hA;
-  const path = h.querySelector('.underline path');
-  path.style.strokeDasharray = '1';
-  path.style.strokeDashoffset = String(1 - easeOut((f - 30) / 13));
-  visible(h.querySelector('.underline'), f >= 30);
 
-  for (const id of Object.keys(OUTFIT)) slapCut(byId(id), OUTFIT[id], slapAt(f, OUTFIT[id].impact));
-  // In the gaps around the flat-lay, where they can be seen whole.
-  drawBurst(byId('burst1'), f, 30, [
-    { x: 175, y: 1150, inner: 24, outer: 100, n: 3, a: Math.PI * 0.84, spread: Math.PI * 0.32 },
-    { x: 960, y: 1110, inner: 24, outer: 84, n: 3, a: -Math.PI * 0.08, spread: Math.PI * 0.32 },
-    { x: 560, y: 1420, inner: 24, outer: 100, n: 3, a: Math.PI * 0.34, spread: Math.PI * 0.32 },
-  ]);
+  for (const id of Object.keys(LOOSE)) shrinkCut(byId(id), LOOSE[id], f);
+  const today = f >= SCREEN_CHANGE;
+  show(byId('cap1Closet'), !today);
+  show(byId('cap1Today'), today);
+  scrollCap(byId('cap1Closet'), SCROLL.closetTop);
+  scrollCap(byId('cap1Today'), SCROLL.todayOutfit);
+  visible(byId('pointOutfit'), today);
+  // Out from both sides of the phone, where nothing else is.
+  drawBurst(byId('burst1'), f, SCREEN_CHANGE, [
+    { x: 150, y: 900, inner: 30, outer: 118, n: 3, a: Math.PI * 0.84, spread: Math.PI * 0.32 },
+    { x: 930, y: 900, inner: 30, outer: 118, n: 3, a: -Math.PI * 0.16, spread: Math.PI * 0.32 },
+    { x: 150, y: 1150, inner: 30, outer: 110, n: 3, a: Math.PI * 0.84, spread: Math.PI * 0.32 },
+    { x: 930, y: 1150, inner: 30, outer: 110, n: 3, a: -Math.PI * 0.16, spread: Math.PI * 0.32 },
+  ], 9);
 }
 
 function renderPhoto(f) {
-  wordsIn(byId('h2'), f, 60 + WORDS_AFTER_WIPE);
+  const words = CUTS[1] + WORDS_AFTER_WIPE;
+  wordsIn(byId('h2'), f, words);
+  wordsIn(byId('sub2'), f, words);
+  wordsIn(byId('short2'), f, words);
   const print = byId('print');
-  // From 84 the print is whisked off to the right in stepped poses, gone before the cut-out hits at 90.
-  const WHISK = [
-    { dx: 14, dy: 12, r: -2, s: 1.02 },
-    { dx: 420, dy: 50, r: 9, s: 1.0 },
-  ];
-  const k = poseIndex(f, 84);
-  if (f < 84) {
-    show(print, true);
-    place(print, PRINT.cx, PRINT.cy, PRINT.w, PRINT.h, PRINT.r, 1);
-  } else if (k < WHISK.length) {
-    const w = WHISK[k];
-    show(print, true);
-    place(print, PRINT.cx + w.dx, PRINT.cy + w.dy, PRINT.w, PRINT.h, PRINT.r + w.r, w.s);
-  } else {
-    show(print, false);
+  // The print slaps down at 105 and is replaced by the clean cut-out, gone from the cut-out's first pose
+  // (two frames before its impact at 135) so the two are never seen together.
+  const pp = f < STUDIO.impact - 2 ? slapAt(f, PRINT.impact) : null;
+  show(print, !!pp);
+  if (pp) {
+    place(print, PRINT.cx, PRINT.cy, PRINT.w, PRINT.h, PRINT.r + pp.r, pp.s);
+    print.style.filter = '';
   }
-  slapCut(byId('studio'), STUDIO, slapAt(f, STUDIO.impact));
-  drawBurst(byId('burst2'), f, 90, [
-    { x: 150, y: 700, inner: 36, outer: 140, n: 3, a: Math.PI * 1.02, spread: Math.PI * 0.42 },
-    { x: 930, y: 700, inner: 36, outer: 140, n: 3, a: -Math.PI * 0.44, spread: Math.PI * 0.42 },
-    { x: 140, y: 1300, inner: 36, outer: 130, n: 3, a: Math.PI * 0.6, spread: Math.PI * 0.4 },
-    { x: 940, y: 1300, inner: 36, outer: 130, n: 3, a: 0, spread: Math.PI * 0.4 },
-  ], 10);
+  const studio = byId('studio');
+  if (f < DROP - 6) {
+    slapCut(studio, STUDIO, slapAt(f, STUDIO.impact));
+  } else {
+    // Picked up, then shrunk onto the tile in stepped poses, landing on 150 at the jacket's size in the tile.
+    const [tx, ty] = centreOf(TILE, SCROLL.closetGrid);
+    const k = poseIndex(f, DROP - 6);
+    const DROPS = [
+      { t: 0, s: 1.05, r: -3, lift: 1.0 },
+      { t: 0.45, s: 0.72, r: 2, lift: 0.6 },
+      { t: 0.88, s: 0.46, r: 0, lift: 0.2 },
+      { t: 1, s: 0.40, r: 0, lift: 0 },
+    ];
+    if (k >= DROPS.length) {
+      show(studio, false);
+    } else {
+      const p = DROPS[k];
+      studio.style.display = '';
+      place(studio, lerp(STUDIO.x, tx, p.t), lerp(STUDIO.y, ty, p.t), STUDIO.size, STUDIO.size, p.r, p.s);
+      studio.style.filter = shadowFor(p.lift);
+    }
+  }
+  // To the right of the cut-out only: upwards they ran into the line under the headline, leftwards onto the screen.
+  drawBurst(byId('burst2'), f, STUDIO.impact, [
+    { x: 990, y: 820, inner: 30, outer: 96, n: 3, a: -Math.PI * 0.30, spread: Math.PI * 0.30 },
+    { x: 990, y: 1190, inner: 30, outer: 96, n: 3, a: Math.PI * 0.0, spread: Math.PI * 0.30 },
+  ], 9);
+  const loop = byId('tileLoop');
+  loop.style.strokeDasharray = '1';
+  loop.style.strokeDashoffset = String(1 - easeOut((f - DROP) / 10));
+  visible(loop, f >= DROP);
+  // On once the cut-out's last pose (150-151) has left the tile.
+  visible(byId('pointTile'), f >= DROP + 2);
 }
 
 function renderToday(f) {
-  wordsIn(byId('h3'), f, 135 + WORDS_AFTER_WIPE);
-  wordsIn(byId('short3'), f, 135 + WORDS_AFTER_WIPE);
-  const rise = cardRise(f, 135);
-  // After it lands, a slow smooth push-in (the camera, not the paper, so it is not stepped).
-  const push = lerp(1.0, 1.06, easeInOut((f - 141) / (239 - 141)));
-  byId('todayWrap').style.transform = `translateY(${rise.dy}px) rotate(${rise.r}deg) scale(${push})`;
+  const words = CUTS[2] + WORDS_AFTER_WIPE;
+  wordsIn(byId('h3'), f, words);
+  wordsIn(byId('sub3'), f, words);
+  wordsIn(byId('short3'), f, words);
+  // A slow smooth push-in on the phone (the camera, not the paper, so it is not stepped), centred on the
+  // weather row so it stays inside the safe area.
+  const push = lerp(1.0, 1.04, easeInOut((f - words) / (329 - words)));
+  byId('pw3').style.transform = `scale(${push})`;
+  const k = f < SCROLL_START ? 0 : Math.min(SCROLL_POSES.length - 1, poseIndex(f, SCROLL_START));
+  scrollCap(byId('cap3Today'), lerp(SCROLL.todayTop, SCROLL.todayOutfit, SCROLL_POSES[k]));
+  // The loop is drawn on the weather row, not on the screen's content: it leaves with the first scroll pose
+  // rather than slide with the content or hang over the wrong row.
+  const still = k === 0;
   const loop = byId('weatherLoop');
   loop.style.strokeDasharray = '1';
-  loop.style.strokeDashoffset = String(1 - easeInOut((f - 165) / 18));
-  visible(loop, f >= 165);
-  visible(byId('pointWeather'), f >= 165);
-}
-
-function ring(el, f, start, r0, r1) {
-  // A tap ring: grows and fades over five poses (ten frames).
-  const k = poseIndex(f, start);
-  if (f < start || k > 4) { visible(el, false); return; }
-  const t = k / 4;
-  visible(el, true);
-  el.setAttribute('r', lerp(r0, r1, t).toFixed(1));
-  el.style.opacity = String(1 - 0.8 * t);
-}
-
-function renderSwap(f) {
-  // The row (240-284): Swap is tapped, the other tops appear, the rust polo is tapped.
-  wordsIn(byId('h4'), f, 240 + WORDS_AFTER_WIPE);
-  wordsIn(byId('short4'), f, 240 + WORDS_AFTER_WIPE);
-  const rowWrap = byId('rowWrap');
-  show(rowWrap, f < 285);
-  const rise = cardRise(f, 240);
-  rowWrap.style.transform = `translateY(${rise.dy}px) rotate(${rise.r}deg)`;
-  show(byId('rowBefore'), f < 262);
-  show(byId('rowChoices'), f >= 262);
-  // The Swap rings stop when the capture changes at 262: that button then reads "Close".
-  ring(refs.swapRing, f < 262 ? f : -1, 255, 70, 104);
-  ring(refs.swapRing2, f < 262 ? f : -1, 259, 70, 104);
-  ring(refs.poloRing, f, 270, 100, 134);
-  ring(refs.poloRing2, f, 274, 100, 134);
-  visible(byId('pointSwap'), f >= 248 && f < 262);
-  // The polo is the point until the collage card's first pose covers it at 283.
-  visible(byId('pointPolo'), f >= 262 && f < 283);
-
-  // The collage (285-344): lands on the row, then the top changes to the polo at 300.
-  const cw = byId('collageWrap');
-  const k = poseIndex(f, 283);
-  if (f < 283) {
-    show(cw, false);
-  } else {
-    show(cw, true);
-    const p = CARD_SLAP[Math.min(CARD_SLAP.length - 1, k)];
-    cw.style.transform = `rotate(${p.r}deg) scale(${p.s})`;
-  }
-  show(byId('collageBefore'), f < 300);
-  show(byId('collageAfter'), f >= 300);
-  visible(byId('pointTop'), f >= 292);
-  const b = refs.topBurst;
-  // Out to the left only: upwards they would run into the headline, rightwards onto the jacket.
-  drawBurst(byId('collageOverlay'), f, 300, [
-    { x: b.x, y: b.y, inner: 160, outer: 215, n: 4, a: Math.PI * 0.8, spread: Math.PI * 0.4 },
-  ], 8);
+  loop.style.strokeDashoffset = String(1 - easeOut((f - WEATHER_LOOP) / 12));
+  visible(loop, f >= WEATHER_LOOP && still);
+  visible(byId('pointWeather'), f >= WEATHER_LOOP && still);
+  visible(byId('pointOutfit3'), f >= SCROLL_ARRIVE);
+  drawBurst(byId('burst3'), f, SCROLL_ARRIVE, [
+    { x: 145, y: 900, inner: 30, outer: 112, n: 3, a: Math.PI * 0.84, spread: Math.PI * 0.32 },
+    { x: 935, y: 900, inner: 30, outer: 112, n: 3, a: -Math.PI * 0.16, spread: Math.PI * 0.32 },
+    { x: 145, y: 1150, inner: 30, outer: 106, n: 3, a: Math.PI * 0.84, spread: Math.PI * 0.32 },
+    { x: 935, y: 1150, inner: 30, outer: 106, n: 3, a: -Math.PI * 0.16, spread: Math.PI * 0.32 },
+  ], 9);
 }
 
 function renderEnd(f) {
   const logo = byId('logo');
-  // The logo hits at 352, the first beat-aligned frame after the wipe has cleared (an impact under the
-  // wipe was never seen). Centred low enough that its big tilted first pose stays inside the safe area.
-  const pose = slapAt(f, 352);
+  // Centred low enough that its big tilted first pose stays inside the safe area.
+  const pose = slapAt(f, LOGO_IMPACT);
   if (!pose) {
     show(logo, false);
   } else {
     show(logo, true);
     place(logo, 540, 462, 260, 260, pose.r, pose.s);
   }
-  wordsIn(byId('endNameLine'), f, 360);
-  wordsIn(byId('endTagLine'), f, 367);
-  wordsIn(byId('endStoreLine'), f, 375);
-  wordsIn(byId('endLegalLine'), f, 375);
+  wordsIn(byId('endNameLine'), f, 352);
+  wordsIn(byId('endTagLine'), f, 359);
+  wordsIn(byId('endStoreLine'), f, 366);
+  wordsIn(byId('endLegalLine'), f, 366);
   for (const id of Object.keys(END_PIECES)) slapCut(byId(id), END_PIECES[id], slapAt(f, END_PIECES[id].impact));
 }
 
 // ---- Variants: which master frame each output frame shows ----
 function sourceFrame(variant, f) {
   if (variant === 'short') {
-    if (f < SHORT_HOLD_END) return { frame: Math.min(f, 59), variant: SHORT_OPENING };
-    // The end card, wiping in over the held opening (the same opening, so its headline is the same).
-    return { frame: END_START + (f - SHORT_HOLD_END), variant: SHORT_OPENING, prevScene: 1, prevFrame: 59 };
+    if (f < SHORT_HOLD_END) return { frame: f, variant: SHORT_OPENING };
+    // The end card, wiping in over beat 1's last frame here (the same opening, so its headline is the same).
+    return { frame: END_START + (f - SHORT_HOLD_END), variant: SHORT_OPENING, prevScene: 1, prevFrame: SHORT_HOLD_END - 1 };
   }
   return { frame: f, variant };
 }
@@ -743,7 +715,7 @@ window.safeProblems = safeProblems;
 // Ready once fonts and every picture are decoded; render.js waits on this before the first frame.
 window.adReady = (async () => {
   document.querySelectorAll('.cut[data-src]').forEach(buildCut);
-  await document.fonts.load('500 114px AdSerif');
+  await document.fonts.load('500 96px AdSerif');
   await document.fonts.load('600 40px AdSans');
   await document.fonts.ready;
   const imgs = [...document.images];

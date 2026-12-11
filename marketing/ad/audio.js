@@ -303,35 +303,38 @@ function writeWav(file, { L, R }) {
 }
 
 // Cue frames, from index.html. A landing's sound goes on its impact frame (the squash pose).
-const OPENING = [8, 15, 23];          // jacket, jeans, sneakers (the tee has landed on frame 0)
+const INTO_PHONE = [15, 23, 30, 38];   // the four loose pieces going into the phone
+const SCREEN_CHANGE = 45;              // the phone's screen turns to the outfit
 const out = path.join(__dirname, 'out');
 
 writeWav(path.join(out, 'track.wav'), build({
   seed: 15,
   seconds: 15,
   grooveEnd: 14.0,
-  // Opening pieces; the studio cut-out at 90; the collage card at 285; the new top at 300; the end card's
-  // four pieces at 382-405.
-  thwips: [...OPENING, 90, 285, 300, 382, 390, 397, 405],
-  // The opening's burst at 30; the capture changing to the other tops at 262; the end card's words.
-  softThwips: [30, 262, 360, 367, 375],
-  swishes: [84],
-  wipes: [60, 135, 240, 345],
-  // The end-card hit goes with the logo's impact, after the wipe has cleared.
-  hitFrame: 352,
+  // Pieces into the phone; the outfit on screen at 45; the print at 105; the cut-out at 135; the cut-out
+  // landing on its tile at 150; beat 3's screen arriving on the outfit at 270; the end card's four pieces
+  // at 367-390.
+  thwips: [...INTO_PHONE, SCREEN_CHANGE, 105, 135, 150, 270, 367, 375, 382, 390],
+  // The loop on the weather row at 225; beat 3's screen starting to scroll at 264; the end card's words.
+  softThwips: [225, 264, 352, 359, 366],
+  // The cut-out picked up and sent into the phone.
+  swishes: [144],
+  wipes: [90, 195, 330],
+  // The end-card hit goes with the logo's impact, on the beat after the wipe has cleared.
+  hitFrame: 345,
 }));
 
-// The 6 s cut: the opening held to frame 74, then the end card from frame 75 (master frame 345), so the
-// end card's cues come 270 frames earlier.
-const END = f => f - 270;
+// The 6 s cut: beat 1 to frame 74, then the end card from frame 75 (master frame 330), so the end card's
+// cues come 255 frames earlier.
+const END = f => f - 255;
 writeWav(path.join(out, 'track-6s.wav'), build({
   seed: 6,
   seconds: 6,
   grooveEnd: 5.0,
-  thwips: [...OPENING, END(382), END(390), END(397), END(405)],
-  softThwips: [30, END(360), END(367), END(375)],
+  thwips: [...INTO_PHONE, SCREEN_CHANGE, END(367), END(375), END(382), END(390)],
+  softThwips: [END(352), END(359), END(366)],
   wipes: [75],
-  hitFrame: END(352),
+  hitFrame: END(345),
 }));
 
 console.log('Wrote out/track.wav (15 s) and out/track-6s.wav (6 s).');

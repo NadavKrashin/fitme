@@ -3,7 +3,7 @@
 //  - each mp4's size, frame rate, frame count, duration, codecs, pixel format and sound;
 //  - no mp4 has an edit list (Meta rejects them), and the index sits at the front (+faststart);
 //  - at every frame of both openings and the 6 s cut, every visible [data-safe] element (words, the logo,
-//    and the point of each app beat once its card has settled) lies wholly inside the safe area, no two
+//    and the point of each app beat while the phone shows it) lies wholly inside the safe area, no two
 //    visible words overlap, and no picture covers a word.
 // The safe-area test first proves it can fail: it moves a headline out, puts two lines onto each other and
 // slides a cut-out over a headline, and expects each to be caught.
@@ -179,10 +179,10 @@ async function checkSafeArea() {
       tag.style.top = '660px';
       r.overlap = window.safeProblems();
       tag.style.top = before;
-      window.renderFrame(59, 'a');
-      document.getElementById('tee').style.top = '160px';
+      window.renderFrame(5, 'a');
+      document.getElementById('tee').style.top = '300px';
       r.covered = window.safeProblems();
-      window.renderFrame(59, 'a');
+      window.renderFrame(5, 'a');
       r.clean = window.safeProblems();
       return r;
     });

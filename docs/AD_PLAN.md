@@ -9,7 +9,8 @@ left for Apple's artwork). The timings below are the built ones.
 ## What the ad has to do
 
 - **Goal:** first users. People see it in Reels, tap, and download the free app.
-- **One idea:** the outfit is already in your closet. Everything in the ad serves that sentence.
+- **One idea:** the outfit is already in your closet. Everything in the ad serves that sentence, and the first
+  frame says in plain words what the app is.
 - **Who:** 18 to 34, into outfits, capsule wardrobes and getting dressed faster. English. Only countries where the
   app is on sale (no EU country until the trader status is declared).
 
@@ -36,21 +37,27 @@ Music at 120 beats a minute, so a beat every half second; every cut and every wo
 
 | Time | What you see | Words on screen |
 |---|---|---|
-| 0 to 2 s | Cream paper. A striped tee, a denim jacket, jeans and white sneakers snap into an outfit that fills the frame, complete in under a second, like paper cut-outs. The words are there from the first frame. | **You already own this outfit.** |
-| 2 to 4.5 s | Butter paper. The denim jacket lying on a bed, as a photo print. It is whisked away and the clean studio photo lands in its place. | **It starts with a photo.** |
-| 4.5 to 8 s | Sage paper. The app's Today screen with the same outfit, nearly full width. A slow push-in; a terracotta hand-drawn loop lands on the weather (19°, 10% rain). | **Dressed for today's weather.** |
-| 8 to 11.5 s | Butter paper. Close on the outfit's list: a tap on Swap, the other tops appear, a tap on the rust polo. Then the outfit itself, and the polo takes the tee's place. | **Not feeling it? Swap a piece.** |
-| 11.5 to 15 s | Cream paper. The end card, held: the icon, the name, the line, the store line; the outfit's pieces along the bottom. | **FitForMe** · Outfits from clothes you own · Free on the App Store |
+| 0 to 3 s | Cream paper. A plain drawn phone showing the app's Closet, with a tee, a denim jacket, jeans and sneakers lying around it. The pieces go into the phone one by one and its screen shows the outfit made of them. The words are there from the first frame. | **The app that picks outfits from your own clothes.** |
+| 3 to 6.5 s | Butter paper. The same phone on the closet's grid. A photo print of the denim jacket on a bed lands, becomes the clean studio photo, and drops onto its place in the grid. | **1. Photograph your clothes.** Three pieces are enough to start. |
+| 6.5 to 11 s | Sage paper. The phone on the Today screen: a hand-drawn loop lands on the weather (19°, 10% rain), then the screen scrolls to today's outfit. | **2. Get an outfit every day.** Picked for today's weather. |
+| 11 to 15 s | Cream paper. The end card, held: the icon, the name, the line, the store line; the outfit's pieces along the bottom. | **FitForMe** · Outfits from clothes you own · Free on the App Store |
 
-Each cut is a quick paper wipe to the next color, one word of each headline is terracotta, and every landing
-falls on the beat.
+- **Why this story (2026-12-11):** the first cut opened on "You already own this outfit." and Nadav said of it:
+  "If I were to watch this for the first time having never seen this app I would not know what this app does."
+  A cold read by Codex agreed (a half-attentive viewer took it for a photo cut-out app). So the first frame now
+  says what the app is, a phone makes it read as an app, and the rest is two numbered steps. The swap is out of
+  this cut; its captures are kept for a later one.
+- Opening B: "Nothing to wear? This app dresses you from your closet."
+- The phone is a plain outline drawn by us, flat and without an iPhone's details (Apple's rules bar drawn or
+  tilted iPhones). Each cut is a quick paper wipe to the next color, and every landing falls on the beat.
 
 - **Caption (44 characters at most in Reels):** "Outfits from the clothes you already own."
 - **Small print on screen** during the app beats: "Sequences shortened." On the end card: Apple's trademark credit.
 
 ### Versions
 
-- **Two openings to test,** same picture and edit: "You already own this outfit." and "Same closet. New outfit."
+- **Two openings to test,** same picture and edit: "The app that picks outfits from your own clothes." and
+  "Nothing to wear? This app dresses you from your closet."
 - **A 6-second cut for Stories:** the opening and the end card.
 - **Later, a second ad for travel:** "5 days in Lisbon. 19 pieces. Every day dressed." It is a different promise
   and gets its own 15 seconds.
