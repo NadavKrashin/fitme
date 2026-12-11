@@ -1781,7 +1781,7 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
   1.3 seconds, off the drums' grid (two of them one frame apart), a held chord from one bar rubbing against the
   next, and a 41 Hz tone. I changed `audio.js` myself (a few lines): the groove now stops on the logo's hit, one
   chord rings out to the fade, the words arrive silently and the four pieces get a soft paper sound each.
-  **I cannot hear it**, so whether that was what he heard is not verified.
+  I cannot hear it; he listened to the new files and said the glitch is "Gone".
 - **How the first cut was made:** planned with Codex (it found that both places that drop stated taste would have dropped
   the choice too), built by the Opus builder, reviewed line by line here and by Codex. Eight findings went back,
   one a real bug Codex found: on a hot formal day blazers filled the search for a women's closet before being
@@ -2181,8 +2181,8 @@ Design and reasons: the top entry of [DECISIONS.md](DECISIONS.md).
 - **Checked:** `npm run check` passes here: each file's size, length, codecs, a regular 30 fps, a clean decode, no
   edit list (Meta rejects them), and on all 1,080 frames every word, the logo and the point of each app beat
   inside Instagram's safe area. I looked at the contact sheets and at the frames around every landing and wipe.
-- **Not verified:** nobody has heard the soundtrack (made in code, checked by its levels only) or watched the
-  videos playing; nothing has been seen on a phone inside Instagram or uploaded to Meta.
+- **Not verified:** Nadav has watched and heard the videos (the story "Its better", the sound's end fixed), but
+  nothing has been seen on a phone inside Instagram or uploaded to Meta, and there is no 1440x2560 render yet.
 - **Stand-ins:** the music (Nadav picks a track, or keeps this one), and the App Store badge: the end card says
   "Free on the App Store" in plain words with room left, because Apple's badge artwork has to be downloaded from
   Apple and that waits for his OK. With the badge the credit line must also name the Apple logo.
